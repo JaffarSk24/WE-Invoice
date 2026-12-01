@@ -9,10 +9,11 @@ import { getLegislation, cmp, ekasaExempt } from '@we-invoice/core';
 import { h, icon } from '../../ui/dom.js';
 import { t } from '../../i18n/index.js';
 import { openModal } from '../../ui/modal.js';
-import { showToast } from '../../ui/toast.js';
+import { showToast, showError } from '../../ui/toast.js';
 import { textField } from '../../components/fields.js';
 import { formatAmount, toInputText } from '../../components/decimal.js';
 import { formatDate } from '../../components/dates.js';
+import { receiptPicker, keepReceiptFile } from '../money/payments/ekasa-receipt-picker.js';
 
 export const EKASA_METHODS = Object.freeze(['CASH', 'CARD', 'QR_ON_SITE']);
 
@@ -66,14 +67,16 @@ function copyRow(label, value, id) {
 }
 
 /**
- * @param {{doc: object, payment: object, onReceipt: Function}} input
- *   onReceipt({ ekasaReceiptId, ekasaOkp }) stores what the user typed
+ * @param {{doc: object, payment: object, onReceipt: Function, company?: object}} input
+ *   onReceipt({ ekasaReceiptId, ekasaOkp }) stores what the user typed or
+ *   the receipt file gave; the file itself is then kept with the document.
  */
-export function openEkasaScreen({ doc, payment, onReceipt }) {
+export function openEkasaScreen({ doc, payment, onReceipt, company = null }) {
   const url = vrp2Url(payment.date);
   const amountText = toInputText(payment.amount);
   const receipt = textField({ label: t('documents.ekasa.receiptId'), value: payment.ekasaReceiptId || '', attrs: { id: 'ekasa-receipt-id', maxlength: '100' } });
   const okp = textField({ label: t('documents.ekasa.okp'), value: payment.ekasaOkp || '', attrs: { maxlength: '100' } });
+  const picker = receiptPicker({ payment, company, receipt, okp });
   const body = h('div', { class: 'ekasa-screen' },
     h('p', {}, t('documents.ekasa.intro')),
     copyRow(t('documents.ekasa.invoiceNumber'), doc.number || '', 'ekasa-number'),
@@ -82,12 +85,19 @@ export function openEkasaScreen({ doc, payment, onReceipt }) {
     url ? h('a', { href: url, target: '_blank', rel: 'noopener', class: 'btn btn-primary', id: 'ekasa-open-vrp2' }, icon('external-link'), t('documents.ekasa.openVrp2')) : null,
     h('p', { class: 'callout callout-warning small' }, t('documents.ekasa.withoutDelay')),
     h('p', { class: 'muted small' }, t('documents.ekasa.noLines')),
-    receipt.el, okp.el);
+    picker.el, receipt.el, okp.el);
   openModal({
     title: t('documents.ekasa.title'), body, wide: true,
     actions: [
       { label: t('documents.ekasa.later'), onClick: (m) => m.close() },
-      { label: t('common.save'), kind: 'primary', onClick: async (m) => { await onReceipt({ ekasaReceiptId: receipt.value() || null, ekasaOkp: okp.value() || null }); m.close(); } }
+      {
+        label: t('common.save'), kind: 'primary', onClick: async (m) => {
+          const fields = { ekasaReceiptId: receipt.value() || null, ekasaOkp: okp.value() || null };
+          await onReceipt(fields);
+          try { await keepReceiptFile(doc.id, payment.id, picker, fields); } catch (e) { showError(e); }
+          m.close();
+        }
+      }
     ]
   });
 }

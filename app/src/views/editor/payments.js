@@ -61,7 +61,7 @@ export function openPaymentDialog(ctx) {
           const payment = await ctx.onSave(values);
           m.close();
           if (payment && needsEkasa(company, payment.method)) {
-            openEkasaScreen({ doc, payment, onReceipt: (fields) => ctx.onReceipt(payment.id, fields) });
+            openEkasaScreen({ doc, payment, company: ctx.company, onReceipt: (fields) => ctx.onReceipt(payment.id, fields) });
           }
         }
       }
@@ -85,7 +85,7 @@ export function paymentsCard(ctx) {
     p.note ? h('span', { class: 'muted small' }, p.note) : null,
     h('span', { class: 'payment-tools' },
       needsEkasa(ctx.company, p.method) && !ctx.readOnly
-        ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => openEkasaScreen({ doc, payment: p, onReceipt: (fields) => ctx.onReceipt(p.id, fields) }) }, icon('receipt'), t('documents.payments.ekasa'))
+        ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => openEkasaScreen({ doc, payment: p, company: ctx.company, onReceipt: (fields) => ctx.onReceipt(p.id, fields) }) }, icon('receipt'), t('documents.payments.ekasa'))
         : null,
       ctx.readOnly ? null : h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', 'aria-label': t('documents.payments.remove'), onclick: () => ctx.onRemove(p) }, icon('trash-2')))));
   const due = amountDue(doc);

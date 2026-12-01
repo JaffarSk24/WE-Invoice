@@ -31,6 +31,15 @@ function progressRow(file) {
   };
 }
 
+// A receipt of the company itself went onto the payment of its invoice, or found none.
+function ownReceiptToast(receipt) {
+  if (receipt.linked) {
+    showToast(t('purchase.inbox.ownReceiptLinked', { number: receipt.linked.doc.number || '' }), { type: 'success' });
+    return;
+  }
+  showToast(t(receipt.candidates > 1 ? 'purchase.inbox.ownReceiptChoose' : 'purchase.inbox.ownReceiptNoPayment'), { type: 'info', duration: 12000 });
+}
+
 export async function handleFiles(files, { transport, progressList }) {
   if (isDemo() || !canWrite()) {
     showToast(t(isDemo() ? 'purchase.demo.readOnly' : 'purchase.noCompany'), { type: 'info' });
@@ -48,9 +57,13 @@ export async function handleFiles(files, { transport, progressList }) {
     progressList.append(row.el);
     refreshIcons(row.el);
     try {
-      const { doc, warnings } = await intakeFile(file, {
+      const { doc, warnings, receipt } = await intakeFile(file, {
         store, transport, today: todayLocal(), lineName, onProgress: (stage, f) => row.update(stage, f)
       });
+      if (receipt) {
+        ownReceiptToast(receipt);
+        continue;
+      }
       created.push(doc);
       if (warnings.length) showToast(t('purchase.inbox.ekasaFailed'), { type: 'info' });
     } catch (e) {

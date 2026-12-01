@@ -13,6 +13,7 @@ import { moneyState, contactMap } from '../shared/data.js';
 import { canWrite, guarded } from '../shared/write.js';
 import { money, copyText } from '../shared/format.js';
 import { limitWarning } from './limits.js';
+import { receiptPicker, keepReceiptFile } from './ekasa-receipt-picker.js';
 
 function copyRow(label, shown, value) {
   return h('div', { class: 'copy-row' },
@@ -37,6 +38,7 @@ export function openEkasaDialog(docId, paymentId) {
   const entry = ekasaManualEntry(doc, payment, state.company, contactMap(state).get(doc.contactId) || null);
   const receipt = textField({ label: t('bank.ekasa.receiptId'), value: payment.ekasaReceiptId || '' });
   const okp = textField({ label: t('bank.ekasa.okp'), value: payment.ekasaOkp || '' });
+  const picker = receiptPicker({ payment, company: state.company, receipt, okp });
   const limit = payment.method === 'CASH' ? limitWarning(state, { ...doc, payments: doc.payments.filter(p => p.id !== paymentId) }, entry.amount, payment.date) : null;
   openModal({
     title: t('bank.ekasa.title'),
@@ -48,6 +50,7 @@ export function openEkasaDialog(docId, paymentId) {
       vatBlock(entry),
       entry.vrp2Url ? h('p', {}, h('a', { href: entry.vrp2Url, target: '_blank', rel: 'noopener noreferrer', class: 'btn' }, t('bank.ekasa.open'))) : null,
       h('p', { class: 'field-hint' }, t('bank.ekasa.manualOnly', { law: entry.law || '' })),
+      picker.el,
       h('div', { class: 'form-grid' }, receipt.el, okp.el)),
     actions: [
       { label: t('bank.ekasa.later'), onClick: (m) => m.close() },
@@ -57,8 +60,10 @@ export function openEkasaDialog(docId, paymentId) {
           m.close();
           const ok = await guarded(async (store) => {
             const fresh = store.get('documents', docId);
-            const payments = fresh.payments.map(p => (p.id === paymentId ? { ...p, ekasaReceiptId: receipt.value() || null, ekasaOkp: okp.value() || null } : p));
+            const fields = { ekasaReceiptId: receipt.value() || null, ekasaOkp: okp.value() || null };
+            const payments = fresh.payments.map(p => (p.id === paymentId ? { ...p, ...fields } : p));
             await store.update('documents', docId, { payments });
+            await keepReceiptFile(docId, paymentId, picker, fields);
             return true;
           });
           if (ok) showToast(t('bank.ekasa.saved'), { type: 'success' });

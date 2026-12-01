@@ -9,7 +9,8 @@ import { add, sub, div, mul, round, sum, parseAmount } from '../../money/index.j
 import { emptyRecognition, setField, finish } from './result.js';
 import { classifyId, normalizeId } from './party.js';
 
-const ONLINE = /\bO-[0-9A-F]{32}\b/i;
+// O- for online cash registers, V- for the virtual one (VRP2); both are checked online.
+const ONLINE = /\b[OV]-[0-9A-F]{32}\b/i;
 const OFFLINE = /([0-9A-F]{8}(?:-[0-9A-F]{8}){4}):(\d{17}):(\d{12}):(\d+):(\d+(?:\.\d{1,2})?)/i;
 
 /**
