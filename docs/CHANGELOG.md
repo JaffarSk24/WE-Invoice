@@ -63,6 +63,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Interface shell and components
 
+#### Fixed (1 December)
+
+- In Russian the amount still to pay of a document (detail card and the list column) was labelled "К оплате" like the payable total next to it; it is "Осталось оплатить" now, as in the other languages.
+
 #### Fixed (30 October, from testers)
 
 - The icon of the action button on an empty screen (Import statement on an empty bank screen) was drawn at the 40 px size of the empty-state picture; it keeps the size of a button icon.

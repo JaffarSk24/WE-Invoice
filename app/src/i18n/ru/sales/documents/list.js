@@ -33,7 +33,7 @@ export default {
   "documents.col.net": "Без НДС",
   "documents.col.vat": "НДС",
   "documents.col.gross": "Итого",
-  "documents.col.due": "К оплате",
+  "documents.col.due": "Осталось оплатить",
   "documents.list.search": "Искать номер, покупателя или VS",
   "documents.list.noMatch": "Ни один документ не соответствует фильтру.",
   "documents.list.noNumber": "Черновик",
