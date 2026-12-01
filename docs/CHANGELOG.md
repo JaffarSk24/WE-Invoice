@@ -505,6 +505,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Bank, cash and payments
 
+#### Fixed (1 December, from the owner)
+
+- Tatra banka's monthly package fee ("Poplatok za balík") showed twice in a CAMT.053 statement. The bank books it as one entry with an empty detail and a breakdown of the package; every detail became a line with the whole amount. An entry is now split only when each detail has its own amount (`TxAmt`, `Amt` or `InstdAmt` in the entry currency) and they add up to the entry; otherwise it is one line, with the party and message of the detail that has them. Importing the same statement again removes the doubled line an older version stored, as long as nothing is matched to it, and says how many were removed.
+
 #### Added (30 October, cash and cards)
 
 - A cash payment goes through the cash book wherever it is recorded: added on the card of an issued document it writes a cash receipt, on a received one an expense voucher, in the cash book of its currency (created when there is none) and tied to the payment; removing the payment cancels the voucher and undoing the removal brings it back. A received document or receipt confirmed with the payment method Cash is recorded as paid from the cash book on its own date, without the question about a past due date.

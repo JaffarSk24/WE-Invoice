@@ -76,3 +76,18 @@ export function splitDuplicates(transactions, existing = []) {
   transactions.forEach(tx => (known.has(tx.importKey) ? duplicates : fresh).push(tx));
   return { fresh, duplicates };
 }
+
+/**
+ * Stored lines of an account that a newer reading of the same statement no
+ * longer makes (`superseded` of the CAMT reader: a bank fee an older
+ * version read twice), as long as nothing is matched to them. The import
+ * removes them, so importing the statement again repairs the doubled line.
+ * @param {object[]} existing  stored bankTransactions
+ * @param {Array<{date: string, amount: string, ref: string}>} superseded
+ */
+export function staleTransactions(existing, accountId, superseded = []) {
+  if (!superseded || !superseded.length) return [];
+  const keys = new Set(superseded.map(x => `${x.date}|${x.amount}|${x.ref}`));
+  return (existing || []).filter(r => r && !r.deleted && r.accountId === accountId && !r.matched
+    && !(r.allocations || []).length && keys.has(`${r.date}|${r.amount}|${r.ref}`));
+}

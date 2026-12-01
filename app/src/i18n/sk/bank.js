@@ -59,6 +59,8 @@ export default {
   'bank.import.confirm': 'Importovať ({n})',
   'bank.import.done': 'Importované pohyby: {n}.',
   'bank.import.nothing': 'Všetky pohyby z výpisu už sú importované.',
+  'bank.import.stale': 'Zdvojené pohyby zo staršieho importu (poplatok banky): {n}. Pri importe sa odstránia.',
+  'bank.import.staleRemoved': 'Odstránené zdvojené pohyby: {n}.',
   'bank.match.title': 'Párovanie platieb',
   'bank.match.none': 'Pre nespárované pohyby sa nenašli zodpovedajúce doklady.',
   'bank.match.confidence': 'Zhoda {n} %',

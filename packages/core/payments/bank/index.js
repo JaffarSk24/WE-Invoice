@@ -3,7 +3,7 @@
 // one only gathers the public API, which packages/core/index.js re-exports.
 export { parseBankStatement, detectStatementFormat, STATEMENT_FORMATS } from './statement.js';
 export { BANK_PROFILES } from './csv/profiles.js';
-export { withImportKeys, splitDuplicates } from './normalize.js';
+export { withImportKeys, splitDuplicates, staleTransactions } from './normalize.js';
 export { parseSymbols, ibanFromDomestic } from './text.js';
 export { matchBankTx, matchStatement, PRESELECT_FROM, CONFIDENCE as MATCH_CONFIDENCE, directionOf as bankTxDirection } from './match/index.js';
 export { narrative } from './camt053.js';

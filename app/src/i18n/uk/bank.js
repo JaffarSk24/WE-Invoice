@@ -59,6 +59,8 @@ export default {
   "bank.import.confirm": "Імпортувати ({n})",
   "bank.import.done": "Імпортовано операцій: {n}.",
   "bank.import.nothing": "Усі операції з виписки вже імпортовано.",
+  "bank.import.stale": "Подвоєні операції з минулого імпорту (плата банку): {n}. Імпорт їх видалить.",
+  "bank.import.staleRemoved": "Видалено подвоєних операцій: {n}.",
   "bank.match.title": "Зіставлення платежів",
   "bank.match.none": "Для незіставлених операцій не знайдено відповідних документів.",
   "bank.match.confidence": "Збіг {n} %",

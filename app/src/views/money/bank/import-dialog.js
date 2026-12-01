@@ -10,7 +10,7 @@ import { h, clear, append } from '../../../ui/dom.js';
 import { openModal } from '../../../ui/modal.js';
 import { t } from '../../../i18n/index.js';
 import { showToast, showError } from '../../../ui/toast.js';
-import { parseBankStatement, parsePdfStatementText, withImportKeys, splitDuplicates, BANK_PROFILES, uuidv7 } from '@we-invoice/core';
+import { parseBankStatement, parsePdfStatementText, withImportKeys, splitDuplicates, BANK_PROFILES, uuidv7, staleTransactions } from '@we-invoice/core';
 import { isPdf, statementPdfReader } from './pdf-statement.js';
 import { moneyState } from '../shared/data.js';
 import { canWrite, guarded } from '../shared/write.js';
@@ -99,6 +99,7 @@ async function openStatementDialog(ctx, file, { accountId = '' } = {}) {
   const options = { profile: null, mapping: {}, accountId: null };
   const body = h('div', { class: 'import-body' });
   let fresh = [];
+  let stale = [];
   let confirm = null;
 
   const render = () => {
@@ -110,6 +111,7 @@ async function openStatementDialog(ctx, file, { accountId = '' } = {}) {
       showError(e);
       body.append(h('p', { class: 'field-error' }, t(e?.code ? `errors.${e.code}` : 'errors.UNKNOWN')));
       fresh = [];
+      stale = [];
       if (confirm) confirm.disabled = true;
       return;
     }
@@ -118,6 +120,7 @@ async function openStatementDialog(ctx, file, { accountId = '' } = {}) {
     const keyed = account ? withImportKeys(account.id, result.transactions) : [];
     const split = splitDuplicates(keyed, moneyState().bankTransactions);
     fresh = split.fresh;
+    stale = account ? staleTransactions(moneyState().bankTransactions, account.id, result.superseded) : [];
     append(body, [
       h('p', { class: 'muted' }, t('bank.import.file', { name: fileName }), ' ', t('bank.import.format', { format: result.format })),
       result.format === 'CSV' ? h('label', { class: 'field' }, h('span', {}, t('bank.import.profile')), h('select', {
@@ -130,13 +133,14 @@ async function openStatementDialog(ctx, file, { accountId = '' } = {}) {
       mappingEditor(result, options, render),
       result.warnings.map(w => h('p', { class: 'callout callout-warning' }, t(`bank.import.warning.${w}`, { n: w === 'BANK_ROWS_PENDING' ? result.pending : result.invalid }))),
       h('p', {}, t('bank.import.summary', { total: keyed.length, fresh: split.fresh.length, duplicates: split.duplicates.length })),
+      stale.length ? h('p', { class: 'callout callout-info', dataset: { stale: String(stale.length) } }, t('bank.import.stale', { n: stale.length })) : null,
       result.openingBalance && result.closingBalance ? h('p', { class: 'muted' }, t('bank.import.balances', {
         opening: money(result.openingBalance.amount, result.account?.currency), closing: money(result.closingBalance.amount, result.account?.currency)
       })) : null,
       preview(split.fresh)
     ]);
     if (confirm) {
-      confirm.disabled = !fresh.length;
+      confirm.disabled = !fresh.length && !stale.length;
       confirm.textContent = t('bank.import.confirm', { n: fresh.length });
     }
   };
@@ -152,10 +156,12 @@ async function openStatementDialog(ctx, file, { accountId = '' } = {}) {
   render();
 
   async function store(m) {
-    if (!fresh.length) { showToast(t('bank.import.nothing'), { type: 'info' }); return; }
+    if (!fresh.length && !stale.length) { showToast(t('bank.import.nothing'), { type: 'info' }); return; }
     confirm.disabled = true;
     const importId = uuidv7();
+    const removed = stale.length;
     const ids = await guarded(async (s) => {
+      for (const tx of stale) await s.remove('bankTransactions', tx.id);
       const out = [];
       for (const tx of fresh) {
         const { line, ...record } = tx;
@@ -167,6 +173,8 @@ async function openStatementDialog(ctx, file, { accountId = '' } = {}) {
     });
     m.close();
     if (!ids) return;
+    if (removed) showToast(t('bank.import.staleRemoved', { n: removed }), { type: 'success' });
+    if (!ids.length) return;
     showToast(t('bank.import.done', { n: ids.length }), { type: 'success' });
     openMatchDialog(ctx, ids);
   }

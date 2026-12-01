@@ -59,6 +59,8 @@ export default {
   "bank.import.confirm": "Импортировать ({n})",
   "bank.import.done": "Импортировано движений: {n}.",
   "bank.import.nothing": "Все движения из выписки уже импортированы.",
+  "bank.import.stale": "Задвоенные движения из прошлого импорта (плата банка): {n}. Импорт их удалит.",
+  "bank.import.staleRemoved": "Удалено задвоенных движений: {n}.",
   "bank.match.title": "Сопоставление платежей",
   "bank.match.none": "Для несопоставленных движений подходящих документов не найдено.",
   "bank.match.confidence": "Совпадение {n} %",

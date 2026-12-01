@@ -99,6 +99,29 @@ describe('several statements at once', () => {
     expect(new Set(store.list('bankTransactions').map(tx => tx.importId)).size).toBe(1);
   });
 
+  it('removes the bank fee an older import read twice when the statement comes again', async () => {
+    const store = await freshStore();
+    const xml = `<?xml version="1.0" encoding="utf-8"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02"><BkToCstmrStmt><Stmt><Id>S</Id>
+<Acct><Id><IBAN>${ACCOUNT.iban}</IBAN></Id><Ccy>EUR</Ccy></Acct><Ntry><NtryRef>N1</NtryRef><Amt Ccy="EUR">7.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+<BookgDt><Dt>2026-10-31</Dt></BookgDt><NtryDtls><TxDtls><Refs><AcctSvcrRef>VP1</AcctSvcrRef></Refs></TxDtls></NtryDtls>
+<NtryDtls><Btch><TtlAmt Ccy="EUR">7.00</TtlAmt></Btch><TxDtls><Refs><AcctSvcrRef>548</AcctSvcrRef></Refs><AmtDtls><InstdAmt><Amt Ccy="EUR">7.00</Amt></InstdAmt></AmtDtls></TxDtls></NtryDtls>
+<AddtlNtryInf>Poplatok</AddtlNtryInf></Ntry></Stmt></BkToCstmrStmt></Document>`;
+    // What an older version stored: the fee once per detail, one of them matched by hand.
+    const [kept, twin, matchedTwin] = withImportKeys(ACCOUNT.id, [
+      { date: '2026-10-31', amount: '-7.00', currency: 'EUR', message: 'Poplatok', ref: 'VP1' },
+      { date: '2026-10-31', amount: '-7.00', currency: 'EUR', message: 'Poplatok', ref: '548' },
+      { date: '2026-10-31', amount: '-7.00', currency: 'EUR', message: 'Poplatok', ref: '548' }
+    ]);
+    for (const tx of [kept, twin]) await store.insert('bankTransactions', { ...tx, importId: 'old', matched: null });
+    await store.insert('bankTransactions', { ...matchedTwin, importId: 'old', matched: { docId: 'd', confidence: 100, confirmed: true } });
+    const rows = await readBatch([file('s.xml', new TextEncoder().encode(xml))], { accounts: [ACCOUNT], existing: store.list('bankTransactions'), accountId: ACCOUNT.id });
+    expect(rows[0]).toMatchObject({ fresh: [], duplicates: [expect.objectContaining({ ref: 'VP1' })] });
+    expect(rows[0].stale.map(tx => tx.id)).toEqual([store.list('bankTransactions').find(tx => tx.ref === '548' && !tx.matched).id]);
+    await storeBatch(store, rows);
+    // The twin a user matched by hand stays.
+    expect(store.list('bankTransactions').map(tx => `${tx.ref} ${tx.matched ? 'matched' : 'open'}`).sort()).toEqual(['548 matched', 'VP1 open']);
+  });
+
   it('opens a place to drop statements on', async () => {
     await freshStore();
     openImportDialog(ctx);

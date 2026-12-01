@@ -59,6 +59,8 @@ export default {
   'bank.import.confirm': 'Import ({n})',
   'bank.import.done': 'Movements imported: {n}.',
   'bank.import.nothing': 'All movements of the statement are already imported.',
+  'bank.import.stale': 'Doubled movements from an older import (a bank fee): {n}. The import removes them.',
+  'bank.import.staleRemoved': 'Doubled movements removed: {n}.',
   'bank.match.title': 'Payment matching',
   'bank.match.none': 'No matching documents were found for the unmatched movements.',
   'bank.match.confidence': 'Match {n} %',

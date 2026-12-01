@@ -59,6 +59,8 @@ export default {
   "bank.import.confirm": "Importieren ({n})",
   "bank.import.done": "Importierte Bewegungen: {n}.",
   "bank.import.nothing": "Alle Bewegungen des Auszugs sind bereits importiert.",
+  "bank.import.stale": "Doppelte Bewegungen aus einem älteren Import (eine Bankgebühr): {n}. Der Import entfernt sie.",
+  "bank.import.staleRemoved": "Doppelte Bewegungen entfernt: {n}.",
   "bank.match.title": "Zahlungsabgleich",
   "bank.match.none": "Für die nicht abgeglichenen Bewegungen wurden keine passenden Belege gefunden.",
   "bank.match.confidence": "Übereinstimmung {n} %",

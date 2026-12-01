@@ -59,6 +59,8 @@ export default {
   "bank.import.confirm": "Importovat ({n})",
   "bank.import.done": "Importované pohyby: {n}.",
   "bank.import.nothing": "Všechny pohyby z výpisu už jsou importované.",
+  "bank.import.stale": "Zdvojené pohyby ze staršího importu (poplatek banky): {n}. Při importu se odstraní.",
+  "bank.import.staleRemoved": "Odstraněné zdvojené pohyby: {n}.",
   "bank.match.title": "Párování plateb",
   "bank.match.none": "K nespárovaným pohybům se nenašly odpovídající doklady.",
   "bank.match.confidence": "Shoda {n} %",
