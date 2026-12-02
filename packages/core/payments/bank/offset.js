@@ -85,9 +85,9 @@ export function buildOffset(documents, input) {
   return { protocol, documents: patches, counters: { ...series.counters, [counterKey]: nextCounter } };
 }
 
-/** Patches that take the payments of a cancelled offset off its documents. */
-export function cancelOffset(offsetId, documents) {
+/** Patches that take the payments of a cancelled offset off its documents; auditLog as statusAfterPayments takes it. */
+export function cancelOffset(offsetId, documents, auditLog = []) {
   return documents
     .filter(d => (d.payments || []).some(p => p.offsetId === offsetId))
-    .map(d => ({ id: d.id, patch: removePayments(d, p => p.offsetId === offsetId) }));
+    .map(d => ({ id: d.id, patch: removePayments(d, p => p.offsetId === offsetId, auditLog) }));
 }

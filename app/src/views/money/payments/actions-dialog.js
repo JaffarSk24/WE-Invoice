@@ -20,14 +20,14 @@ const SALES = new Set(['INVOICE', 'PROFORMA', 'ADVANCE_TAX_DOC', 'DEBIT_NOTE', '
 
 export async function removeManualPayment(store, docId, paymentId) {
   const doc = store.get('documents', docId);
-  await store.update('documents', docId, removePayments(doc, p => p.id === paymentId));
+  await store.update('documents', docId, removePayments(doc, p => p.id === paymentId, store.list('auditLog')));
   const voucher = store.list('documents').find(d => d.paymentId === paymentId && d.paysDocId === docId && d.status !== 'CANCELLED');
   if (voucher) await store.update('documents', voucher.id, { status: 'CANCELLED' });
 }
 
 /** Cancels an offset: its payments leave every document, the protocol is cancelled. */
 export async function cancelOffsetProtocol(store, offsetId) {
-  for (const { id, patch } of cancelOffset(offsetId, store.list('documents'))) await store.update('documents', id, patch);
+  for (const { id, patch } of cancelOffset(offsetId, store.list('documents'), store.list('auditLog'))) await store.update('documents', id, patch);
   await store.update('documents', offsetId, { status: 'CANCELLED' });
 }
 

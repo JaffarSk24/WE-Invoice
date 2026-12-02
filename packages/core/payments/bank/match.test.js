@@ -2,7 +2,7 @@
 // payments and overpayments, one transaction for several documents and
 // several transactions for one, and recording the confirmed match.
 import { describe, it, expect } from 'vitest';
-import { matchBankTx, matchStatement, applyMatch, unapplyMatch, makePayment, addPayment, replacePayment, statusAfterPayments } from './index.js';
+import { matchBankTx, matchStatement, applyMatch, unapplyMatch, makePayment, addPayment, replacePayment, statusAfterPayments, removePayments } from './index.js';
 import { paymentState } from '../index.js';
 
 let n = 0;
@@ -183,6 +183,23 @@ describe('recording the match', () => {
     expect(statusAfterPayments(received)).toBe('PROCESSED');
     const ours = doc({ status: 'PAID' });
     expect(statusAfterPayments(ours)).toBe('ISSUED');
+  });
+
+  it('22a. a sent document is sent again once nothing is paid, whichever way the payment left', () => {
+    const mailed = doc({ status: 'PAID', sendLog: [{ at: '2026-10-01T10:00:00.000Z', channel: 'EMAIL', result: 'SENT' }] });
+    expect(statusAfterPayments(mailed)).toBe('SENT');
+    expect(statusAfterPayments(doc({ status: 'PAID', peppol: { sentAt: '2026-10-01T10:00:00.000Z' } }))).toBe('SENT');
+    expect(statusAfterPayments(doc({ status: 'PAID', sendLog: [{ result: 'FAILED' }] }))).toBe('ISSUED');
+    // Marked sent by hand: only the change log knows.
+    const marked = doc({ status: 'PARTIALLY_PAID' });
+    const log = [{ entityId: marked.id, changes: [{ field: 'status', from: 'ISSUED', to: 'SENT' }] }];
+    expect(statusAfterPayments(marked, log)).toBe('SENT');
+    expect(statusAfterPayments(marked, [{ entityId: 'other', changes: log[0].changes }])).toBe('ISSUED');
+    const paid = { ...marked, ...addPayment(marked, makePayment(marked, { date: '2026-10-05', amount: '100.00', bankTxId: 'tx1', source: 'BANK_IMPORT' })) };
+    expect(removePayments(paid, () => true, log).status).toBe('SENT');
+    expect(unapplyMatch({ id: 'tx1' }, [paid], log).documents[0].patch.status).toBe('SENT');
+    // A received document has no sent status.
+    expect(statusAfterPayments(doc({ kind: 'RECEIVED_INVOICE', status: 'PAID', sendLog: mailed.sendLog }))).toBe('PROCESSED');
   });
 
   it('22b. an edited payment keeps its id and place and moves the status', () => {

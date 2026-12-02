@@ -1,7 +1,8 @@
 // Writes of the cash desk: a new cash book gets its two numbering series
 // (receipts and expenses) in the company settings; a voucher takes the next
 // number of its series and moves the counter; cancelling a voucher that
-// paid a document takes that payment off the document too. The texts of a
+// paid a document takes that payment off the document too, with the status
+// removing it on the card gives (core statusAfterPayments). The texts of a
 // saved voucher (purpose, the party and its contact) may be corrected,
 // and the change log keeps the old and new name and identifiers;
 // what moves money (amount, date, kind, book, number, VAT) never changes
@@ -53,7 +54,7 @@ export async function cancelVoucher(store, voucherId) {
   await store.update('documents', voucherId, { status: 'CANCELLED' });
   if (voucher.paysDocId && voucher.paymentId) {
     const doc = store.get('documents', voucher.paysDocId);
-    if (doc) await store.update('documents', doc.id, removePayments(doc, p => p.id === voucher.paymentId));
+    if (doc) await store.update('documents', doc.id, removePayments(doc, p => p.id === voucher.paymentId, store.list('auditLog')));
   }
 }
 

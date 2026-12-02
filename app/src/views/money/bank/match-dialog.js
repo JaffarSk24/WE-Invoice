@@ -6,7 +6,7 @@ import { h } from '../../../ui/dom.js';
 import { openModal } from '../../../ui/modal.js';
 import { t } from '../../../i18n/index.js';
 import { showToast } from '../../../ui/toast.js';
-import { matchStatement, applyMatch } from '@we-invoice/core';
+import { matchStatement, applyMatch, unapplyMatch } from '@we-invoice/core';
 import { moneyState } from '../shared/data.js';
 import { canWrite, guarded, patchDocuments } from '../shared/write.js';
 import { proposalLabel, proposalExplanation, txTitle } from './explain.js';
@@ -21,6 +21,16 @@ export async function confirmProposal(store, txId, proposal) {
   }
   const tx = store.get('bankTransactions', txId);
   const result = applyMatch(tx, proposal, store.list('documents'));
+  await patchDocuments(store, result.documents);
+  await store.update('bankTransactions', txId, result.tx);
+}
+
+/**
+ * Undoes a confirmed match: the payments the movement wrote leave their
+ * documents, which take the status the rest of their payments give.
+ */
+export async function undoMatch(store, txId) {
+  const result = unapplyMatch(store.get('bankTransactions', txId), store.list('documents'), store.list('auditLog'));
   await patchDocuments(store, result.documents);
   await store.update('bankTransactions', txId, result.tx);
 }

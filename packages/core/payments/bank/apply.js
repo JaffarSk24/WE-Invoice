@@ -3,7 +3,11 @@
 // document's payable amount (payments/sign.js), so a credit note refund
 // lowers what is due the same way as an invoice payment. The stored status follows the
 // payment state (PAID, PARTIALLY_PAID, OVERPAID); drafts, cancelled and
-// booked documents keep theirs. Confirming a bank match writes a payment
+// booked documents keep theirs. Once nothing is paid any more, a document
+// goes back to issued (received: processed), or to sent when it went out:
+// every path that removes a payment (the card, the cash book, the payments
+// screen, a bank match or an offset undone) passes the change log, so they
+// all give the same status. Confirming a bank match writes a payment
 // per allocation and marks the transaction; undoing it removes exactly
 // the payments that point at the transaction.
 import { paymentState } from '../index.js';
@@ -18,13 +22,35 @@ const KEEP = new Set(['DRAFT', 'CANCELLED', 'BOOKED']);
 const PAID_STATUSES = new Set(['PAID', 'PARTIALLY_PAID', 'OVERPAID', 'OVERDUE']);
 const BY_STATE = { PAID: 'PAID', OVERPAID: 'OVERPAID', PARTIAL: 'PARTIALLY_PAID' };
 
-/** Status to store after the payments of a document changed. */
-export function statusAfterPayments(document) {
+/**
+ * Whether a document went out: a send logged as done, Peppol, or a "sent"
+ * status in the change log (the recorder keeps every status change with
+ * its values), as the ribbon of the card reads it.
+ * @param {object} document
+ * @param {object[]} [auditLog]  the change log entries (auditLog collection)
+ */
+export function wasSent(document, auditLog = []) {
+  if ((document.sendLog || []).some(e => e.result === 'OK' || e.result === 'SENT') || (document.peppol && document.peppol.sentAt)) return true;
+  return (auditLog || []).some(e => e.entityId === document.id && (e.changes || []).some(c => c.field === 'status' && c.to === 'SENT'));
+}
+
+// The status of a document with nothing paid any more.
+function unpaidStatus(document, auditLog) {
+  if (isReceived(document.kind)) return 'PROCESSED';
+  return allowedStatuses(document.kind).includes('SENT') && wasSent(document, auditLog) ? 'SENT' : 'ISSUED';
+}
+
+/**
+ * Status to store after the payments of a document changed.
+ * @param {object} document  with its new payments
+ * @param {object[]} [auditLog]  the change log, to tell a document marked sent by hand
+ */
+export function statusAfterPayments(document, auditLog = []) {
   const current = document.status || 'DRAFT';
   if (KEEP.has(current)) return current;
   const target = BY_STATE[paymentState(document)];
   if (target && allowedStatuses(document.kind).includes(target)) return target;
-  if (!target && PAID_STATUSES.has(current)) return isReceived(document.kind) ? 'PROCESSED' : 'ISSUED';
+  if (!target && PAID_STATUSES.has(current)) return unpaidStatus(document, auditLog);
   return current;
 }
 
@@ -80,10 +106,10 @@ export function replacePayment(document, paymentId, input) {
   return { payments, status: statusAfterPayments({ ...document, payments }) };
 }
 
-/** The patch that removes payments matching a predicate. */
-export function removePayments(document, predicate) {
+/** The patch that removes payments matching a predicate; auditLog as statusAfterPayments takes it. */
+export function removePayments(document, predicate, auditLog = []) {
   const payments = (document.payments || []).filter(p => !predicate(p));
-  return { payments, status: statusAfterPayments({ ...document, payments }) };
+  return { payments, status: statusAfterPayments({ ...document, payments }, auditLog) };
 }
 
 /**
@@ -123,15 +149,15 @@ export function applyMatch(tx, proposal, documents, { newId = uuidv7 } = {}) {
 /**
  * Undoes a confirmed match: removes the payments the transaction created
  * from every document; a payment recorded by hand that it confirmed stays,
- * only no longer tied to the movement.
+ * only no longer tied to the movement. auditLog as statusAfterPayments takes it.
  */
-export function unapplyMatch(tx, documents) {
+export function unapplyMatch(tx, documents, auditLog = []) {
   const patches = documents
     .filter(d => (d.payments || []).some(p => p.bankTxId === tx.id))
     .map(d => {
       const kept = (d.payments || []).filter(p => !(p.bankTxId === tx.id && p.source === 'BANK_IMPORT'))
         .map(p => (p.bankTxId === tx.id ? { ...p, bankTxId: null } : p));
-      return { id: d.id, patch: { payments: kept, status: statusAfterPayments({ ...d, payments: kept }) } };
+      return { id: d.id, patch: { payments: kept, status: statusAfterPayments({ ...d, payments: kept }, auditLog) } };
     });
   return { documents: patches, tx: { matched: null, allocations: [] } };
 }

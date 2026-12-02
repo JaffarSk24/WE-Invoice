@@ -8,12 +8,12 @@ import { openModal } from '../../../ui/modal.js';
 import { t } from '../../../i18n/index.js';
 import { showToast } from '../../../ui/toast.js';
 import { autocomplete } from '../../../components/autocomplete.js';
-import { matchBankTx, unapplyMatch, recordedFor, abs, round, sub, cmp } from '@we-invoice/core';
+import { matchBankTx, recordedFor, abs, round, sub, cmp } from '@we-invoice/core';
 import { moneyState } from '../shared/data.js';
-import { canWrite, guarded, patchDocuments } from '../shared/write.js';
+import { canWrite, guarded } from '../shared/write.js';
 import { money } from '../shared/format.js';
 import { proposalLabel, proposalExplanation, txTitle } from './explain.js';
-import { confirmProposal } from './match-dialog.js';
+import { confirmProposal, undoMatch } from './match-dialog.js';
 import { openDocuments, documentLabel } from '../payments/documents.js';
 import { transferVoucher, undoCashTransfer } from './cash-transfer.js';
 
@@ -52,9 +52,7 @@ function matchedBody(tx, state, close) {
         if (!canWrite(state)) return;
         close();
         const ok = await guarded(async (store) => {
-          const result = unapplyMatch(store.get('bankTransactions', tx.id), store.list('documents'));
-          await patchDocuments(store, result.documents);
-          await store.update('bankTransactions', tx.id, result.tx);
+          await undoMatch(store, tx.id);
           return true;
         });
         if (ok) showToast(t('bank.match.unmatched'), { type: 'success' });
