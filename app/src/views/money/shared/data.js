@@ -17,7 +17,9 @@ const RECEIVED = new Set(['RECEIVED_INVOICE', 'RECEIVED_CREDIT_NOTE', 'EXPENSE_R
  * Bank lines as the screens show them: readable messages, no unmatched
  * zero lines, and a matched line without a counterparty (a card payment
  * names only a shop, if anything) shows the party of its document, or the
- * cash book for cash moved to or from it. A line whose cash voucher was
+ * cash book for cash moved to or from it. That cash book name is a label,
+ * not a party: such a line carries counterpartyIsLabel, and the list
+ * draws it apart from real names. A line whose cash voucher was
  * cancelled in the cash book is open again.
  */
 export function shownTransactions(list, documents = []) {
@@ -31,7 +33,7 @@ export function shownTransactions(list, documents = []) {
       if (voucher && (doc.status === 'CANCELLED' || doc.deleted)) return { ...shown, matched: null };
       if (doc && !tx.counterpartyName) {
         const name = voucher ? t('bank.transfer.party') : paymentParty(doc)?.name;
-        if (name) shown = { ...shown, counterpartyName: name };
+        if (name) shown = { ...shown, counterpartyName: name, ...(voucher ? { counterpartyIsLabel: true } : {}) };
       }
       return shown;
     });

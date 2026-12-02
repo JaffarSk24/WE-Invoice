@@ -1,7 +1,8 @@
 // The Bank screen (route "bank"): the movements of the company's accounts
 // with their matching state, the statement import, matching of the
 // unmatched movements and the SEPA order for received invoices. A phone
-// gets the same list as cards (components/table).
+// gets the same list as cards (components/table). The cash book named for
+// a cash transfer is a label and is drawn quieter than a party's name.
 import { h, icon, clear, append } from '../../../ui/dom.js';
 import { refreshIcons } from '../../../ui/icons.js';
 import { t } from '../../../i18n/index.js';
@@ -24,7 +25,9 @@ function columns() {
     { id: 'date', label: t('bank.col.date'), render: r => day(r.date), sortValue: r => r.date, always: true },
     {
       id: 'counterparty', label: t('bank.col.counterparty'), sortValue: r => r.counterpartyName || '',
-      render: r => h('span', { class: 'bank-party' }, r.counterpartyName || '', r.counterpartyIban ? h('small', { class: 'muted' }, r.counterpartyIban) : null)
+      render: r => h('span', { class: 'bank-party' },
+        r.counterpartyIsLabel ? h('span', { class: 'bank-party-label' }, r.counterpartyName) : r.counterpartyName || '',
+        r.counterpartyIban ? h('small', { class: 'muted' }, r.counterpartyIban) : null)
     },
     { id: 'vs', label: t('bank.col.vs'), render: r => r.vs || '', cardHidden: true },
     { id: 'message', label: t('bank.col.message'), render: r => r.message || '', cardHidden: true },

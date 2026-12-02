@@ -515,6 +515,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - "Show cancelled" in the cash book lists cancelled vouchers in place, struck through and marked, so the number series reads complete (0005, 0006 cancelled, 0007). They count in no receipt, expense or balance. The choice is remembered like other view preferences, and the CSV export and the print carry the cancelled rows, marked after their kind and without amounts, only while it is on.
 - A scan or photo of the receipt can be attached to a new cash voucher ("Attach a document", at most 10 MB per file); the voucher's dialog lists what is attached and opens it. Vouchers use the attachments of documents, so the files stay on the device and sync to Google Drive like the attachments of invoices.
 
+#### Changed (2 December, cash desk)
+
+- In the bank list, the cash book named in the party column of a cash transfer is drawn muted and in italics, so it reads as a label rather than a company name. The text is the same.
+
 #### Added (1 December, from the owner)
 
 - A receipt the company issued in VRP2 for the cash (card, on-site QR) payment of its own invoice can be loaded as the PDF VRP2 prints. In the eKasa window of a payment, "Load the receipt from VRP2" fills the receipt ID (QR code or text) and the OKP (text), shows the amount and time the public receipt check gives and warns when they do not fit the payment or the receipt is another company's; saving keeps the PDF as an attachment of the invoice. Dropped into the Inbox, a receipt of the company itself is no expense: it goes onto the eKasa payment of an issued document with the same amount within 7 days (the one on the receipt day when several fit), and when none or several fit the user is told where to load it by hand. Receipt IDs of VRP2 (`V-`) are now checked online like those of online cash registers (`O-`), which also completes supplier receipts from VRP2.

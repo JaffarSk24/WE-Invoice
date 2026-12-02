@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // Bank statements as files and the cash they move: stored lines shown
-// readable, cash withdrawals booked with the cash book, several
+// readable, cash withdrawals booked with the cash book (the cash book
+// label in the party column drawn apart from real names), several
 // statements at once.
 import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -10,6 +11,7 @@ import { matchBankTx, withImportKeys } from '@we-invoice/core';
 import { readBatch, storeBatch } from './bank/import-batch.js';
 import { bookCashTransfer, undoCashTransfer } from './bank/cash-transfer.js';
 import { openImportDialog } from './bank/import-dialog.js';
+import { renderBank } from './bank/view.js';
 import { t } from '../../i18n/index.js';
 import { moneyState, shownTransactions } from './shared/data.js';
 
@@ -77,6 +79,26 @@ describe('cash moved between bank and cash book', () => {
     const [tx] = withImportKeys(ACCOUNT.id, [{ date: '2026-09-03', amount: '-100.00', currency: 'EUR', message: 'POS nákup', ref: 'pos1' }]);
     const saved = await store.insert('bankTransactions', { ...tx, matched: { docId: doc.id, confidence: 100, confirmed: true } });
     expect(moneyState().bankTransactions.find(x => x.id === saved.id).counterpartyName).toBe('Seyfor Slovensko, a.s.');
+  });
+
+  it('draws the cash book label of a transfer apart from a real party', async () => {
+    const store = await freshStore();
+    const doc = await store.insert('documents', invoice({ kind: 'RECEIVED_INVOICE', status: 'PROCESSED', seller: { name: 'Seyfor Slovensko, a.s.' }, buyer: null }));
+    const [paid, deposit] = withImportKeys(ACCOUNT.id, [
+      { date: '2026-09-03', amount: '-100.00', currency: 'EUR', message: 'POS nákup', ref: 'pos1' },
+      { date: '2026-10-06', amount: '500.00', currency: 'EUR', message: 'Vklad hotovosti cez bankomat', ref: 'dep1' }
+    ]);
+    await store.insert('bankTransactions', { ...paid, matched: { docId: doc.id, confidence: 100, confirmed: true } });
+    const saved = await store.insert('bankTransactions', { ...deposit, matched: null });
+    await bookCashTransfer(store, saved.id, { transfer: 'DEPOSIT' }, { bookName: 'Hlavna', purpose: 'Vklad' });
+    const shown = moneyState().bankTransactions.find(x => x.id === saved.id);
+    expect(shown).toMatchObject({ counterpartyName: t('bank.transfer.party'), counterpartyIsLabel: true });
+    expect(store.get('bankTransactions', saved.id).counterpartyIsLabel).toBeUndefined();
+    const root = document.createElement('main');
+    document.body.append(root);
+    renderBank(root, ctx);
+    expect([...root.querySelectorAll('.bank-party-label')].map(el => el.textContent)).toEqual([t('bank.transfer.party')]);
+    expect(root.textContent).toContain('Seyfor Slovensko, a.s.');
   });
 });
 

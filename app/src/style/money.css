@@ -13,6 +13,8 @@
 .money-out { color: var(--danger); }
 .bank-party { display: inline-flex; flex-direction: column; gap: 2px; }
 .bank-party small { font-size: 12px; }
+/* The cash book named for a cash transfer is a label, not a company: quieter. */
+.bank-party-label { color: var(--text-muted); font-style: italic; }
 .match-state { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); }
 .match-state svg { width: 14px; height: 14px; }
 .match-state.is-matched { color: var(--status-paid); }
