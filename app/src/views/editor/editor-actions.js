@@ -1,6 +1,8 @@
 // The action bar of the editor and what its buttons do: save, issue
 // ("Vystaviť" with the particulars check), delete a draft with Undo,
 // download the PDF of an issued document, create a contact on the spot.
+// Saving an issued document again recounts its totals with the cash
+// rounding it was issued with.
 // A draft is stored only once it has content, then its address becomes
 // the edit address of the stored document.
 import { computeTotals } from '@we-invoice/core';
@@ -15,6 +17,7 @@ import { markPending, clearPending } from '../documents/pending.js';
 import { downloadPdf } from '../documents/bulk.js';
 import { saveDocument, issueDraft, deleteDraft } from './actions.js';
 import { missingCallout } from './missing.js';
+import { cashRoundingFor } from './draft.js';
 
 /** True when a draft holds anything worth storing. */
 export function hasContent(draft) {
@@ -48,7 +51,7 @@ export function editorActions({ route, state, company, save, showMissing, onCont
         clearTimeout(state.timer);
         await persist(store, { force: true });
       } else {
-        await saveDocument(store, { ...state.draft, totals: computeTotals(state.draft) });
+        await saveDocument(store, { ...state.draft, totals: computeTotals(state.draft, { cashRounding: cashRoundingFor(state.draft, company) }) });
       }
       showToast(t('documents.toast.saved'), { type: 'success' });
     } catch (e) {

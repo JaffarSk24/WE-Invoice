@@ -3,7 +3,7 @@
 // operations, the VAT choices valid on the date and the live totals.
 // Pure functions on plain objects; the store and the screen live
 // elsewhere. Rates and legal references come from legislation only.
-import { computeTotals, vatRatesOn, exemptionReasonsOn, isTaxDocument, isPayable, addDays, isDate, contactSnapshot, uuidv7 } from '@we-invoice/core';
+import { computeTotals, vatRatesOn, exemptionReasonsOn, isTaxDocument, isPayable, addDays, isDate, contactSnapshot, uuidv7, isZero } from '@we-invoice/core';
 
 export const UNIT_CODES = Object.freeze(['C62', 'HUR', 'DAY', 'MON', 'KGM', 'MTR', 'MTK', 'LTR', 'KMT', 'SET']);
 export const EXEMPT_CATEGORIES = Object.freeze(['E', 'AE', 'K', 'G', 'O']);
@@ -181,6 +181,19 @@ export function updateLine(lines, id, patch) {
 }
 
 /**
+ * Whether the payable of a document is rounded for cash: paid in cash and
+ * either the company rounds cash payments or the document was issued with
+ * a rounding (a receipt of the stock sale rounds whatever the setting), so
+ * saving an issued document again keeps the rounding issueDocument gave.
+ */
+export function cashRoundingFor(draft, company) {
+  if (draft.paymentMethod !== 'CASH') return false;
+  if (company && company.defaults && company.defaults.roundingCash) return true;
+  const stored = draft.status !== 'DRAFT' && draft.totals && draft.totals.rounding;
+  return Boolean(stored) && !isZero(stored);
+}
+
+/**
  * Totals of the draft as they are now. A draft being typed may not be
  * computable (a line without a rate): the error code comes back instead
  * of an exception, so the screen keeps working.
@@ -188,8 +201,7 @@ export function updateLine(lines, id, patch) {
  */
 export function liveTotals(draft, company) {
   try {
-    const cashRounding = draft.paymentMethod === 'CASH' && Boolean(company && company.defaults && company.defaults.roundingCash);
-    return { totals: computeTotals(draft, { cashRounding }), error: null };
+    return { totals: computeTotals(draft, { cashRounding: cashRoundingFor(draft, company) }), error: null };
   } catch (e) {
     return { totals: null, error: e && e.code ? e.code : 'UNKNOWN' };
   }
