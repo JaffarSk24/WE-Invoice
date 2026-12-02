@@ -1,6 +1,9 @@
 // The Cash desk screen (route "cash"): the cash books, the pokladničná
 // kniha of the chosen book for a period with the running balance,
-// receipts and expenses, export to CSV and printing.
+// receipts and expenses, export to CSV and printing. "Show cancelled"
+// (remembered like other view preferences) lists cancelled vouchers in
+// place, struck through and marked, so the number series reads complete;
+// they count in no total, and the CSV and print carry them only then.
 import { h, icon, clear, append } from '../../../ui/dom.js';
 import { refreshIcons } from '../../../ui/icons.js';
 import { t } from '../../../i18n/index.js';
@@ -8,6 +11,8 @@ import { createTable } from '../../../components/table.js';
 import { emptyState } from '../../../components/empty-state.js';
 import { PERIOD_PRESETS, periodRange } from '../../../components/dates.js';
 import { cashBookRows, cashBalance } from '@we-invoice/core';
+import { getPrefs, setPref } from '../../../prefs.js';
+import { statusBadge } from '../../../components/status-badge.js';
 import { moneyState } from '../shared/data.js';
 import { keepFresh } from '../shared/live.js';
 import { day, money } from '../shared/format.js';
@@ -17,16 +22,30 @@ import { exportCashBook, printCashBook } from './export.js';
 
 const view = { bookId: null, preset: 'thisMonth' };
 
+/** Whether the cash book lists cancelled vouchers (a view preference). */
+export function showsCancelled() {
+  return getPrefs().cashShowCancelled === true;
+}
+
+// A cell of a cancelled voucher is struck through.
+const struck = (r, content) => (r.cancelled ? h('span', { class: 'cash-cancelled' }, content) : content);
+
 function columns(currency) {
-  const num = (field) => r => (r[field] === null ? '' : money(r[field], currency));
+  const num = (field, kind) => r => {
+    if (r.cancelled) return r.kind === kind ? struck(r, money(r.amount, currency)) : '';
+    return r[field] === null ? '' : money(r[field], currency);
+  };
   return [
-    { id: 'date', label: t('cash.col.date'), render: r => day(r.date), sortValue: r => r.date, always: true },
-    { id: 'number', label: t('cash.col.number'), render: r => r.number || '' },
-    { id: 'kind', label: t('cash.col.kind'), render: r => t(`cash.kindShort.${r.kind}`) },
-    { id: 'partner', label: t('cash.col.partner'), render: r => r.partner },
-    { id: 'purpose', label: t('cash.col.purpose'), render: r => r.purpose },
-    { id: 'income', label: t('cash.col.income'), align: 'num', render: num('income') },
-    { id: 'expense', label: t('cash.col.expense'), align: 'num', render: num('expense') },
+    { id: 'date', label: t('cash.col.date'), render: r => struck(r, day(r.date)), sortValue: r => r.date, always: true },
+    {
+      id: 'number', label: t('cash.col.number'),
+      render: r => (r.cancelled ? h('span', { class: 'cash-number' }, struck(r, r.number || ''), statusBadge('CANCELLED', { label: t('cash.cancelledBadge') })) : r.number || '')
+    },
+    { id: 'kind', label: t('cash.col.kind'), render: r => struck(r, t(`cash.kindShort.${r.kind}`)) },
+    { id: 'partner', label: t('cash.col.partner'), render: r => struck(r, r.partner) },
+    { id: 'purpose', label: t('cash.col.purpose'), render: r => struck(r, r.purpose) },
+    { id: 'income', label: t('cash.col.income'), align: 'num', render: num('income', 'CASH_IN') },
+    { id: 'expense', label: t('cash.col.expense'), align: 'num', render: num('expense', 'CASH_OUT') },
     { id: 'balance', label: t('cash.col.balance'), align: 'num', primary: true, render: num('balance') }
   ];
 }
@@ -36,7 +55,8 @@ export function currentBook(state) {
 }
 
 export function currentPeriod() {
-  return view.preset === 'all' ? { from: null, to: null } : periodRange(view.preset);
+  const period = view.preset === 'all' ? { from: null, to: null } : periodRange(view.preset);
+  return { ...period, includeCancelled: showsCancelled() };
 }
 
 function controls(state, book, redraw) {
@@ -44,7 +64,10 @@ function controls(state, book, redraw) {
     state.cashBooks.map(b => h('option', { value: b.id, selected: b.id === book.id }, `${b.name} (${b.currency})`)));
   const period = h('select', { 'aria-label': t('cash.period'), onchange: (e) => { view.preset = e.target.value; redraw(); } },
     PERIOD_PRESETS.map(p => h('option', { value: p, selected: p === view.preset }, t(`filter.period.${p}`))));
-  return h('div', { class: 'money-toolbar' }, state.cashBooks.length > 1 ? books : null, period,
+  const cancelled = h('label', { class: 'checkbox-label cash-show-cancelled' },
+    h('input', { type: 'checkbox', checked: showsCancelled(), onchange: (e) => { setPref('cashShowCancelled', e.target.checked); redraw(); } }),
+    h('span', {}, t('cash.showCancelled')));
+  return h('div', { class: 'money-toolbar' }, state.cashBooks.length > 1 ? books : null, period, cancelled,
     h('strong', { class: 'cash-balance' }, t('cash.balance', { amount: money(cashBalance(book, state.documents), book.currency) })));
 }
 

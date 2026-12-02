@@ -10,5 +10,7 @@ export default {
   "errors.CASH_VOUCHER_PAYMENT": "This voucher belongs to the payment of a document; its text follows the payment.",
   "errors.CASH_VOUCHER_FIELD_LOCKED": "The amount, date, kind, cash desk, number and VAT of a saved voucher do not change. Cancel the voucher and enter it again.",
   "errors.CASH_VOUCHER_PURPOSE_MISSING": "Enter the purpose.",
-  "errors.CASH_VOUCHER_VAT_PARTNER": "The voucher carries VAT, so the party's VAT ID (IČ DPH) stays. To change it, cancel the voucher and enter it again."
+  "errors.CASH_VOUCHER_VAT_PARTNER": "The voucher carries VAT, so the party's VAT ID (IČ DPH) stays. To change it, cancel the voucher and enter it again.",
+  "cash.showCancelled": "Show cancelled",
+  "cash.cancelledBadge": "Cancelled"
 };

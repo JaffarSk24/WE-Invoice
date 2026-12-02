@@ -40,14 +40,22 @@ function csvCell(value, delimiter) {
   return /["\n\r]/.test(s) || s.includes(delimiter) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
+/** The kind of a cash book row as written out: a cancelled voucher is marked after its kind. */
+export function cashRowKind(row, labels) {
+  const kind = row.kind === 'CASH_IN' ? labels.kindIn : labels.kindOut;
+  return row.cancelled ? `${kind} (${labels.cancelled || 'CANCELLED'})` : kind;
+}
+
 /**
  * The pokladničná kniha as CSV for a spreadsheet: a byte order mark, ";"
  * between cells and a decimal comma (how Slovak Excel opens it), the
  * opening balance first and the totals last. Labels come from the caller
- * in the user's language.
+ * in the user's language. A cancelled voucher (listed only when asked
+ * for) is marked in the kind column and has no amounts, so a sum of the
+ * columns stays right.
  * @param {{opening: string, closing: string, income: string, expense: string, rows: object[]}} book  cashBookRows()
  * @param {{date: string, number: string, partner: string, purpose: string, income: string, expense: string, balance: string,
- *   opening: string, closing: string, kindIn: string, kindOut: string, kind: string}} labels
+ *   opening: string, closing: string, kindIn: string, kindOut: string, kind: string, cancelled?: string}} labels
  */
 export function cashBookCsv(book, labels, { delimiter = ';', decimalComma = true } = {}) {
   const num = (v) => (v === null || v === undefined ? '' : decimalComma ? String(v).replace('.', ',') : String(v));
@@ -55,7 +63,7 @@ export function cashBookCsv(book, labels, { delimiter = ';', decimalComma = true
   const out = [line([labels.date, labels.number, labels.kind, labels.partner, labels.purpose, labels.income, labels.expense, labels.balance])];
   out.push(line(['', '', '', '', labels.opening, '', '', num(book.opening)]));
   book.rows.forEach(r => out.push(line([
-    r.date, r.number, r.kind === 'CASH_IN' ? labels.kindIn : labels.kindOut, r.partner, r.purpose, num(r.income), num(r.expense), num(r.balance)
+    r.date, r.number, cashRowKind(r, labels), r.partner, r.purpose, num(r.income), num(r.expense), num(r.balance)
   ])));
   out.push(line(['', '', '', '', labels.closing, num(book.income), num(book.expense), num(book.closing)]));
   return `${BOM}${out.join('\r\n')}\r\n`;

@@ -1,8 +1,11 @@
 // The pokladničná kniha out of the app: a CSV for a spreadsheet and the
 // browser's print window. The column names come from the dictionaries.
+// Cancelled vouchers are in both only when the screen shows them (the
+// period carries includeCancelled), marked after their kind and without
+// amounts.
 import { t } from '../../../i18n/index.js';
 import { showError } from '../../../ui/toast.js';
-import { cashBookRows, cashBookCsv } from '@we-invoice/core';
+import { cashBookRows, cashBookCsv, cashRowKind } from '@we-invoice/core';
 import { moneyState } from '../shared/data.js';
 import { money, day } from '../shared/format.js';
 import { printDocument } from '../shared/print.js';
@@ -11,7 +14,8 @@ function labels() {
   return {
     date: t('cash.col.date'), number: t('cash.col.number'), kind: t('cash.col.kind'), partner: t('cash.col.partner'),
     purpose: t('cash.col.purpose'), income: t('cash.col.income'), expense: t('cash.col.expense'), balance: t('cash.col.balance'),
-    opening: t('cash.opening'), closing: t('cash.closing'), kindIn: t('cash.kindShort.CASH_IN'), kindOut: t('cash.kindShort.CASH_OUT')
+    opening: t('cash.opening'), closing: t('cash.closing'), kindIn: t('cash.kindShort.CASH_IN'), kindOut: t('cash.kindShort.CASH_OUT'),
+    cancelled: t('cash.cancelledBadge')
   };
 }
 
@@ -40,7 +44,7 @@ export function printCashBook(book, period) {
         head: [l.date, l.number, l.kind, l.partner, l.purpose, l.income, l.expense, l.balance],
         rows: [
           ['', '', '', '', l.opening, '', '', m(data.opening)],
-          ...data.rows.map(r => [day(r.date), r.number, r.kind === 'CASH_IN' ? l.kindIn : l.kindOut, r.partner, r.purpose, m(r.income), m(r.expense), m(r.balance)])
+          ...data.rows.map(r => [day(r.date), r.number, cashRowKind(r, l), r.partner, r.purpose, m(r.income), m(r.expense), m(r.balance)])
         ],
         foot: ['', '', '', '', l.closing, m(data.income), m(data.expense), m(data.closing)],
         num: [5, 6, 7]

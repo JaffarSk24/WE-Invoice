@@ -10,5 +10,7 @@ export default {
   'errors.CASH_VOUCHER_PAYMENT': 'Tento doklad patrí k úhrade dokladu, jeho text sa riadi úhradou.',
   'errors.CASH_VOUCHER_FIELD_LOCKED': 'Suma, dátum, druh, pokladnica, číslo a DPH uloženého dokladu sa nemenia. Doklad stornujte a zadajte znova.',
   'errors.CASH_VOUCHER_PURPOSE_MISSING': 'Zadajte účel.',
-  'errors.CASH_VOUCHER_VAT_PARTNER': 'Doklad je s DPH, preto IČ DPH partnera zostáva. Ak ho treba zmeniť, doklad stornujte a zadajte znova.'
+  'errors.CASH_VOUCHER_VAT_PARTNER': 'Doklad je s DPH, preto IČ DPH partnera zostáva. Ak ho treba zmeniť, doklad stornujte a zadajte znova.',
+  'cash.showCancelled': 'Zobraziť stornované',
+  'cash.cancelledBadge': 'Stornovaný'
 };

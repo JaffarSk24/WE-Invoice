@@ -42,27 +42,35 @@ export function cashBalance(book, documents, until = null) {
   return round(total, 2);
 }
 
+/** Cancelled vouchers of one book, kept for a complete number series. */
+export function cancelledVouchers(book, documents) {
+  return (documents || []).filter(d => !d.deleted && CASH_KINDS.includes(d.kind) && d.cashBookId === book.id && d.status === 'CANCELLED');
+}
+
 /**
  * Pokladničná kniha for a period: opening balance on `from`, one row per
  * voucher with income, expense and running balance, the closing balance.
+ * With `includeCancelled` the cancelled vouchers of the period are listed
+ * in place (cancelled: true, their amount in `amount`, no income, expense
+ * or balance), so the number series reads complete; they count nowhere.
  * @returns {{opening: string, closing: string, income: string, expense: string, rows: object[]}}
  */
-export function cashBookRows(book, documents, { from = null, to = null } = {}) {
-  const all = bookVouchers(book, documents).sort(order);
+export function cashBookRows(book, documents, { from = null, to = null, includeCancelled = false } = {}) {
+  const live = bookVouchers(book, documents);
   let balance = round(book.openingBalance || '0', 2);
-  all.filter(v => from && v.issueDate < from).forEach(v => { balance = round(add(balance, signed(v)), 2); });
+  live.filter(v => from && v.issueDate < from).forEach(v => { balance = round(add(balance, signed(v)), 2); });
   const opening = balance;
   let income = '0.00';
   let expense = '0.00';
-  const rows = all.filter(v => (!from || v.issueDate >= from) && (!to || v.issueDate <= to)).map(v => {
+  const listed = [...live, ...(includeCancelled ? cancelledVouchers(book, documents) : [])].sort(order);
+  const rows = listed.filter(v => (!from || v.issueDate >= from) && (!to || v.issueDate <= to)).map(v => {
     const amount = amountOf(v);
+    const party = v.kind === 'CASH_IN' ? v.buyer : v.seller;
+    const row = { id: v.id, date: v.issueDate, number: v.number, kind: v.kind, partner: party?.name || '', purpose: v.lines?.[0]?.name || '' };
+    if (v.status === 'CANCELLED') return { ...row, cancelled: true, amount, income: null, expense: null, balance: null };
     if (v.kind === 'CASH_IN') income = round(add(income, amount), 2); else expense = round(add(expense, amount), 2);
     balance = round(add(balance, signed(v)), 2);
-    const party = v.kind === 'CASH_IN' ? v.buyer : v.seller;
-    return {
-      id: v.id, date: v.issueDate, number: v.number, kind: v.kind, partner: party?.name || '',
-      purpose: v.lines?.[0]?.name || '', income: v.kind === 'CASH_IN' ? amount : null, expense: v.kind === 'CASH_OUT' ? amount : null, balance
-    };
+    return { ...row, income: v.kind === 'CASH_IN' ? amount : null, expense: v.kind === 'CASH_OUT' ? amount : null, balance };
   });
   return { opening, closing: balance, income, expense, rows };
 }

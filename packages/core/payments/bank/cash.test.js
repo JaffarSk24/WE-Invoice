@@ -61,6 +61,36 @@ describe('cash vouchers and the cash book', () => {
     expect(cashBalance(BOOK, docs)).toBe('70.00');
   });
 
+  it('lists cancelled vouchers in place only when asked, counting them nowhere', () => {
+    const docs = vouchers();
+    docs[1].status = 'CANCELLED';
+    const plain = cashBookRows(BOOK, docs);
+    expect(plain.rows.map(r => r.number)).toEqual(['PPD20260001', 'PPD20260002']);
+    const full = cashBookRows(BOOK, docs, { includeCancelled: true });
+    expect(full.rows.map(r => r.number)).toEqual(['PPD20260001', 'VPD20260001', 'PPD20260002']);
+    expect(full.rows[1]).toMatchObject({ cancelled: true, amount: '30.00', income: null, expense: null, balance: null, purpose: 'Kancelarske potreby' });
+    expect(full.rows.map(r => r.balance)).toEqual(['150.00', null, '170.00']);
+    const totals = ({ opening, closing, income, expense }) => ({ opening, closing, income, expense });
+    expect(totals(full)).toEqual(totals(plain));
+    expect(full).toMatchObject({ opening: '100.00', income: '70.00', expense: '0.00', closing: '170.00' });
+    expect(cashBalance(BOOK, docs)).toBe('170.00');
+    const october = cashBookRows(BOOK, docs, { from: '2026-10-02', includeCancelled: true });
+    expect(october.opening).toBe('150.00');
+    expect(october.rows.map(r => r.number)).toEqual(['VPD20260001', 'PPD20260002']);
+  });
+
+  it('marks a cancelled voucher in the CSV and leaves its amounts out of the columns', () => {
+    const docs = vouchers();
+    docs[1].status = 'CANCELLED';
+    const labels = {
+      date: 'Datum', number: 'Cislo', kind: 'Druh', partner: 'Partner', purpose: 'Ucel', income: 'Prijem', expense: 'Vydaj',
+      balance: 'Zostatok', opening: 'Pociatocny stav', closing: 'Spolu', kindIn: 'PPD', kindOut: 'VPD', cancelled: 'stornovany'
+    };
+    const lines = cashBookCsv(cashBookRows(BOOK, docs, { includeCancelled: true }), labels).slice(1).trim().split('\r\n');
+    expect(lines[3]).toBe('2026-10-02;VPD20260001;VPD (stornovany);Jan;Kancelarske potreby;;;');
+    expect(lines[5]).toBe(';;;;Spolu;70,00;0,00;170,00');
+  });
+
   it('warns before an expense takes the balance below zero, now or later', () => {
     const docs = vouchers();
     expect(checkCashOut(BOOK, docs, { date: '2026-10-06', amount: '140.00' })).toEqual({ negative: false, lowest: '0.00' });

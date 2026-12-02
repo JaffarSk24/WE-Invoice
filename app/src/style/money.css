@@ -18,6 +18,10 @@
 .match-state.is-matched { color: var(--status-paid); }
 .cash-balance { margin-left: auto; font-family: var(--font-display); }
 .cash-summary { margin: 0 0 12px; }
+/* A cancelled voucher listed in the cash book: struck through, with its badge. */
+.cash-cancelled { text-decoration: line-through; color: var(--text-muted); }
+.cash-number { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cash-show-cancelled { display: inline-flex; align-items: center; gap: 6px; }
 
 .import-body { display: flex; flex-direction: column; gap: 10px; }
 .import-body .field select, .mapping-grid select, .match-row select, .form-grid select {

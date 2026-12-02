@@ -10,5 +10,7 @@ export default {
   "errors.CASH_VOUCHER_PAYMENT": "Dieser Beleg gehört zur Zahlung eines Dokuments, sein Text folgt der Zahlung.",
   "errors.CASH_VOUCHER_FIELD_LOCKED": "Betrag, Datum, Art, Kasse, Nummer und USt eines gespeicherten Belegs ändern sich nicht. Stornieren Sie den Beleg und erfassen Sie ihn neu.",
   "errors.CASH_VOUCHER_PURPOSE_MISSING": "Geben Sie den Zweck ein.",
-  "errors.CASH_VOUCHER_VAT_PARTNER": "Der Beleg enthält USt, daher bleibt die USt-IdNr. (IČ DPH) des Partners. Um sie zu ändern, stornieren Sie den Beleg und erfassen Sie ihn neu."
+  "errors.CASH_VOUCHER_VAT_PARTNER": "Der Beleg enthält USt, daher bleibt die USt-IdNr. (IČ DPH) des Partners. Um sie zu ändern, stornieren Sie den Beleg und erfassen Sie ihn neu.",
+  "cash.showCancelled": "Stornierte anzeigen",
+  "cash.cancelledBadge": "Storniert"
 };

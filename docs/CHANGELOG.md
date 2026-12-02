@@ -512,6 +512,7 @@ All notable changes to this project are documented here. The format follows [Kee
 #### Added (2 December, cash desk)
 
 - The texts of a saved cash voucher can be corrected: "Edit text" in the voucher's dialog changes the purpose, the name of the party (received from, paid to) and its contact. Amount, date, kind, cash desk, number and VAT stay as they are, as does the party's IČ DPH on a voucher with VAT; changing them still means cancelling the voucher and entering it again. A cancelled voucher and the voucher of a document payment (its text follows the payment) offer no edit. The change log gets the old and new purpose and party name.
+- "Show cancelled" in the cash book lists cancelled vouchers in place, struck through and marked, so the number series reads complete (0005, 0006 cancelled, 0007). They count in no receipt, expense or balance. The choice is remembered like other view preferences, and the CSV export and the print carry the cancelled rows, marked after their kind and without amounts, only while it is on.
 
 #### Added (1 December, from the owner)
 
