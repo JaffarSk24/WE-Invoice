@@ -3,7 +3,7 @@
 // to pay is the payable total (BT-115) less those payments. Interest uses
 // the ECB base rate passed in by the caller (the gateway fetches it) and
 // the margins from legislation, never constants in code.
-import { add, sub, mul, div, round, cmp, isZero } from '../money/index.js';
+import { add, sub, mul, div, round, cmp, isZero, isNegative, neg } from '../money/index.js';
 import { getLegislation } from '../legislation/index.js';
 import { diffDays, addDays, localDate } from '../documents/dates.js';
 import { computeTotals } from '../vat/index.js';
@@ -28,10 +28,17 @@ export function paidAmount(document) {
   return paidWithAdvances(document);
 }
 
-/** @returns {'UNPAID'|'PARTIAL'|'PAID'|'OVERPAID'} */
+/**
+ * The payment state. A credit note has a negative payable and its refunds
+ * carry the same sign, so both are read by their size: an unrefunded
+ * credit note is UNPAID, not OVERPAID.
+ * @returns {'UNPAID'|'PARTIAL'|'PAID'|'OVERPAID'}
+ */
 export function paymentState(document) {
-  const payable = payableOf(document);
-  const paid = paidAmount(document);
+  const owed = payableOf(document);
+  const sign = isNegative(owed) ? neg : (v) => v;
+  const payable = sign(owed);
+  const paid = sign(paidAmount(document));
   const c = cmp(paid, payable);
   if (c > 0) return 'OVERPAID';
   if (c === 0) return isZero(paid) && !isZero(payable) ? 'UNPAID' : 'PAID';

@@ -25,6 +25,15 @@ describe('paymentState and amountDue', () => {
     expect(amountDue(invoice(['123.01']))).toBe('-0.01');
   });
 
+  it('reads a negative payable (credit note) by its size: a refund carries the same sign', () => {
+    const credit = (payments) => invoice(payments, { kind: 'CREDIT_NOTE', totals: { payable: '-123.00', net: '-100.00', vat: '-23.00', gross: '-123.00' } });
+    expect(paymentState(credit([]))).toBe('UNPAID');
+    expect(paymentState(credit(['-23']))).toBe('PARTIAL');
+    expect(paymentState(credit(['-123']))).toBe('PAID');
+    expect(paymentState(credit(['-123.01']))).toBe('OVERPAID');
+    expect(amountDue(credit([]))).toBe('-123.00');
+  });
+
   it('a zero document is PAID, a zero document with no payments is PAID too', () => {
     expect(paymentState(invoice([], { totals: { payable: '0.00' } }))).toBe('PAID');
     expect(paymentState(invoice(['0'], { totals: { payable: '0.00' } }))).toBe('PAID');

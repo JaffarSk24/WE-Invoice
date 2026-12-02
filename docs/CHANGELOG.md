@@ -382,6 +382,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - The register listed an invoice paid in full (in cash on the day of issue, for instance) as issued. A payment recorded on the card of a document stored the payment but not the status, and the register read the stored status. The register now shows the state the payments give, as the screens do, and recording, editing or removing a payment on the card stores that status too.
 - An invoice issued with a cash rounding showed one cent still to pay in the register. The export recounted the totals from the lines without the rounding, so the amount due came out unrounded. The rounding the document was issued with is kept (a rounding typed on the document still wins), which also gives it to the Pohoda and ISDOC files, and the register shows it in its own column between the total with VAT and the amount due. The total of the document was never changed by the rounding.
+- A credit note not yet refunded showed as overpaid in the document list and, once the register read the state from the payments, in the register too. A credit note owes a negative amount and its refunds carry the same sign, so the payment state now compares them by their size: no refund is unpaid, a full refund paid. Removing a refund on the card of a credit note no longer stores "overpaid" either.
 
 #### Added (2 December, accountant export)
 

@@ -57,6 +57,21 @@ describe('register: state after the payments', () => {
   });
 });
 
+describe('register: credit notes', () => {
+  it('lists a credit note without a refund as issued and one refunded in full as paid', () => {
+    const credit = invoice({ id: 'cn-1', kind: 'CREDIT_NOTE', number: 'DOB20260003', lines: [{ ...line('100.00'), qty: '-1' }] });
+    expect(credit.totals.payable).toBe('-123.00');
+    expect(registerRows([credit], labels)[0]).toMatchObject({ status: 'Vystavena', paid: '0.00', open: '-123.00' });
+    expect(registerRows([{ ...credit, payments: [pay('-123.00', 'TRANSFER')] }], labels)[0]).toMatchObject({ status: 'Uhradena', open: '0.00' });
+  });
+
+  it('lists a credit note with a cash rounding and no refund as issued', () => {
+    const credit = invoice({ id: 'cn-2', kind: 'CREDIT_NOTE', paymentMethod: 'CASH', lines: [{ ...line('10.01'), qty: '-1' }] }, { cashRounding: true });
+    expect(credit.totals).toMatchObject({ gross: '-12.31', payable: '-12.30' });
+    expect(registerRows([credit], labels)[0].status).toBe('Vystavena');
+  });
+});
+
 describe('register: cash rounding', () => {
   it('keeps the total of the invoice and shows the rounding apart, with nothing left to pay', () => {
     const doc = invoice({ paymentMethod: 'CASH', lines: [line('10.01')] }, { cashRounding: true });
