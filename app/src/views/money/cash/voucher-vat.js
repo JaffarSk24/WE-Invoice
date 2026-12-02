@@ -28,6 +28,23 @@ function lawOf(value, date) {
   }
 }
 
+/** The contact search of a voucher form, or null without contacts; onPick gets the contact. */
+export function contactPicker(state, onPick) {
+  if (!state.contacts.length) return null;
+  return autocomplete({
+    label: t('cash.voucher.contact'), placeholder: t('cash.voucher.contactSearch'),
+    search: (q) => {
+      const query = q.toLowerCase();
+      return state.contacts.filter(c => [c.name, c.ico, c.icDph].filter(Boolean).join(' ').toLowerCase().includes(query)).slice(0, 20)
+        .map(c => ({ id: c.id, label: c.name, hint: c.icDph || c.ico || '' }));
+    },
+    onPick: (item) => {
+      const contact = state.contacts.find(c => c.id === item.id);
+      if (contact) onPick(contact);
+    }
+  });
+}
+
 /**
  * @param {{state: object, kind: string, date: () => string}} options
  * @returns {{els: HTMLElement[], vat: () => string, partner: () => object|null, contactId: () => string|null, ekasaSale: () => boolean,
@@ -69,22 +86,12 @@ export function voucherVatFields({ state, kind, date }) {
     update();
   }
 
-  const picker = state.contacts.length ? autocomplete({
-    label: t('cash.voucher.contact'), placeholder: t('cash.voucher.contactSearch'),
-    search: (q) => {
-      const query = q.toLowerCase();
-      return state.contacts.filter(c => [c.name, c.ico, c.icDph].filter(Boolean).join(' ').toLowerCase().includes(query)).slice(0, 20)
-        .map(c => ({ id: c.id, label: c.name, hint: c.icDph || c.ico || '' }));
-    },
-    onPick: (item) => {
-      const contact = state.contacts.find(c => c.id === item.id);
-      if (!contact) return;
-      contactId = contact.id;
-      name.input.value = contact.name || '';
-      icDph.input.value = contact.icDph || '';
-      icDph.setError(null);
-    }
-  }) : null;
+  const picker = contactPicker(state, (contact) => {
+    contactId = contact.id;
+    name.input.value = contact.name || '';
+    icDph.input.value = contact.icDph || '';
+    icDph.setError(null);
+  });
   name.input.addEventListener('input', () => { contactId = null; });
   update();
 

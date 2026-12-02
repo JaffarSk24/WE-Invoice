@@ -174,6 +174,8 @@ export default {
   "reports.audit.fieldName.taxDate": "Dátum dodania",
   "reports.audit.fieldName.dueDate": "Dátum splatnosti",
   "reports.audit.fieldName.lines": "Položky",
+  "reports.audit.fieldName.purpose": "Účel",
+  "reports.audit.fieldName.partner": "Partner",
   "reports.audit.fieldName.totals": "Sumy",
   "reports.audit.fieldName.buyer": "Odberateľ",
   "reports.audit.fieldName.seller": "Dodávateľ",

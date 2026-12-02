@@ -174,6 +174,8 @@ export default {
   "reports.audit.fieldName.taxDate": "Дата постачання",
   "reports.audit.fieldName.dueDate": "Строк оплати",
   "reports.audit.fieldName.lines": "Позиції",
+  "reports.audit.fieldName.purpose": "Призначення",
+  "reports.audit.fieldName.partner": "Контрагент",
   "reports.audit.fieldName.totals": "Суми",
   "reports.audit.fieldName.buyer": "Покупець",
   "reports.audit.fieldName.seller": "Постачальник",

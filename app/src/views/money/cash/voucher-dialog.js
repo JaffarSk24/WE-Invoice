@@ -1,5 +1,6 @@
 // A cash receipt or expense voucher by hand, and the actions of an existing
-// one. The VAT choice (a rate, reverse charge, an exemption or no VAT) comes
+// one: correcting its texts (not for a cancelled voucher or one of a
+// document payment) and cancelling it. The VAT choice (a rate, reverse charge, an exemption or no VAT) comes
 // from legislation on the voucher date and is offered to a VAT payer only
 // (voucher-vat.js). An expense that would take the balance below zero asks
 // first unless the book allows it.
@@ -13,8 +14,9 @@ import { checkCashOut } from '@we-invoice/core';
 import { moneyState } from '../shared/data.js';
 import { canWrite, guarded } from '../shared/write.js';
 import { money, day } from '../shared/format.js';
-import { createVoucher, cancelVoucher } from './operations.js';
+import { createVoucher, cancelVoucher, voucherEditBlock } from './operations.js';
 import { voucherVatFields, vatChoiceLabel } from './voucher-vat.js';
+import { openVoucherEdit } from './voucher-edit.js';
 
 /** Asks before an expense takes the balance below zero; true when it may go on. */
 export async function negativeAllowed(book, documents, date, amount) {
@@ -79,7 +81,8 @@ export function openVoucherActions(voucherId) {
       party?.name ? h('p', { class: 'muted' }, [party.name, party.icDph].filter(Boolean).join(', ')) : null),
     actions: [
       { label: t('common.close'), onClick: (m) => m.close() },
-      {
+      voucherEditBlock(voucher) ? null : { label: t('cash.voucher.edit'), onClick: (m) => { m.close(); openVoucherEdit(voucher); } },
+      voucher.status === 'CANCELLED' ? null : {
         label: t('cash.voucher.cancel'), kind: 'danger', onClick: async (m) => {
           if (!canWrite(state)) return;
           if (!(await confirmDialog(t('cash.voucher.cancelConfirm', { number: voucher.number }), { danger: true }))) return;
@@ -88,6 +91,6 @@ export function openVoucherActions(voucherId) {
           if (ok) showToast(t('cash.voucher.cancelled', { number: voucher.number }), { type: 'success' });
         }
       }
-    ]
+    ].filter(Boolean)
   });
 }

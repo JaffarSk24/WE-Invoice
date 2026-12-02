@@ -174,6 +174,8 @@ export default {
   "reports.audit.fieldName.taxDate": "Leistungsdatum",
   "reports.audit.fieldName.dueDate": "Fälligkeitsdatum",
   "reports.audit.fieldName.lines": "Positionen",
+  "reports.audit.fieldName.purpose": "Zweck",
+  "reports.audit.fieldName.partner": "Partner",
   "reports.audit.fieldName.totals": "Beträge",
   "reports.audit.fieldName.buyer": "Kunde",
   "reports.audit.fieldName.seller": "Lieferant",

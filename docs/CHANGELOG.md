@@ -509,6 +509,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Bank, cash and payments
 
+#### Added (2 December, cash desk)
+
+- The texts of a saved cash voucher can be corrected: "Edit text" in the voucher's dialog changes the purpose, the name of the party (received from, paid to) and its contact. Amount, date, kind, cash desk, number and VAT stay as they are, as does the party's IČ DPH on a voucher with VAT; changing them still means cancelling the voucher and entering it again. A cancelled voucher and the voucher of a document payment (its text follows the payment) offer no edit. The change log gets the old and new purpose and party name.
+
 #### Added (1 December, from the owner)
 
 - A receipt the company issued in VRP2 for the cash (card, on-site QR) payment of its own invoice can be loaded as the PDF VRP2 prints. In the eKasa window of a payment, "Load the receipt from VRP2" fills the receipt ID (QR code or text) and the OKP (text), shows the amount and time the public receipt check gives and warns when they do not fit the payment or the receipt is another company's; saving keeps the PDF as an attachment of the invoice. Dropped into the Inbox, a receipt of the company itself is no expense: it goes onto the eKasa payment of an issued document with the same amount within 7 days (the one on the receipt day when several fit), and when none or several fit the user is told where to load it by hand. Receipt IDs of VRP2 (`V-`) are now checked online like those of online cash registers (`O-`), which also completes supplier receipts from VRP2.
