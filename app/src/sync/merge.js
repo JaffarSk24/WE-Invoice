@@ -7,7 +7,14 @@
 // dropped: a record known on one side only is kept. The result does not
 // depend on which side is called local and which remote: two devices
 // merging the same pair end up with the same root.
-import { schema } from '@we-invoice/core';
+//
+// One exception to "the newer copy wins": a cash voucher entered by hand
+// never comes back from a cancellation (only the voucher of a document
+// payment does, when the payment is restored by undo), so a cancellation
+// on either side stays, while the texts come from the newer copy. Without
+// this, a text corrected on a device that had not yet seen the
+// cancellation would put the voucher back into the cash book.
+import { schema, CASH_KINDS } from '@we-invoice/core';
 import { canonical } from './hash.js';
 
 const { COLLECTIONS } = schema;
@@ -19,6 +26,16 @@ export function newer(a, b) {
   if ((a.updatedAt || '') < (b.updatedAt || '')) return b;
   // Same timestamp, different content: pick by content so both sides agree.
   return canonical(a) >= canonical(b) ? a : b;
+}
+
+const manualVoucher = (r) => CASH_KINDS.includes(r.kind) && !r.paysDocId && !r.paymentId;
+
+// The merged copy of one record: the newer one, kept cancelled when it is a
+// hand-entered cash voucher cancelled on either side.
+function mergedRecord(l, r) {
+  const rec = newer(l, r);
+  if (rec.status === 'CANCELLED' || !manualVoucher(l) || !manualVoucher(r)) return rec;
+  return l.status === 'CANCELLED' || r.status === 'CANCELLED' ? { ...rec, status: 'CANCELLED' } : rec;
 }
 
 // Merges two lists of records by id. Records keep the order of the local
@@ -37,7 +54,7 @@ export function mergeRecords(mine, theirs) {
       remoteChanged = true;
       return;
     }
-    const rec = newer(l, r);
+    const rec = mergedRecord(l, r);
     const key = canonical(rec);
     if (key !== canonical(l)) localChanged = true;
     if (key !== canonical(r)) remoteChanged = true;

@@ -78,6 +78,24 @@ describe('merging company data', () => {
     expect(mergeCompanyData(local, remote).data.contacts[0].deleted).toBe(true);
     expect(mergeCompanyData(remote, local).data.contacts[0].deleted).toBe(true);
   });
+
+  it('keeps a cash voucher cancelled when a stale copy had its text corrected later', () => {
+    const voucher = (updatedAt, fields) => rec('v1', updatedAt, { kind: 'CASH_OUT', number: 'VPD1', lines: [{ name: 'Papier' }], ...fields });
+    const cancelled = base({ documents: [voucher(T2, { status: 'CANCELLED' })] });
+    const edited = base({ documents: [voucher(T3, { status: 'ISSUED', lines: [{ name: 'Papier do tlaciarne' }] })] });
+    const ab = mergeCompanyData(cancelled, edited);
+    const ba = mergeCompanyData(edited, cancelled);
+    expect(ab.data.documents[0]).toMatchObject({ status: 'CANCELLED', lines: [{ name: 'Papier do tlaciarne' }] });
+    expect(canonical(ab.data.documents[0])).toBe(canonical(ba.data.documents[0]));
+    expect(ab.localChanged && ab.remoteChanged).toBe(true);
+  });
+
+  it('lets the voucher of a document payment come back from a cancellation (undo)', () => {
+    const voucher = (updatedAt, status) => rec('v2', updatedAt, { kind: 'CASH_IN', status, paysDocId: 'd1', paymentId: 'p1' });
+    const local = base({ documents: [voucher(T2, 'CANCELLED')] });
+    const remote = base({ documents: [voucher(T3, 'ISSUED')] });
+    expect(mergeCompanyData(local, remote).data.documents[0].status).toBe('ISSUED');
+  });
 });
 
 describe('merging the workspace', () => {
