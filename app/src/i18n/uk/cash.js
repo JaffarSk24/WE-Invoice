@@ -12,5 +12,10 @@ export default {
   "errors.CASH_VOUCHER_PURPOSE_MISSING": "Введіть призначення.",
   "errors.CASH_VOUCHER_VAT_PARTNER": "Ордер з ПДВ, тому IČ DPH партнера залишається. Щоб його змінити, сторнуйте ордер і введіть його знову.",
   "cash.showCancelled": "Показати сторновані",
-  "cash.cancelledBadge": "Сторновано"
+  "cash.cancelledBadge": "Сторновано",
+  "cash.voucher.attach": "Додати документ",
+  "cash.voucher.attachHint": "Скан або фото документа, не більше {max} на файл.",
+  "cash.voucher.attachments": "Вкладення",
+  "cash.voucher.openAttachment": "Відкрити {name}",
+  "cash.voucher.savedNoAttachment": "Ордер {number} збережено, але без вкладення."
 };

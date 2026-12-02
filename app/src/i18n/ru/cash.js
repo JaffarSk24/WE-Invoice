@@ -12,5 +12,10 @@ export default {
   "errors.CASH_VOUCHER_PURPOSE_MISSING": "Укажите назначение.",
   "errors.CASH_VOUCHER_VAT_PARTNER": "Ордер с НДС, поэтому IČ DPH партнёра остаётся. Чтобы его изменить, сторнируйте ордер и введите его заново.",
   "cash.showCancelled": "Показать сторнированные",
-  "cash.cancelledBadge": "Сторнирован"
+  "cash.cancelledBadge": "Сторнирован",
+  "cash.voucher.attach": "Приложить документ",
+  "cash.voucher.attachHint": "Скан или фото документа, не больше {max} на файл.",
+  "cash.voucher.attachments": "Вложения",
+  "cash.voucher.openAttachment": "Открыть {name}",
+  "cash.voucher.savedNoAttachment": "Ордер {number} сохранён, но без вложения."
 };

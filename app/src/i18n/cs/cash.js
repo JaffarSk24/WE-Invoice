@@ -12,5 +12,10 @@ export default {
   "errors.CASH_VOUCHER_PURPOSE_MISSING": "Zadejte účel.",
   "errors.CASH_VOUCHER_VAT_PARTNER": "Doklad je s DPH, proto IČ DPH partnera zůstává. Pokud je třeba ho změnit, doklad stornujte a zadejte znovu.",
   "cash.showCancelled": "Zobrazit stornované",
-  "cash.cancelledBadge": "Stornovaný"
+  "cash.cancelledBadge": "Stornovaný",
+  "cash.voucher.attach": "Přiložit doklad",
+  "cash.voucher.attachHint": "Sken nebo fotografie dokladu, každý soubor nejvýše {max}.",
+  "cash.voucher.attachments": "Přílohy",
+  "cash.voucher.openAttachment": "Otevřít {name}",
+  "cash.voucher.savedNoAttachment": "Doklad {number} je uložený, ale bez přílohy."
 };

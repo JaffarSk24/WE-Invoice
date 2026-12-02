@@ -3,11 +3,13 @@
 // document payment) and cancelling it. The VAT choice (a rate, reverse charge, an exemption or no VAT) comes
 // from legislation on the voucher date and is offered to a VAT payer only
 // (voucher-vat.js). An expense that would take the balance below zero asks
-// first unless the book allows it.
+// first unless the book allows it. A scan of the receipt may be attached
+// (voucher-attach.js); the voucher's dialog opens it.
 import { h } from '../../../ui/dom.js';
 import { openModal, confirmDialog } from '../../../ui/modal.js';
 import { t } from '../../../i18n/index.js';
 import { showToast } from '../../../ui/toast.js';
+import { addAttachments } from '../../editor/attachments.js';
 import { textField, amountField, dateField } from '../../../components/fields.js';
 import { todayLocal } from '../../../components/dates.js';
 import { checkCashOut } from '@we-invoice/core';
@@ -17,6 +19,7 @@ import { money, day } from '../shared/format.js';
 import { createVoucher, cancelVoucher, voucherEditBlock } from './operations.js';
 import { voucherVatFields, vatChoiceLabel } from './voucher-vat.js';
 import { openVoucherEdit } from './voucher-edit.js';
+import { attachField, voucherAttachments } from './voucher-attach.js';
 
 /** Asks before an expense takes the balance below zero; true when it may go on. */
 export async function negativeAllowed(book, documents, date, amount) {
@@ -33,10 +36,11 @@ export function openVoucherDialog({ book, kind }) {
   const amount = amountField({ label: t('cash.voucher.amount'), currency: book.currency, required: true });
   const purpose = textField({ label: t('cash.voucher.purpose'), required: true });
   const vat = voucherVatFields({ state, kind, date: () => date.value() || todayLocal() });
+  const attach = attachField();
   date.input.addEventListener('change', () => vat.refresh());
   openModal({
     title: t(`cash.kind.${kind}`),
-    body: h('div', { class: 'form-grid voucher-form' }, date.el, amount.el, purpose.el, vat.els),
+    body: h('div', { class: 'form-grid voucher-form' }, date.el, amount.el, purpose.el, vat.els, attach.el),
     actions: [
       { label: t('common.cancel'), onClick: (m) => m.close() },
       {
@@ -44,7 +48,7 @@ export function openVoucherDialog({ book, kind }) {
           const value = amount.value();
           if (!value || Number(value) <= 0) { amount.setError(t('errors.AMOUNT_INVALID')); return; }
           if (!purpose.value()) { purpose.setError(t('cash.voucher.purposeRequired')); return; }
-          if (!vat.validate()) return;
+          if (!vat.validate() || !attach.validate()) return;
           const when = date.value() || todayLocal();
           if (kind === 'CASH_OUT' && !(await negativeAllowed(book, moneyState().documents, when, value))) return;
           m.close();
@@ -52,7 +56,13 @@ export function openVoucherDialog({ book, kind }) {
             bookId: book.id, kind, date: when, amount: value, purpose: purpose.value(),
             partner: vat.partner(), contactId: vat.contactId(), vat: vat.vat(), ekasaSale: vat.ekasaSale()
           }));
-          if (voucher) showToast(t('cash.voucher.saved', { number: voucher.number }), { type: 'success' });
+          if (!voucher) return;
+          const files = attach.files();
+          if (files.length && !(await guarded(async store => { await addAttachments(store, voucher.id, files); return true; }))) {
+            showToast(t('cash.voucher.savedNoAttachment', { number: voucher.number }), { type: 'error' });
+            return;
+          }
+          showToast(t('cash.voucher.saved', { number: voucher.number }), { type: 'success' });
         }
       }
     ]
@@ -78,7 +88,8 @@ export function openVoucherActions(voucherId) {
       h('p', {}, voucher.lines?.[0]?.name || ''),
       voucherVatText(voucher) ? h('p', { class: 'muted' }, voucherVatText(voucher)) : null,
       voucher.ekasaSale ? h('p', { class: 'muted voucher-ekasa-mark' }, t('cash.voucher.ekasaSale')) : null,
-      party?.name ? h('p', { class: 'muted' }, [party.name, party.icDph].filter(Boolean).join(', ')) : null),
+      party?.name ? h('p', { class: 'muted' }, [party.name, party.icDph].filter(Boolean).join(', ')) : null,
+      voucherAttachments(voucher)),
     actions: [
       { label: t('common.close'), onClick: (m) => m.close() },
       voucherEditBlock(voucher) ? null : { label: t('cash.voucher.edit'), onClick: (m) => { m.close(); openVoucherEdit(voucher); } },

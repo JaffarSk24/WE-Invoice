@@ -12,5 +12,10 @@ export default {
   "errors.CASH_VOUCHER_PURPOSE_MISSING": "Geben Sie den Zweck ein.",
   "errors.CASH_VOUCHER_VAT_PARTNER": "Der Beleg enthält USt, daher bleibt die USt-IdNr. (IČ DPH) des Partners. Um sie zu ändern, stornieren Sie den Beleg und erfassen Sie ihn neu.",
   "cash.showCancelled": "Stornierte anzeigen",
-  "cash.cancelledBadge": "Storniert"
+  "cash.cancelledBadge": "Storniert",
+  "cash.voucher.attach": "Beleg anhängen",
+  "cash.voucher.attachHint": "Scan oder Foto des Belegs, höchstens {max} je Datei.",
+  "cash.voucher.attachments": "Anhänge",
+  "cash.voucher.openAttachment": "{name} öffnen",
+  "cash.voucher.savedNoAttachment": "Beleg {number} ist gespeichert, aber ohne Anhang."
 };

@@ -12,5 +12,10 @@ export default {
   "errors.CASH_VOUCHER_PURPOSE_MISSING": "Enter the purpose.",
   "errors.CASH_VOUCHER_VAT_PARTNER": "The voucher carries VAT, so the party's VAT ID (IČ DPH) stays. To change it, cancel the voucher and enter it again.",
   "cash.showCancelled": "Show cancelled",
-  "cash.cancelledBadge": "Cancelled"
+  "cash.cancelledBadge": "Cancelled",
+  "cash.voucher.attach": "Attach a document",
+  "cash.voucher.attachHint": "A scan or photo of the receipt, at most {max} per file.",
+  "cash.voucher.attachments": "Attachments",
+  "cash.voucher.openAttachment": "Open {name}",
+  "cash.voucher.savedNoAttachment": "Voucher {number} is saved, but without its attachment."
 };

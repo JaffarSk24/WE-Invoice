@@ -22,6 +22,10 @@
 .cash-cancelled { text-decoration: line-through; color: var(--text-muted); }
 .cash-number { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .cash-show-cancelled { display: inline-flex; align-items: center; gap: 6px; }
+/* The documents attached to a voucher, in its dialog. */
+.voucher-attachments ul { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.voucher-attachments li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.voucher-attachments .attachment-open { max-width: 100%; overflow-wrap: anywhere; }
 
 .import-body { display: flex; flex-direction: column; gap: 10px; }
 .import-body .field select, .mapping-grid select, .match-row select, .form-grid select {
