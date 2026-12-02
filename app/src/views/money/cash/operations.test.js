@@ -43,6 +43,20 @@ describe('editing the texts of a cash voucher', () => {
     expect(saved.seller).toMatchObject({ contactId: contact.id, name: contact.name, ico: '12345679', icDph: 'SK2021234567' });
   });
 
+  it('logs the old and new identifiers of the party when a contact of the same name is linked', async () => {
+    const { store, book } = await setup();
+    const own = await createVoucher(store, { bookId: book.id, kind: 'CASH_OUT', date: '2026-10-05', amount: '12', purpose: 'Obalky', partner: { name: 'Lipa', ico: '87654321' } });
+    const lipa = await store.insert('contacts', { kind: 'COMPANY', name: 'Lipa', ico: '12345679', icDph: 'SK2020123457', address: { street: 'Hlavna 1', city: 'Nitra', zip: '94901', country: 'SK' } });
+    const saved = await editVoucherText(store, own.id, { contactId: lipa.id, partnerName: 'Lipa' });
+    expect(saved.seller).toMatchObject({ name: 'Lipa', ico: '12345679', icDph: 'SK2020123457' });
+    const [entry] = store.list('auditLog');
+    expect(entry.changes).toEqual([
+      { field: 'partnerIco', from: '87654321', to: '12345679' },
+      { field: 'partnerIcDph', from: null, to: 'SK2020123457' },
+      { field: 'partnerAddress' }
+    ]);
+  });
+
   it('unlinks instead of linking a contact that is not there', async () => {
     const { store, voucher, contact } = await setup();
     await editVoucherText(store, voucher.id, { contactId: contact.id, partnerName: contact.name });

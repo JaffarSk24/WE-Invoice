@@ -2,7 +2,8 @@
 // (receipts and expenses) in the company settings; a voucher takes the next
 // number of its series and moves the counter; cancelling a voucher that
 // paid a document takes that payment off the document too. The texts of a
-// saved voucher (purpose, the party and its contact) may be corrected;
+// saved voucher (purpose, the party and its contact) may be corrected,
+// and the change log keeps the old and new name and identifiers;
 // what moves money (amount, date, kind, book, number, VAT) never changes
 // here: that is a cancellation and a new voucher. A voucher with VAT is
 // part of the VAT records, so its texts stay as they are while its period
@@ -88,6 +89,23 @@ function editedParty(old, voucher, changes, contact) {
   return party && (party.name || party.icDph || party.ico) ? party : null;
 }
 
+const PARTY_IDS = Object.freeze([['ico', 'partnerIco'], ['dic', 'partnerDic'], ['icDph', 'partnerIcDph']]);
+
+// The change log lines of a new party: the name and the identifiers with
+// their old and new values, the address named only (the log keeps no
+// addresses, packages/core/reports/audit.js).
+function partyChanges(old, party) {
+  const lines = [];
+  if ((party?.name || null) !== (old?.name || null)) lines.push({ field: 'partner', from: old?.name || null, to: party?.name || null });
+  PARTY_IDS.forEach(([key, field]) => {
+    const from = old?.[key] || null;
+    const to = party?.[key] || null;
+    if (from !== to) lines.push({ field, from, to });
+  });
+  if (JSON.stringify(old?.address || null) !== JSON.stringify(party?.address || null)) lines.push({ field: 'partnerAddress' });
+  return lines;
+}
+
 /**
  * The patch of a text edit and the change log lines with the old and new
  * values. Any field outside VOUCHER_TEXT_FIELDS is refused, and so is a
@@ -119,7 +137,7 @@ export function voucherTextPatch(voucher, changes, contact = null) {
       throw new CoreError('CASH_VOUCHER_VAT_PARTNER', 'the VAT ID of a voucher with VAT does not change');
     }
     patch[side] = party;
-    if ((party?.name || null) !== (old?.name || null)) logged.push({ field: 'partner', from: old?.name || null, to: party?.name || null });
+    logged.push(...partyChanges(old, party));
   }
   // A contact that is not there (deleted meanwhile) unlinks instead.
   if ('contactId' in changes && (changes.contactId || null) !== (voucher.contactId || null)) patch.contactId = contact ? contact.id : null;

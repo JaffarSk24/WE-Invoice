@@ -8,6 +8,7 @@ import { createStore, memoryAdapter } from '../../../store/index.js';
 import { resetPrefsCache } from '../../../prefs.js';
 import { createCashBook, createVoucher, cancelVoucher } from './operations.js';
 import { openVoucherActions } from './voucher-dialog.js';
+import { fieldLabel } from '../../reports/audit.js';
 
 async function setup() {
   const store = createStore({ adapter: memoryAdapter(), emitter: () => {} });
@@ -54,8 +55,10 @@ describe('editing a cash voucher in its dialog', () => {
     expect(saved.totals.payable).toBe('24.60');
     expect(store.list('auditLog')[0].changes).toEqual([
       { field: 'purpose', from: 'Papier', to: 'Papier do tlaciarne' },
-      { field: 'partner', from: 'Lipa', to: 'Papiernictvo Lipa s.r.o.' }
+      { field: 'partner', from: 'Lipa', to: 'Papiernictvo Lipa s.r.o.' },
+      { field: 'partnerIco', from: null, to: '12345679' }
     ]);
+    expect(['partnerIco', 'partnerDic', 'partnerIcDph', 'partnerAddress'].map(fieldLabel)).toEqual(['Party company ID', 'Party tax ID', 'Party VAT ID', 'Party address']);
   });
 
   it('keeps the dialog open without a purpose', async () => {
