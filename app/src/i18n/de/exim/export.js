@@ -106,6 +106,7 @@ export default {
   "exim.payment.OFFSET": "Verrechnung",
   "exim.payment.ONLINE": "Online",
   "exim.payment.QR_ON_SITE": "QR-Code vor Ort",
+  "exim.payment.ADVANCE": "Anzahlung",
   "exim.exportState.NOT_EXPORTED": "Nicht exportiert",
   "exim.exportState.EXPORTED": "Exportiert",
   "exim.exportState.CHANGED_AFTER_EXPORT": "Nach dem Export geändert",

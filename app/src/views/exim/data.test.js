@@ -15,6 +15,7 @@ import { parseSources } from './import-read.js';
 import { applyImport } from './import-apply.js';
 import { buildImportPlan, readCsv, planRestore, SCHEMA_VERSION } from './core-bridge.js';
 import { draftInvoice, standardRate } from './tracker-panel.js';
+import { exportLabels } from './labels.js';
 
 async function storeWith(records = {}) {
   const events = [];
@@ -187,5 +188,12 @@ describe('change log of bulk writes', () => {
     const after = { contacts: [contacts[0], { ...contacts[1], deleted: true }], documents: [{ ...documents[0], dueDate: '2026-12-31' }, documents[1]], auditLog: [] };
     const log = withAudit(before, after, { now: '2026-10-18T10:00:00.000Z', reason: 'restore' }).auditLog;
     expect(log.map(e => [e.entity, e.action, e.reason])).toEqual([['Document', 'UPDATE', 'restore'], ['Document', 'CREATE', 'restore'], ['Contact', 'DELETE', 'restore']]);
+  });
+});
+
+describe('words of the register', () => {
+  it('names a settled advance in the document language', () => {
+    expect(exportLabels('sk').payment).toMatchObject({ CASH: 'V hotovosti', ADVANCE: 'Zálohou' });
+    expect(exportLabels('en').payment.ADVANCE).toBe('Advance payment');
   });
 });

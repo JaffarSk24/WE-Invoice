@@ -106,6 +106,7 @@ export default {
   "exim.payment.OFFSET": "Взаємозалік",
   "exim.payment.ONLINE": "Онлайн",
   "exim.payment.QR_ON_SITE": "QR-кодом на місці",
+  "exim.payment.ADVANCE": "Авансом",
   "exim.exportState.NOT_EXPORTED": "Не експортовано",
   "exim.exportState.EXPORTED": "Експортовано",
   "exim.exportState.CHANGED_AFTER_EXPORT": "Змінено після експорту",

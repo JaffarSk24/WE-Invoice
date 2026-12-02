@@ -57,6 +57,16 @@ describe('register: state after the payments', () => {
   });
 });
 
+describe('register: settled advances', () => {
+  it('counts a paid advance the invoice settles in the state, the paid and open amounts and how it was paid', () => {
+    const received = invoice({ id: 'ri-1', kind: 'RECEIVED_INVOICE', status: 'PROCESSED', links: [{ kind: 'ADVANCE_PAID', docId: 'pf-1', amount: '123.00' }] });
+    const [row] = registerRows([received], { ...labels, status: { ...labels.status, PROCESSED: 'Spracovana' }, payment: { ...labels.payment, ADVANCE: 'Zalohou' } });
+    expect(row).toMatchObject({ status: 'Uhradena', paid: '123.00', open: '0.00', paidBy: 'Zalohou' });
+    const part = { ...received, links: [{ kind: 'ADVANCE_PAID', docId: 'pf-1', amount: '100.00' }], payments: [pay('23.00', 'TRANSFER')] };
+    expect(registerRows([part], labels)[0]).toMatchObject({ status: 'Uhradena', paid: '123.00', open: '0.00', paidBy: 'Prevodom, ADVANCE' });
+  });
+});
+
 describe('register: credit notes', () => {
   it('lists a credit note without a refund as issued and one refunded in full as paid', () => {
     const credit = invoice({ id: 'cn-1', kind: 'CREDIT_NOTE', number: 'DOB20260003', lines: [{ ...line('100.00'), qty: '-1' }] });

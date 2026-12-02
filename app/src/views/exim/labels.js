@@ -1,9 +1,10 @@
 // The words the core writes into files, taken from the dictionary: the
 // column headers of the register, the names of kinds, statuses and payment
-// methods, and the names of the files in the accountant package. The
-// package is in the company's document language (lang), as the accountant
-// reads it, not in the language of the interface; without lang the
-// interface language is used (messages on screen).
+// methods (and of a settled advance), and the names of the files in the
+// accountant package. The package is in the company's document language
+// (lang), as the accountant reads it, not in the language of the
+// interface; without lang the interface language is used (messages on
+// screen).
 import { schema, REGISTER_COLUMNS, LINE_COLUMNS } from '@we-invoice/core';
 import { t, tIn } from '../../i18n/index.js';
 
@@ -14,7 +15,8 @@ export function exportLabels(lang = null) {
   return {
     kind: map(schema.DOCUMENT_KINDS, 'document.kind.', lang),
     status: map(schema.DOCUMENT_STATUSES, 'document.status.', lang),
-    payment: map(schema.PAYMENT_METHODS, 'exim.payment.', lang),
+    // ADVANCE: a settled advance in "paid by" of the register.
+    payment: map([...schema.PAYMENT_METHODS, 'ADVANCE'], 'exim.payment.', lang),
     exportState: map(['NOT_EXPORTED', 'EXPORTED', 'CHANGED_AFTER_EXPORT'], 'exim.exportState.', lang)
   };
 }

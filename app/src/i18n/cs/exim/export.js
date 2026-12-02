@@ -106,6 +106,7 @@ export default {
   "exim.payment.OFFSET": "Zápočtem",
   "exim.payment.ONLINE": "Online",
   "exim.payment.QR_ON_SITE": "QR kódem na místě",
+  "exim.payment.ADVANCE": "Zálohou",
   "exim.exportState.NOT_EXPORTED": "Neexportováno",
   "exim.exportState.EXPORTED": "Exportováno",
   "exim.exportState.CHANGED_AFTER_EXPORT": "Změněno po exportu",
