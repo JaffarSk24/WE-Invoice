@@ -43,6 +43,14 @@ describe('editing the texts of a cash voucher', () => {
     expect(saved.seller).toMatchObject({ contactId: contact.id, name: contact.name, ico: '12345679', icDph: 'SK2021234567' });
   });
 
+  it('unlinks instead of linking a contact that is not there', async () => {
+    const { store, voucher, contact } = await setup();
+    await editVoucherText(store, voucher.id, { contactId: contact.id, partnerName: contact.name });
+    const saved = await editVoucherText(store, voucher.id, { contactId: 'gone', partnerName: contact.name });
+    expect(saved.contactId).toBeNull();
+    expect(saved.seller).toMatchObject({ contactId: null, name: contact.name, ico: '12345679' });
+  });
+
   it('writes nothing when nothing changed', async () => {
     const { store, voucher } = await setup();
     const same = await editVoucherText(store, voucher.id, { purpose: 'Papier', partnerName: 'Lipa', contactId: null });

@@ -118,7 +118,8 @@ export function voucherTextPatch(voucher, changes, contact = null) {
     patch[side] = party;
     if ((party?.name || null) !== (old?.name || null)) logged.push({ field: 'partner', from: old?.name || null, to: party?.name || null });
   }
-  if ('contactId' in changes && (changes.contactId || null) !== (voucher.contactId || null)) patch.contactId = changes.contactId || null;
+  // A contact that is not there (deleted meanwhile) unlinks instead.
+  if ('contactId' in changes && (changes.contactId || null) !== (voucher.contactId || null)) patch.contactId = contact ? contact.id : null;
   return { patch: Object.keys(patch).length ? patch : null, changes: logged };
 }
 
