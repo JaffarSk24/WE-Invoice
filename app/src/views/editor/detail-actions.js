@@ -146,8 +146,9 @@ export function detailActions({ doc, row, company, route, documents }) {
   function removePaymentWithUndo(payment) {
     if (!guardWrite()) return;
     const before = (doc.payments || []).slice();
+    const status = doc.status;
     removePayment(store(), doc.id, payment.id).catch(e => showError(e));
-    showUndoToast(t('documents.toast.paymentRemoved'), { commit: () => {}, revert: () => store().update('documents', doc.id, { payments: before }).then(() => restorePaymentVoucher(store(), doc.id, payment.id)).catch(e => showError(e)) });
+    showUndoToast(t('documents.toast.paymentRemoved'), { commit: () => {}, revert: () => store().update('documents', doc.id, { payments: before, status }).then(() => restorePaymentVoucher(store(), doc.id, payment.id)).catch(e => showError(e)) });
   }
 
   // Statuses the user may set by hand; payment statuses come from payments.

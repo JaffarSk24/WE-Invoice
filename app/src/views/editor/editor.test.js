@@ -224,6 +224,18 @@ describe('store actions', () => {
     expect(store.get('documents', draft.id)).toBeNull();
   });
 
+  it('stores the status the payments give, as the payments screen does', async () => {
+    const { store, contact } = await withClient();
+    const doc = await issueDraft(store, filled(newDraft({ kind: 'INVOICE', company: store.company(), contact, today: TODAY })), { emit: () => {} });
+    expect(doc.status).toBe('ISSUED');
+    const p = await addPayment(store, doc.id, { date: TODAY, amount: doc.totals.payable, method: 'CASH' });
+    expect(store.get('documents', doc.id).status).toBe('PAID');
+    await updatePayment(store, doc.id, p.id, { amount: '1.00' });
+    expect(store.get('documents', doc.id).status).toBe('PARTIALLY_PAID');
+    await removePayment(store, doc.id, p.id);
+    expect(store.get('documents', doc.id).status).toBe('ISSUED');
+  });
+
   it('moves statuses the user may choose and unlocks with an audit entry', async () => {
     const { store, contact } = await withClient();
     const quote = await issueDraft(store, filled(newDraft({ kind: 'QUOTE', company: store.company(), contact, today: TODAY })), { emit: () => {} });

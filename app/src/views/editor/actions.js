@@ -1,12 +1,13 @@
 // What the document screens change in the store: save a draft, issue it
 // (number from the series, snapshots, totals), convert, copy, delete a
 // document (an issued one frees its number when it was the last of its
-// series), record and remove payments, move a status, unlock a locked
+// series), record and remove payments (the stored status follows them, as
+// on the payments screen), move a status, unlock a locked
 // document with an audit entry. Each function takes the store, so tests
 // run them over a memory store; the screens add the toasts. Other
 // packages hear about it through events:
 //   stock:document-issued { documentId }   after a document is issued
-import { issueDocument, canTransition, canEdit, releaseNumber, uuidv7, contactSnapshot, localDate } from '@we-invoice/core';
+import { issueDocument, canTransition, canEdit, releaseNumber, uuidv7, contactSnapshot, localDate, statusAfterPayments } from '@we-invoice/core';
 import { resolveSeries, withSeries, takenNumbers } from '../documents/series.js';
 import { assertPeriodOpen } from '../documents/period-guard.js';
 import { emit as busEmit } from '../../events.js';
@@ -117,7 +118,7 @@ export async function addPayment(store, docId, payment) {
     source: payment.method === 'CASH' ? 'CASH' : 'MANUAL', bankTxId: null, cashBookId: null,
     ekasaReceiptId: payment.ekasaReceiptId || null, ekasaOkp: payment.ekasaOkp || null, note: payment.note || null
   };
-  await store.update('documents', docId, { payments: [...(doc.payments || []), entry] });
+  await store.update('documents', docId, withPayments(doc, [...(doc.payments || []), entry]));
   const cash = await cashVoucherForPayment(store, docId, entry.id);
   return cash ? { ...entry, source: 'CASH', cashBookId: cash.book.id, voucher: cash.voucher } : entry;
 }
@@ -125,13 +126,20 @@ export async function addPayment(store, docId, payment) {
 export async function updatePayment(store, docId, paymentId, patch) {
   const doc = store.get('documents', docId);
   const payments = (doc.payments || []).map(p => (p.id === paymentId ? { ...p, ...patch } : p));
-  return store.update('documents', docId, { payments });
+  return store.update('documents', docId, withPayments(doc, payments));
 }
 
 export async function removePayment(store, docId, paymentId) {
   const doc = store.get('documents', docId);
   await cancelPaymentVoucher(store, docId, paymentId);
-  return store.update('documents', docId, { payments: (doc.payments || []).filter(p => p.id !== paymentId) });
+  return store.update('documents', docId, withPayments(doc, (doc.payments || []).filter(p => p.id !== paymentId)));
+}
+
+// The patch of new payments with the status they give (PAID, PARTIALLY_PAID,
+// OVERPAID or back), so the stored status, the register of the accountant
+// export and the reminders read the same as the screens.
+function withPayments(doc, payments) {
+  return { payments, status: statusAfterPayments({ ...doc, payments }) };
 }
 
 /** Moves a document to a status the user may choose (accepted, rejected, sent, cancelled...). */
