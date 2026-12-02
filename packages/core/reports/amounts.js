@@ -7,6 +7,7 @@ import Big from 'big.js';
 import { sub, div, round, cmp, sum, abs, neg, isZero } from '../money/index.js';
 import { computeTotals } from '../vat/index.js';
 import { advanceSettled } from '../payments/advances.js';
+import { paymentAmountOf } from '../payments/sign.js';
 
 // Sales: the tax documents and receipts the company issues. A proforma is
 // a request for payment and an order is a promise, so neither is revenue.
@@ -63,10 +64,14 @@ export function toEur(amount, doc) {
   return { amount: round(div(amount, doc.fxRate, 10), 2), converted: true };
 }
 
-// Payments in the document currency plus the paid advances a received invoice settles.
+// Payments in the document currency, each in its sign (payments/sign.js),
+// plus the paid advances a received invoice settles.
 function paidOf(doc) {
   const payments = (doc.payments || []).filter(p => p && !p.deleted && (!p.currency || !doc.currency || p.currency === doc.currency));
-  return sum([...payments.map(p => p.amount || '0'), advanceSettled(doc)]);
+  if (!payments.length) return sum([advanceSettled(doc)]);
+  const totals = totalsOf(doc);
+  const payable = round(totals.payable ?? totals.gross, 2);
+  return sum([...payments.map(p => paymentAmountOf(doc, p, payable)), advanceSettled(doc)]);
 }
 
 // What is still due in the document's currency, never below zero.

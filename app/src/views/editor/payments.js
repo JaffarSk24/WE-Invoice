@@ -3,7 +3,7 @@
 // allowed), the history with removal by Undo, and for cash, card and
 // on-site QR payments the eKasa screen. A cash payment between businesses
 // above the legal limit is warned about before it is saved.
-import { schema, amountDue, cmp, isZero } from '@we-invoice/core';
+import { schema, amountDue, cmp, isZero, paymentAmountOf } from '@we-invoice/core';
 import { h, icon } from '../../ui/dom.js';
 import { t } from '../../i18n/index.js';
 import { openModal } from '../../ui/modal.js';
@@ -79,7 +79,7 @@ export function paymentsCard(ctx) {
   const currency = doc.currency || 'EUR';
   const rows = payments.map(p => h('li', { class: 'payment-row', dataset: { paymentId: p.id } },
     h('span', {}, formatDate(p.date)),
-    h('span', { class: 'num' }, formatAmount(p.amount, p.currency || currency)),
+    h('span', { class: 'num' }, formatAmount(paymentAmountOf(doc, p), p.currency || currency)),
     h('span', {}, t(`documents.payment.method.${p.method}`)),
     p.ekasaReceiptId ? h('span', { class: 'muted small' }, t('documents.payments.ekasaId', { id: p.ekasaReceiptId })) : null,
     p.note ? h('span', { class: 'muted small' }, p.note) : null,

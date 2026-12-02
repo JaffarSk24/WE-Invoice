@@ -5,6 +5,7 @@
 // to two places (EN 16931). A line that already carries net/vat/gross
 // (a future core field) is printed as it is.
 import Big from 'big.js';
+import { paymentAmountOf } from '@we-invoice/core';
 
 const HALF_UP = 1;
 const ZERO = '0.00';
@@ -87,11 +88,13 @@ export function linesWithAmounts(lines, vatPayer = true) {
 /** What the customer still has to pay: payable minus the payments recorded. */
 export function amountDue(document) {
   const payable = big(document.totals ? document.totals.payable : 0);
-  const paid = (document.payments || []).reduce((acc, p) => acc.plus(big(p.amount)), new Big(0));
+  const paid = big(paidAmount(document));
   const due = payable.minus(paid).round(2, HALF_UP);
   return due.lt(0) ? ZERO : due.toFixed(2);
 }
 
+// Each payment in the sign of the document (core payments/sign.js).
 export function paidAmount(document) {
-  return sum((document.payments || []).map(p => p.amount));
+  const payable = money(document.totals ? document.totals.payable : 0);
+  return sum((document.payments || []).map(p => paymentAmountOf(document, p, payable)));
 }

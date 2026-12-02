@@ -9,6 +9,7 @@ import { add, sub, mul, div, round, cmp, sum, abs, neg, isZero } from '../money/
 import { computeTotals } from '../vat/index.js';
 import { CoreError } from '../errors.js';
 import { LEDGER_CATEGORIES, lineCategory, isTaxCategory } from './categories.js';
+import { paymentAmountOf } from '../payments/sign.js';
 
 const INCOME_KINDS = ['INVOICE', 'PROFORMA', 'ADVANCE_TAX_DOC', 'CREDIT_NOTE', 'DEBIT_NOTE', 'SELF_BILLING', 'SALES_RECEIPT'];
 // The payment of a received proforma is the day the money left; the invoice
@@ -88,8 +89,10 @@ export function entriesForPayment(document, payment, company) {
   const medium = paymentMedium(payment.method);
   if (!direction || !medium) return [];
   const { totals, groups } = categoryWeights(document, direction);
-  let amount = toEur(payment.amount, document);
   const payable = totals.payable;
+  // In the sign of the document: an old refund stored positive on a
+  // credit note with a negative payable is still a refund (payments/sign.js).
+  let amount = toEur(paymentAmountOf(document, payment, payable), document);
   if (CREDIT_KINDS.includes(document.kind) && cmp(amount, '0') > 0 && cmp(payable, '0') >= 0) amount = neg(amount);
   const payer = company?.vatMode === 'PAYER';
   // VAT share of this payment: document VAT times paid / payable.

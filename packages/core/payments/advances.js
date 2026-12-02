@@ -12,6 +12,7 @@
 // one proforma fits only by amount, none is chosen: a wrong pair is worse
 // than a missing one, and the user can link it by hand.
 import { add, sub, round, cmp, sum, isZero } from '../money/index.js';
+import { paymentAmountOf, payableOf } from './sign.js';
 
 export const ADVANCE_LINK = 'ADVANCE_PAID';
 export const RECEIVED_PROFORMA = 'RECEIVED_PROFORMA';
@@ -36,10 +37,15 @@ export function advanceSettled(document) {
   return round(sum(links.map(l => l.amount || '0')), 2);
 }
 
-/** Money actually paid on a document: its own payments, without settled advances. */
+/**
+ * Money actually paid on a document: its own payments, without settled
+ * advances, each in the sign of the document (payments/sign.js).
+ */
 export function ownPaid(document) {
   const payments = (document?.payments || []).filter(p => !p.deleted && (!p.currency || !document.currency || p.currency === document.currency));
-  return payments.length ? round(sum(payments.map(p => p.amount)), 2) : '0.00';
+  if (!payments.length) return '0.00';
+  const payable = payableOf(document);
+  return round(sum(payments.map(p => paymentAmountOf(document, p, payable))), 2);
 }
 
 /** The live invoices that settle a proforma. */

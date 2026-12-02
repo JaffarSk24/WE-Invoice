@@ -6,6 +6,7 @@
 import { computeTotals } from '../vat/index.js';
 import { getLegislation } from '../legislation/index.js';
 import { sum, sub, round, cmp } from '../money/index.js';
+import { paymentAmountOf, payableOf } from '../payments/sign.js';
 
 export const SALES_KINDS = Object.freeze([
   'INVOICE', 'PROFORMA', 'ADVANCE_TAX_DOC', 'CREDIT_NOTE', 'DEBIT_NOTE', 'SELF_BILLING', 'SALES_RECEIPT'
@@ -75,9 +76,12 @@ export function documentTotals(document) {
   };
 }
 
-/** Sum of the payments recorded on a document. */
+/** Sum of the payments recorded on a document, each in its sign (payments/sign.js). */
 export function paidTotal(document) {
-  return round(sum((document.payments || []).map(p => p.amount)), 2);
+  const payments = document.payments || [];
+  if (!payments.length) return '0.00';
+  const payable = payableOf(document);
+  return round(sum(payments.map(p => paymentAmountOf(document, p, payable))), 2);
 }
 
 /** Amount still to pay (negative when overpaid). */

@@ -178,6 +178,13 @@ describe('list helpers', () => {
     expect(filterRows([row], { status: 'PAID' })).toHaveLength(0);
     expect(categorySummary([row, { ...row, id: 'e' }, { ...row, status: 'CANCELLED' }])).toEqual([{ category: 'FUEL', currency: 'EUR', total: '24.60', deductibleVat: '4.60' }]);
     expect(withPayment(doc, { date: today, amount: '12.3', method: 'CARD' }, today).status).toBe('PAID');
+    // A refund of a received credit note takes its sign, however it was typed.
+    const credit = { ...doc, kind: 'RECEIVED_CREDIT_NOTE', totals: { ...doc.totals, payable: '-12.30' } };
+    ['12.3', '-12.30'].forEach(amount => {
+      const refunded = withPayment(credit, { date: today, amount, method: 'TRANSFER' }, today);
+      expect(refunded.payments[0].amount).toBe('-12.30');
+      expect(refunded.status).toBe('PAID');
+    });
     expect(listRows(['EXPENSE_RECEIPT'])).toEqual([]);
   });
 

@@ -1,14 +1,15 @@
 // Recording payments in documents (document.payments) as pure functions:
 // the caller stores the patches. A payment carries the sign of the
-// document's payable amount, so a credit note refund lowers what is due
-// the same way as an invoice payment. The stored status follows the
+// document's payable amount (payments/sign.js), so a credit note refund
+// lowers what is due the same way as an invoice payment. The stored status follows the
 // payment state (PAID, PARTIALLY_PAID, OVERPAID); drafts, cancelled and
 // booked documents keep theirs. Confirming a bank match writes a payment
 // per allocation and marks the transaction; undoing it removes exactly
 // the payments that point at the transaction.
-import { paymentState, payableOf } from '../index.js';
+import { paymentState } from '../index.js';
+import { signedPaymentAmount } from '../sign.js';
 import { allowedStatuses, isReceived } from '../../documents/kinds.js';
-import { isNegative, abs, round, neg } from '../../money/index.js';
+import { abs, round } from '../../money/index.js';
 import { uuidv7 } from '../../ids/index.js';
 import { CoreError } from '../../errors.js';
 import { PAYMENT_METHODS, PAYMENT_SOURCES } from '../../schema/enums.js';
@@ -39,13 +40,11 @@ export function makePayment(document, input) {
   if (!PAYMENT_METHODS.includes(method)) throw new CoreError('BANK_PAYMENT_METHOD_INVALID', `unknown method ${method}`);
   if (!PAYMENT_SOURCES.includes(source)) throw new CoreError('BANK_PAYMENT_SOURCE_INVALID', `unknown source ${source}`);
   if (!input.date) throw new CoreError('DATE_INVALID', 'a payment needs a date');
-  const value = round(abs(input.amount), 2);
-  if (value === '0.00') throw new CoreError('AMOUNT_INVALID', 'a payment needs an amount');
-  const signed = isNegative(payableOf(document)) ? round(neg(value), 2) : value;
+  if (round(abs(input.amount), 2) === '0.00') throw new CoreError('AMOUNT_INVALID', 'a payment needs an amount');
   return {
     id: input.id || uuidv7(),
     date: input.date,
-    amount: signed,
+    amount: signedPaymentAmount(document, input.amount),
     currency: input.currency || document.currency || 'EUR',
     method,
     source,

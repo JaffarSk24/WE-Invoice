@@ -8,7 +8,7 @@
 // run them over a memory store; the screens add the toasts. Other
 // packages hear about it through events:
 //   stock:document-issued { documentId }   after a document is issued
-import { issueDocument, canTransition, canEdit, releaseNumber, uuidv7, contactSnapshot, localDate, statusAfterPayments, allowedStatuses } from '@we-invoice/core';
+import { issueDocument, canTransition, canEdit, releaseNumber, contactSnapshot, localDate, statusAfterPayments, allowedStatuses, makePayment, signedPaymentAmount } from '@we-invoice/core';
 import { resolveSeries, withSeries, takenNumbers } from '../documents/series.js';
 import { assertPeriodOpen } from '../documents/period-guard.js';
 import { emit as busEmit } from '../../events.js';
@@ -108,17 +108,18 @@ export async function deleteDocument(store, id) {
 export const deleteDraft = deleteDocument;
 
 /**
- * Records a payment on a document in its currency; a cash payment also
- * gets its voucher in the cash book (entry.voucher, not stored on it).
+ * Records a payment on a document in its currency and in its sign (a
+ * refund of a credit note is negative, however it was typed: core
+ * makePayment); a cash payment also gets its voucher in the cash book
+ * (entry.voucher, not stored on it).
  * @param {{date: string, amount: string, method: string, note?: string, ekasaReceiptId?: string, ekasaOkp?: string}} payment
  */
 export async function addPayment(store, docId, payment) {
   const doc = store.get('documents', docId);
-  const entry = {
-    id: payment.id || uuidv7(), date: payment.date, amount: payment.amount, currency: doc.currency || 'EUR', method: payment.method,
-    source: payment.method === 'CASH' ? 'CASH' : 'MANUAL', bankTxId: null, cashBookId: null,
-    ekasaReceiptId: payment.ekasaReceiptId || null, ekasaOkp: payment.ekasaOkp || null, note: payment.note || null
-  };
+  const entry = makePayment(doc, {
+    id: payment.id, date: payment.date, amount: payment.amount, currency: doc.currency || 'EUR', method: payment.method,
+    source: payment.method === 'CASH' ? 'CASH' : 'MANUAL', ekasaReceiptId: payment.ekasaReceiptId || null, ekasaOkp: payment.ekasaOkp || null, note: payment.note || null
+  });
   await store.update('documents', docId, withPayments(store, doc, [...(doc.payments || []), entry]));
   const cash = await cashVoucherForPayment(store, docId, entry.id);
   return cash ? { ...entry, source: 'CASH', cashBookId: cash.book.id, voucher: cash.voucher } : entry;
@@ -126,7 +127,8 @@ export async function addPayment(store, docId, payment) {
 
 export async function updatePayment(store, docId, paymentId, patch) {
   const doc = store.get('documents', docId);
-  const payments = (doc.payments || []).map(p => (p.id === paymentId ? { ...p, ...patch } : p));
+  const fields = 'amount' in patch ? { ...patch, amount: signedPaymentAmount(doc, patch.amount) } : patch;
+  const payments = (doc.payments || []).map(p => (p.id === paymentId ? { ...p, ...fields } : p));
   return store.update('documents', docId, withPayments(store, doc, payments));
 }
 

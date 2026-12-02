@@ -6,17 +6,11 @@
 import { add, sub, mul, div, round, cmp, isZero, isNegative, neg } from '../money/index.js';
 import { getLegislation } from '../legislation/index.js';
 import { diffDays, addDays, localDate } from '../documents/dates.js';
-import { computeTotals } from '../vat/index.js';
 import { CoreError } from '../errors.js';
 import { paidWithAdvances } from './advances.js';
+import { payableOf } from './sign.js';
 
 const DAYS_IN_YEAR = '365';
-
-/** Payable total of a document: stored totals, else computed. */
-export function payableOf(document) {
-  const payable = document.totals?.payable ?? computeTotals(document).payable;
-  return round(payable, 2);
-}
 
 /**
  * Sum of the payments recorded in the document currency, plus the paid
@@ -30,8 +24,8 @@ export function paidAmount(document) {
 
 /**
  * The payment state. A credit note has a negative payable and its refunds
- * carry the same sign, so both are read by their size: an unrefunded
- * credit note is UNPAID, not OVERPAID.
+ * carry the same sign (payments/sign.js), so both are read by their size:
+ * an unrefunded credit note is UNPAID, not OVERPAID.
  * @returns {'UNPAID'|'PARTIAL'|'PAID'|'OVERPAID'}
  */
 export function paymentState(document) {
@@ -85,4 +79,5 @@ export function lateInterest(input) {
   return { interest, days, ratePct, recoveryCost: flat };
 }
 export * from './advances.js';
+export * from './sign.js';
 export * from './ekasa-receipts.js';

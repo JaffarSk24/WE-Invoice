@@ -1,7 +1,7 @@
 // Editor logic: draft defaults, VAT choices, lines, live totals,
 // conversions and the store actions (issue, payments, delete, unlock).
 import { describe, it, expect } from 'vitest';
-import { paidAmount, auditEntryFor } from '@we-invoice/core';
+import { paidAmount, auditEntryFor, paymentState, amountDue } from '@we-invoice/core';
 import {
   newDraft, applyContact, withIssueDate, vatChoices, withVatChoice, defaultVat, emptyLine, lineFromItem, insertLine, removeLine, moveLine,
   duplicateLine, updateLine, liveTotals, duplicateDocument, dueDateFor, languageFor
@@ -234,6 +234,25 @@ describe('store actions', () => {
     expect(store.get('documents', doc.id).status).toBe('PARTIALLY_PAID');
     await removePayment(store, doc.id, p.id);
     expect(store.get('documents', doc.id).status).toBe('ISSUED');
+  });
+
+  it('stores a refund typed on the card of a credit note in the sign of the credit note', async () => {
+    const { store, contact } = await withClient();
+    const invoice = await issueDraft(store, filled(newDraft({ kind: 'INVOICE', company: store.company(), contact, today: TODAY })), { emit: () => {} });
+    const draft = convertForEditor(invoice, 'CREDIT_NOTE', { today: TODAY, reason: 'Return' });
+    const credit = await issueDraft(store, { ...draft, lines: draft.lines.map(l => ({ ...l, qty: '-10' })) }, { emit: () => {} });
+    expect(credit.totals.payable).toBe('-615.00');
+    // The card dialog takes only a positive amount (validatePayment).
+    const p = await addPayment(store, credit.id, { date: TODAY, amount: '615.00', method: 'TRANSFER' });
+    expect(p.amount).toBe('-615.00');
+    const stored = store.get('documents', credit.id);
+    expect(stored.payments[0].amount).toBe('-615.00');
+    expect(stored.status).toBe('PAID');
+    expect(paymentState(stored)).toBe('PAID');
+    expect(amountDue(stored)).toBe('0.00');
+    await updatePayment(store, credit.id, p.id, { amount: '15.00' });
+    expect(store.get('documents', credit.id).payments[0].amount).toBe('-15.00');
+    expect(store.get('documents', credit.id).status).toBe('PARTIALLY_PAID');
   });
 
   it('gives a sent document its sent status back when its payments are removed again', async () => {

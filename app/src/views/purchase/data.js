@@ -2,7 +2,7 @@
 // received invoices and credit notes, expense receipts; rows for the
 // lists; the status shown (the stored one, or the payment state once the
 // document is processed); and in demo mode the demo documents, read-only.
-import { paymentStatus, uuidv7, round, expenseCategoryOf } from '@we-invoice/core';
+import { paymentStatus, makePayment, expenseCategoryOf } from '@we-invoice/core';
 import { getStore, hasStore } from '../../store/index.js';
 import { isDemo, demoData } from '../shell/demo-mode.js';
 import { todayLocal } from '../../components/dates.js';
@@ -115,12 +115,9 @@ export function listRows(kinds, { inbox = false } = {}) {
   return docs.map(d => rowOf(d, today, ctx));
 }
 
-/** The document with one more payment and its status set from the payments. */
+/** The document with one more payment (in its sign, core makePayment) and its status set from the payments. */
 export function withPayment(doc, { date, amount, method, note = null }, today = todayLocal()) {
-  const payment = {
-    id: uuidv7(), date, amount: round(amount, 2), currency: doc.currency || 'EUR', method, source: method === 'CASH' ? 'CASH' : 'MANUAL',
-    bankTxId: null, cashBookId: null, ekasaReceiptId: null, ekasaOkp: null, note
-  };
+  const payment = makePayment(doc, { date, amount, currency: doc.currency || 'EUR', method, source: method === 'CASH' ? 'CASH' : 'MANUAL', note });
   const next = { ...doc, payments: [...(doc.payments || []), payment] };
   const status = doc.status === 'TO_PROCESS' ? 'PROCESSED' : doc.status;
   return { ...next, status: STORED.has(status) && status !== 'TO_PROCESS' ? status : receivedStatus({ ...next, status: 'PROCESSED' }, today) };
