@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ochrana osobných údajov: E-účtovník</title>
+  <meta name="description" content="Aké údaje E-účtovník spracúva, čo číta z vášho účtu Google, kde sú údaje uložené a ako ich odstrániť.">
+  <meta name="robots" content="noindex">
+  <link rel="canonical" href="https://jaffarsk24.github.io/WE-Invoice/e-uctovnik/sk/privacy.html">
+  <link rel="alternate" hreflang="en" href="https://jaffarsk24.github.io/WE-Invoice/e-uctovnik/privacy.html">
+  <link rel="alternate" hreflang="sk" href="https://jaffarsk24.github.io/WE-Invoice/e-uctovnik/sk/privacy.html">
+  <meta name="theme-color" content="#090b11" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="../../assets/base.css">
+  <link rel="stylesheet" href="../../assets/doc.css">
+</head>
+<body>
+  <a class="skip" href="#main">Preskočiť na obsah</a>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./">E-účtovník</a>
+      <nav class="links" aria-label="E-účtovník">
+        <a href="./">O aplikácii</a>
+        <a href="./privacy.html">Ochrana osobných údajov</a>
+      </nav>
+      <nav class="langs" aria-label="Jazyk stránky">
+        <ul>
+          <li><a href="../privacy.html" hreflang="en" lang="en">EN</a></li>
+          <li><a href="./privacy.html" hreflang="sk" lang="sk" aria-current="page">SK</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <article class="doc">
+      <h1>Ochrana osobných údajov</h1>
+      <p class="meta">Aplikácia E-účtovník pre web, macOS a Windows a tieto stránky. Platné od 2. decembra 2026.</p>
+      <p>E-účtovník prevádzkuje White Eagles &amp; Co. s. r. o. (ďalej „my“). Je postavený na aplikácii <a href="../../sk/">WE Invoice</a> s otvoreným zdrojovým kódom. Tento dokument vysvetľuje, aké údaje aplikácia a tieto stránky spracúvajú, kde sú uložené a ako ich odstrániť.</p>
+      <section>
+        <h2>V skratke</h2>
+        <ul>
+          <li>Vaše faktúry, kontakty, výdavky a účtovníctvo sú zašifrované vo vašom zariadení. Ak zapnete synchronizáciu, zašifrovaná kópia sa ukladá do vášho Google Drive. My nemáme prístup ani k jednému.</li>
+          <li>Po prihlásení Googlom sa aplikácia dostane iba k súborom v Drive, ktoré sama vytvorila, a k vašej e-mailovej adrese.</li>
+          <li>Náš server je len brána: preposiela požiadavky poskytovateľom eFaktúr, verejným registrom a kurzovému lístku a nič z ich obsahu si neukladá.</li>
+          <li>V aplikácii ani na týchto stránkach nie je žiadna analytika ani reklama.</li>
+        </ul>
+      </section>
+      <section>
+        <h2>Dáta vo vašom zariadení a vo vašom Google Drive</h2>
+        <p>Všetky obchodné dáta (firmy, kontakty, doklady, platby, výdavky, sklad, účtovníctvo, nastavenia) aplikácia ukladá vo vašom zariadení: v prehliadači alebo v dátovom priečinku desktopovej aplikácie. Pred uložením ich zašifruje algoritmom AES-GCM s 256-bitovým kľúčom odvodeným z vášho hesla. Kľúč na obnovu, ktorý dostanete pri prvom spustení, je jediná ďalšia cesta k dátam.</p>
+        <p>Ak zapnete synchronizáciu, zašifrovaná kópia sa ukladá do vášho Google Drive, do súborov, ktoré aplikácia sama vytvorila. Prenos prebieha priamo medzi vaším zariadením a Googlom. My tieto súbory nevidíme a ani keby sme ich videli, bez vášho hesla sú nečitateľné.</p>
+      </section>
+      <section>
+        <h2>Údaje z vášho účtu Google</h2>
+        <p>Prihlásenie Googlom je voliteľné a potrebné je iba na synchronizáciu. Aplikácia žiada o dve oprávnenia:</p>
+        <ul>
+          <li><strong>Súbory v Google Drive vytvorené aplikáciou.</strong> Aplikácia vytvára, číta, mení a maže iba svoje vlastné súbory vo vašom Drive. Používa ich na jediný účel: uchovať zašifrovanú kópiu vašich dát a preniesť ju do vašich ďalších zariadení. Do ostatných súborov vo vašom Drive nevidí.</li>
+          <li><strong>Vaša e-mailová adresa.</strong> Aplikácia ju ukazuje v nastaveniach, aby ste vedeli, ktorý účet Google je pripojený. Adresa zostáva vo vašom zariadení a nám sa neposiela.</li>
+        </ul>
+        <p>Prístupové tokeny, ktoré Google vydá, sú uložené iba vo vašom zariadení. Na náš server sa z vášho účtu Google nedostane nič.</p>
+        <p>Používanie a prenos informácií získaných z rozhraní Google API sa v aplikácii E-účtovník riadi <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">pravidlami Google API Services User Data Policy</a> vrátane požiadaviek na obmedzené použitie (Limited Use). Údaje z Googlu nepoužívame na reklamu, nepredávame ich, nikomu ich neposkytujeme a nepoužívame ich na trénovanie modelov strojového učenia.</p>
+      </section>
+      <section>
+        <h2>Čo prechádza cez našu bránu a neukladá sa</h2>
+        <p>Server invoice-api.whiteeagles.sk je tenká brána. Potrebujeme ju preto, lebo prehliadač nesmie volať niektoré služby priamo. Brána požiadavku prepošle a odpoveď vráti; obsah si neukladá.</p>
+        <ul>
+          <li>Poskytovatelia eFaktúr (Peppol): odosielané a prijímané faktúry v XML prechádzajú cez bránu k vášmu poskytovateľovi a späť. Neukladajú sa, nečítajú sa a neanalyzujú sa.</li>
+          <li>Verejné registre firiem (Slovensko, Česko) a overenie IČ DPH v systéme VIES: dopyty podľa IČO alebo IČ DPH.</li>
+          <li>Overenie dokladu eKasa podľa jeho QR kódu.</li>
+          <li>Kurzový lístok Európskej centrálnej banky.</li>
+          <li>Import zo SuperFaktúry vo webovej verzii: požiadavky na čítanie vašich klientov, cenníka a faktúr prechádzajú cez bránu k API SuperFaktúry a späť. Neukladajú sa, nečítajú sa a neanalyzujú sa.</li>
+        </ul>
+        <p>Vo webovej verzii prechádza cez bránu aj API kľúč alebo token vášho poskytovateľa eFaktúr a váš prístup k API SuperFaktúry, pretože tieto služby neprijímajú požiadavky priamo z prehliadača. Brána odovzdá kľúč službe iba na čas danej požiadavky: nezapisuje ho do záznamov, nekešuje ho a neukladá, a to isté platí pre telá dokumentov a importované údaje. Desktopová aplikácia komunikuje s týmito službami priamo z vášho počítača a kľúče z vášho zariadenia nikdy neodídu.</p>
+        <p>Brána vedie technický záznam (čas, IP adresa, volaná služba, výsledok) na ochranu pred zneužitím a na riešenie porúch. Záznam neobsahuje kľúče, tokeny ani obsah dokumentov. Záznamy sa mažú najneskôr po 30 dňoch.</p>
+      </section>
+      <section>
+        <h2>Čo sa ukladá na našom serveri</h2>
+        <p>Ukladáme iba vyrovnávaciu pamäť odpovedí verejných registrov (údaje o firmách, ktoré sú verejné), aby sme registre nezaťažovali, a to najdlhšie 24 hodín. Vaše doklady, kontakty ani kľúče na serveri neuchovávame.</p>
+      </section>
+      <section>
+        <h2>Poskytovateľ eFaktúr je samostatný prevádzkovateľ</h2>
+        <p>eFaktúry odosielate a prijímate cez certifikovaného poskytovateľa (digitálneho poštára), s ktorým uzatvárate zmluvu sami. Poskytovateľ spracúva vaše faktúry ako samostatný prevádzkovateľ podľa svojich podmienok a zákona 385/2025 Z. z. a predkladá údaje finančnej správe. My nie sme jeho sprostredkovateľom ani zástupcom a nemáme prístup k vášmu účtu u neho.</p>
+      </section>
+      <section>
+        <h2>Tieto stránky</h2>
+        <p>Tieto stránky bežia na GitHub Pages. GitHub pri každom načítaní vidí technické údaje ako IP adresu a riadi sa <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">vyhlásením GitHubu o ochrane súkromia</a>. Stránky neukladajú žiadne cookies a nenačítavajú žiadne analytické ani reklamné skripty.</p>
+      </section>
+      <section>
+        <h2>Desktopová aplikácia a aktualizácie</h2>
+        <p>Keď sa desktopová aplikácia pýta na novú verziu, požiadavka obsahuje len technické údaje, nič o vás ani o vašich dokladoch.</p>
+      </section>
+      <section>
+        <h2>Vaše práva</h2>
+        <p>Podľa nariadenia GDPR máte právo na prístup k údajom, ich opravu, vymazanie, obmedzenie spracúvania, prenosnosť a právo namietať. Na našom serveri o vás nevedieme žiadne osobné údaje okrem technických záznamov brány opísaných vyššie. Ak nám napíšete, vašu správu použijeme len na odpoveď. Máte tiež právo podať sťažnosť na <a href="https://dataprotection.gov.sk/" rel="noopener">Úrad na ochranu osobných údajov Slovenskej republiky</a>.</p>
+        <p>Obchodné dáta v aplikácii máte výlučne vy. Vymažete ich odstránením súborov aplikácie z Google Drive (Google Drive, Nastavenia, Spravovať aplikácie) a vymazaním dát prehliadača alebo dátového priečinka desktopovej aplikácie. Prístup aplikácie k vášmu účtu Google zrušíte na <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>.</p>
+      </section>
+      <section>
+        <h2>Zmeny tohto dokumentu</h2>
+        <p>Ak nová verzia aplikácie začne s údajmi narábať inak, túto stránku aktualizujeme pred vydaním novej verzie a zmeníme dátum na začiatku.</p>
+      </section>
+      <section>
+        <h2>Kontakt</h2>
+        <p>White Eagles &amp; Co. s. r. o., Bohrova 1194/1, 851 01 Bratislava, Slovensko. IČO 57098581.</p>
+        <p>E-mail: <a href="mailto:welcome@whiteeagles.sk">welcome@whiteeagles.sk</a></p>
+      </section>
+    </article>
+  </main>
+  <footer>
+    <div class="wrap">
+      <div class="footer-grid">
+        <div>
+          <p><strong>White Eagles &amp; Co. s. r. o.</strong><br>Bohrova 1194/1, 851 01 Bratislava, Slovensko<br>IČO 57098581</p>
+          <p><a href="mailto:welcome@whiteeagles.sk">welcome@whiteeagles.sk</a></p>
+        </div>
+        <div>
+          <p><a href="./">O aplikácii</a><br><a href="./privacy.html">Ochrana osobných údajov</a></p>
+        </div>
+      </div>
+      <p class="copy">&copy; 2026 White Eagles &amp; Co. s. r. o.</p>
+    </div>
+  </footer>
+</body>
+</html>
