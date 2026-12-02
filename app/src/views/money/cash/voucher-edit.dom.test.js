@@ -72,6 +72,27 @@ describe('editing a cash voucher in its dialog', () => {
     expect(store.get('documents', voucher.id).lines[0].name).toBe('Papier');
   });
 
+  it('keeps the dialog and what was typed when the save is refused, and says why on the form', async () => {
+    const { store, book } = await setup();
+    const rc = await createVoucher(store, { bookId: book.id, kind: 'CASH_OUT', date: '2026-10-05', amount: '300', purpose: 'Odpad', vat: 'AE', partner: { name: 'Zber', icDph: 'SK2021234567' } });
+    await store.insert('contacts', { kind: 'COMPANY', name: 'Iny odberatel s.r.o.', icDph: 'SK2020123457' });
+    openVoucherActions(rc.id);
+    button('Edit text').click();
+    type(input('Purpose'), 'Odpad z dielne');
+    type(modal().querySelector('input[role="combobox"]'), 'Iny');
+    await settle();
+    modal().querySelector('.ac-list li').dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true }));
+    button('Save').click();
+    await settle();
+    expect(modal()).not.toBeNull();
+    expect(input('Purpose').value).toBe('Odpad z dielne');
+    expect(input('Paid to').value).toBe('Iny odberatel s.r.o.');
+    const error = modal().querySelector('.voucher-edit-error');
+    expect(error.hidden).toBe(false);
+    expect(error.textContent).toContain('IČ DPH');
+    expect(store.get('documents', rc.id)).toMatchObject({ updatedAt: rc.updatedAt, seller: { name: 'Zber' } });
+  });
+
   it('offers neither edit nor cancel for a cancelled voucher', async () => {
     const { store, voucher } = await setup();
     await cancelVoucher(store, voucher.id);
