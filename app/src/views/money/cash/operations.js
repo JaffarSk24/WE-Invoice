@@ -4,8 +4,11 @@
 // paid a document takes that payment off the document too. The texts of a
 // saved voucher (purpose, the party and its contact) may be corrected;
 // what moves money (amount, date, kind, book, number, VAT) never changes
-// here: that is a cancellation and a new voucher.
-import { defaultCashSeries, buildCashVoucher, removePayments, CASH_KINDS, CoreError } from '@we-invoice/core';
+// here: that is a cancellation and a new voucher. A voucher with VAT is
+// part of the VAT records, so its texts stay as they are while its period
+// is closed, like any other document there.
+import { defaultCashSeries, buildCashVoucher, removePayments, isTaxCashVoucher, CASH_KINDS, CoreError } from '@we-invoice/core';
+import { assertPeriodOpen } from '../../documents/period-guard.js';
 
 function seriesList(store) {
   return (store.company()?.series || []).slice();
@@ -126,6 +129,7 @@ export function voucherTextPatch(voucher, changes, contact = null) {
 /**
  * Stores corrected texts of a voucher and writes the change log entry
  * with the old and new values, like other edits that keep their values.
+ * A voucher with VAT in a closed VAT period is refused (TAX_PERIOD_CLOSED).
  * @param {{purpose?: string, partnerName?: string, contactId?: string|null}} changes
  */
 export async function editVoucherText(store, voucherId, changes) {
@@ -133,6 +137,7 @@ export async function editVoucherText(store, voucherId, changes) {
   const contact = changes && changes.contactId ? store.get('contacts', changes.contactId) : null;
   const { patch, changes: logged } = voucherTextPatch(voucher, changes, contact);
   if (!patch) return voucher;
+  if (isTaxCashVoucher(voucher)) assertPeriodOpen(voucher, { ...voucher, ...patch }, store.company());
   const saved = await store.update('documents', voucherId, patch);
   if (logged.length) {
     try {

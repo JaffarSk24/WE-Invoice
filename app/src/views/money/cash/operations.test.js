@@ -100,4 +100,16 @@ describe('editing the texts of a cash voucher', () => {
     const renamed = await editVoucherText(store, rc.id, { partnerName: 'Zberne suroviny s.r.o.' });
     expect(renamed.seller).toMatchObject({ name: 'Zberne suroviny s.r.o.', icDph: 'SK2021234567' });
   });
+
+  it('refuses a voucher with VAT in a closed VAT period, but not one without VAT', async () => {
+    const { store, book, voucher } = await setup();
+    const taxed = await createVoucher(store, { bookId: book.id, kind: 'CASH_OUT', date: '2026-10-05', amount: '123', purpose: 'Toner', vat: 'S:23', partner: { name: 'Lipa' } });
+    await store.updateCompany({ closedPeriods: ['2026-10'] });
+    await expect(editVoucherText(store, taxed.id, { purpose: 'Toner do tlaciarne', partnerName: 'Papiernictvo Lipa' }))
+      .rejects.toMatchObject({ code: 'TAX_PERIOD_CLOSED', details: { period: '2026-10' } });
+    expect(store.get('documents', taxed.id)).toMatchObject({ updatedAt: taxed.updatedAt, seller: { name: 'Lipa' } });
+    expect(store.list('auditLog')).toHaveLength(0);
+    const plain = await editVoucherText(store, voucher.id, { purpose: 'Papier do tlaciarne' });
+    expect(plain.lines[0].name).toBe('Papier do tlaciarne');
+  });
 });
