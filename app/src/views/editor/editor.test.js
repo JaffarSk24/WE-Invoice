@@ -1,7 +1,7 @@
 // Editor logic: draft defaults, VAT choices, lines, live totals,
 // conversions and the store actions (issue, payments, delete, unlock).
 import { describe, it, expect } from 'vitest';
-import { paidAmount } from '@we-invoice/core';
+import { paidAmount, auditEntryFor } from '@we-invoice/core';
 import {
   newDraft, applyContact, withIssueDate, vatChoices, withVatChoice, defaultVat, emptyLine, lineFromItem, insertLine, removeLine, moveLine,
   duplicateLine, updateLine, liveTotals, duplicateDocument, dueDateFor, languageFor
@@ -234,6 +234,25 @@ describe('store actions', () => {
     expect(store.get('documents', doc.id).status).toBe('PARTIALLY_PAID');
     await removePayment(store, doc.id, p.id);
     expect(store.get('documents', doc.id).status).toBe('ISSUED');
+  });
+
+  it('gives a sent document its sent status back when its payments are removed again', async () => {
+    const { store, contact } = await withClient();
+    const doc = await issueDraft(store, filled(newDraft({ kind: 'INVOICE', company: store.company(), contact, today: TODAY })), { emit: () => {} });
+    const sent = await setStatus(store, doc.id, 'SENT');
+    // What the change log recorder writes for the status set by hand (audit-recorder.js).
+    await store.insert('auditLog', auditEntryFor({ collection: 'documents', before: doc, after: sent, at: '2026-10-18T10:00:00.000Z' }));
+    const p = await addPayment(store, doc.id, { date: TODAY, amount: '10.00', method: 'TRANSFER' });
+    expect(store.get('documents', doc.id).status).toBe('PARTIALLY_PAID');
+    await removePayment(store, doc.id, p.id);
+    expect(store.get('documents', doc.id).status).toBe('SENT');
+
+    const mailed = await issueDraft(store, filled(newDraft({ kind: 'INVOICE', company: store.company(), contact, today: TODAY })), { emit: () => {} });
+    await store.update('documents', mailed.id, { sendLog: [{ at: '2026-10-18T10:00:00.000Z', channel: 'EMAIL', to: 'a@b.sk', result: 'SENT', detail: null }] });
+    const q = await addPayment(store, mailed.id, { date: TODAY, amount: mailed.totals.payable, method: 'TRANSFER' });
+    expect(store.get('documents', mailed.id).status).toBe('PAID');
+    await removePayment(store, mailed.id, q.id);
+    expect(store.get('documents', mailed.id).status).toBe('SENT');
   });
 
   it('moves statuses the user may choose and unlocks with an audit entry', async () => {

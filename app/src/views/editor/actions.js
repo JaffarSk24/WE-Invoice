@@ -2,12 +2,13 @@
 // (number from the series, snapshots, totals), convert, copy, delete a
 // document (an issued one frees its number when it was the last of its
 // series), record and remove payments (the stored status follows them, as
-// on the payments screen), move a status, unlock a locked
+// on the payments screen, and a sent document is sent again once nothing
+// is paid), move a status, unlock a locked
 // document with an audit entry. Each function takes the store, so tests
 // run them over a memory store; the screens add the toasts. Other
 // packages hear about it through events:
 //   stock:document-issued { documentId }   after a document is issued
-import { issueDocument, canTransition, canEdit, releaseNumber, uuidv7, contactSnapshot, localDate, statusAfterPayments } from '@we-invoice/core';
+import { issueDocument, canTransition, canEdit, releaseNumber, uuidv7, contactSnapshot, localDate, statusAfterPayments, allowedStatuses } from '@we-invoice/core';
 import { resolveSeries, withSeries, takenNumbers } from '../documents/series.js';
 import { assertPeriodOpen } from '../documents/period-guard.js';
 import { emit as busEmit } from '../../events.js';
@@ -118,7 +119,7 @@ export async function addPayment(store, docId, payment) {
     source: payment.method === 'CASH' ? 'CASH' : 'MANUAL', bankTxId: null, cashBookId: null,
     ekasaReceiptId: payment.ekasaReceiptId || null, ekasaOkp: payment.ekasaOkp || null, note: payment.note || null
   };
-  await store.update('documents', docId, withPayments(doc, [...(doc.payments || []), entry]));
+  await store.update('documents', docId, withPayments(store, doc, [...(doc.payments || []), entry]));
   const cash = await cashVoucherForPayment(store, docId, entry.id);
   return cash ? { ...entry, source: 'CASH', cashBookId: cash.book.id, voucher: cash.voucher } : entry;
 }
@@ -126,20 +127,31 @@ export async function addPayment(store, docId, payment) {
 export async function updatePayment(store, docId, paymentId, patch) {
   const doc = store.get('documents', docId);
   const payments = (doc.payments || []).map(p => (p.id === paymentId ? { ...p, ...patch } : p));
-  return store.update('documents', docId, withPayments(doc, payments));
+  return store.update('documents', docId, withPayments(store, doc, payments));
 }
 
 export async function removePayment(store, docId, paymentId) {
   const doc = store.get('documents', docId);
   await cancelPaymentVoucher(store, docId, paymentId);
-  return store.update('documents', docId, withPayments(doc, (doc.payments || []).filter(p => p.id !== paymentId)));
+  return store.update('documents', docId, withPayments(store, doc, (doc.payments || []).filter(p => p.id !== paymentId)));
+}
+
+// Whether a document went out: a send logged as done, Peppol, or a "sent"
+// status in the change log (the recorder keeps every status change with
+// its values, audit-recorder.js), as the ribbon of the card reads it.
+function wasSent(store, doc) {
+  if ((doc.sendLog || []).some(e => e.result === 'OK' || e.result === 'SENT') || (doc.peppol && doc.peppol.sentAt)) return true;
+  return store.list('auditLog').some(e => e.entityId === doc.id && (e.changes || []).some(c => c.field === 'status' && c.to === 'SENT'));
 }
 
 // The patch of new payments with the status they give (PAID, PARTIALLY_PAID,
 // OVERPAID or back), so the stored status, the register of the accountant
-// export and the reminders read the same as the screens.
-function withPayments(doc, payments) {
-  return { payments, status: statusAfterPayments({ ...doc, payments }) };
+// export and the reminders read the same as the screens. With nothing paid
+// any more, a document that was sent is sent again rather than issued.
+function withPayments(store, doc, payments) {
+  let status = statusAfterPayments({ ...doc, payments });
+  if (status === 'ISSUED' && doc.status !== 'ISSUED' && allowedStatuses(doc.kind).includes('SENT') && wasSent(store, doc)) status = 'SENT';
+  return { payments, status };
 }
 
 /** Moves a document to a status the user may choose (accepted, rejected, sent, cancelled...). */
