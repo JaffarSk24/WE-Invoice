@@ -3,18 +3,25 @@
 // headers and the names of kinds and statuses come from the caller (the
 // app passes its dictionary), so the core holds no interface text; without
 // them the stable codes are written.
+// What was paid is read from the payments, as the screens read it: the
+// state is the one the payments give (a payment recorded on the card of a
+// document does not move the stored status), the form of payment stated
+// on the document stays and "paid by" names the means the payments came
+// in, and a cash rounding has its own column between the total and the
+// amount due.
 import { documentTotals, paidTotal, openAmount, periodDate } from './period.js';
 import { partnerOf } from './pohoda.js';
 import { exportState } from './state.js';
+import { statusAfterPayments } from '../payments/bank/apply.js';
 
 export const REGISTER_COLUMNS = Object.freeze([
   'number', 'kind', 'status', 'issueDate', 'taxDate', 'dueDate', 'periodDate', 'partner', 'ico', 'dic', 'icDph', 'country',
-  'currency', 'fxRate', 'net', 'vat', 'gross', 'payable', 'paid', 'open', 'vs', 'paymentMethod', 'exportState'
+  'currency', 'fxRate', 'net', 'vat', 'gross', 'rounding', 'payable', 'paid', 'open', 'vs', 'paymentMethod', 'paidBy', 'exportState'
 ]);
 export const LINE_COLUMNS = Object.freeze([
   'number', 'line', 'name', 'qty', 'unit', 'unitPrice', 'priceType', 'discountPct', 'vatCategory', 'vatRate', 'net', 'vat', 'total'
 ]);
-const NUMBER_COLUMNS = new Set(['fxRate', 'net', 'vat', 'gross', 'payable', 'paid', 'open', 'qty', 'unitPrice', 'discountPct', 'vatRate', 'total']);
+const NUMBER_COLUMNS = new Set(['fxRate', 'net', 'vat', 'gross', 'rounding', 'payable', 'paid', 'open', 'qty', 'unitPrice', 'discountPct', 'vatRate', 'total']);
 
 export function isNumberColumn(id) {
   return NUMBER_COLUMNS.has(id);
@@ -24,18 +31,35 @@ function label(labels, group, code) {
   return (labels && labels[group] && labels[group][code]) || code;
 }
 
+// The means the recorded payments came in, each once, in the order paid.
+function paidBy(document, labels) {
+  const methods = [...new Set((document.payments || []).map(p => p.method).filter(Boolean))];
+  return methods.map(m => label(labels, 'payment', m)).join(', ');
+}
+
+// The state the payments give, with the totals the register shows (the
+// stored ones may lack a cash rounding of a document issued long ago).
+function stateOf(document, totals) {
+  try {
+    return statusAfterPayments({ ...document, totals: { ...(document.totals || {}), payable: totals.payable } });
+  } catch (e) {
+    console.warn(`Payment state of ${document.number || document.id} could not be read`, e);
+    return document.status;
+  }
+}
+
 /** One register row per document, keyed by REGISTER_COLUMNS. */
 export function registerRows(documents, labels = null) {
   return documents.map(d => {
     const totals = documentTotals(d);
     const p = partnerOf(d);
     return {
-      number: d.number || '', kind: label(labels, 'kind', d.kind), status: label(labels, 'status', d.status),
+      number: d.number || '', kind: label(labels, 'kind', d.kind), status: label(labels, 'status', stateOf(d, totals)),
       issueDate: d.issueDate || '', taxDate: d.taxDate || '', dueDate: d.dueDate || '', periodDate: periodDate(d) || '',
       partner: p.name || '', ico: p.ico || '', dic: p.dic || '', icDph: p.icDph || '', country: (p.address || {}).country || '',
-      currency: d.currency || '', fxRate: d.fxRate || '', net: totals.net, vat: totals.vat, gross: totals.gross, payable: totals.payable,
-      paid: paidTotal(d), open: openAmount(d, totals), vs: d.vs || '', paymentMethod: label(labels, 'payment', d.paymentMethod || ''),
-      exportState: label(labels, 'exportState', exportState(d))
+      currency: d.currency || '', fxRate: d.fxRate || '', net: totals.net, vat: totals.vat, gross: totals.gross, rounding: totals.rounding || '0.00',
+      payable: totals.payable, paid: paidTotal(d), open: openAmount(d, totals), vs: d.vs || '', paymentMethod: label(labels, 'payment', d.paymentMethod || ''),
+      paidBy: paidBy(d, labels), exportState: label(labels, 'exportState', exportState(d))
     };
   });
 }

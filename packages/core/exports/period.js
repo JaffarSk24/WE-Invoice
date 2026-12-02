@@ -45,14 +45,25 @@ export function selectDocuments(documents, { from, to, kinds = ACCOUNTING_KINDS,
     .sort((a, b) => periodDate(a).localeCompare(periodDate(b)) || String(a.number || '').localeCompare(String(b.number || '')));
 }
 
+// The cash rounding a document was issued with: issueDocument keeps it in
+// totals.rounding (BT-114), not in document.rounding, so a recount from
+// the lines alone would drop it and leave one cent "to pay" on an invoice
+// paid in full in cash. A rounding typed on the document wins.
+function withStoredRounding(document) {
+  const typed = document.rounding !== null && document.rounding !== undefined && document.rounding !== '';
+  const stored = document.totals && document.totals.rounding;
+  return !typed && stored && cmp(stored, '0') !== 0 ? { ...document, rounding: stored } : document;
+}
+
 /**
- * Totals of a document: computed from the lines when it has any, else the
- * stored totals (a document imported without lines keeps its sums).
+ * Totals of a document: computed from the lines when it has any (with the
+ * cash rounding it was issued with), else the stored totals (a document
+ * imported without lines keeps its sums).
  */
 export function documentTotals(document) {
   if ((document.lines || []).length) {
     try {
-      return computeTotals(document);
+      return computeTotals(withStoredRounding(document));
     } catch (e) {
       if (!document.totals) throw e;
     }

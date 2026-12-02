@@ -378,6 +378,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Export, import, migration and backup
 
+#### Fixed (2 December, accountant export)
+
+- The register listed an invoice paid in full (in cash on the day of issue, for instance) as issued. A payment recorded on the card of a document stored the payment but not the status, and the register read the stored status. The register now shows the state the payments give, as the screens do, and recording, editing or removing a payment on the card stores that status too.
+- An invoice issued with a cash rounding showed one cent still to pay in the register. The export recounted the totals from the lines without the rounding, so the amount due came out unrounded. The rounding the document was issued with is kept (a rounding typed on the document still wins), which also gives it to the Pohoda and ISDOC files, and the register shows it in its own column between the total with VAT and the amount due. The total of the document was never changed by the rounding.
+
+#### Added (2 December, accountant export)
+
+- The register has an "Actual payment method" column next to the payment method stated on the document: the means the recorded payments came in, each once (for example Cash for an invoice that says Bank transfer but was paid in the cash desk). The document itself does not change.
+
 #### Changed (11 November, from the accountant)
 
 - A company that is not a VAT payer no longer gives the accounting programs its received documents: the Pohoda, Money S3 and Omega files and ISDOC hold only the issued documents. Pohoda booked every imported purchase as one with VAT, while a non-payer's costs are split by hand from the receipts. Received invoices and expense receipts stay in the register (CSV, XLSX); the export screen and the summary of the package say so.
