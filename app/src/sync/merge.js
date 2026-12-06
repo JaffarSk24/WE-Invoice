@@ -72,13 +72,24 @@ function laterIso(a, b) {
   return (a || '') > (b || '') ? a : b;
 }
 
+// A top-level list of records this build does not know: written by a newer
+// build (a collection added in a later schema). It is merged by id like any
+// other collection, so a sync on this device never drops it.
+const isRecordList = (value) => value === undefined || (Array.isArray(value) && value.every(r => r && typeof r === 'object' && typeof r.id === 'string'));
+
+function unknownCollections(local, remote) {
+  const known = new Set([...COLLECTIONS, 'company']);
+  const names = new Set([...Object.keys(local || {}), ...Object.keys(remote || {})]);
+  return [...names].filter(name => !known.has(name) && isRecordList(local[name]) && isRecordList(remote[name]) && (local[name] || remote[name]));
+}
+
 // One company's data: every collection by record, the company record by
 // updatedAt.
 export function mergeCompanyData(local, remote) {
   let localChanged = false;
   let remoteChanged = false;
   const out = { ...local };
-  COLLECTIONS.forEach(name => {
+  [...COLLECTIONS, ...unknownCollections(local, remote)].forEach(name => {
     const m = mergeRecords(local[name] || [], remote[name] || []);
     out[name] = m.records;
     localChanged = localChanged || m.localChanged;

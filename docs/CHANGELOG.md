@@ -25,6 +25,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Data, encryption and Google Drive
 
+#### Fixed (6 December)
+
+- The sync merge keeps a top-level list of records that this build does not know (written by a newer build) and merges it by id, instead of dropping it.
+
 #### Added
 
 - Local store (`app/src/store`): the workspace and the data of the active company as the two schema roots, record CRUD by collection with UUIDv7 ids, UTC timestamps and tombstones, `data:changed` and `company:switched` events, several companies with separate data files, read-only mode for data of a newer schema, IndexedDB persistence with a memory adapter for tests. A stored file that cannot be read is never overwritten.

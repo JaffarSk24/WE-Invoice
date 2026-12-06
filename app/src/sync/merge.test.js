@@ -122,3 +122,16 @@ describe('merging the workspace', () => {
     expect(m.remoteChanged).toBe(false);
   });
 });
+
+describe('collections of a newer build', () => {
+  it('keeps and merges by id a list of records this build does not know', () => {
+    const local = base({ futureRecords: [rec('f1', T1), rec('f2', T1, { v: 'old' })], futureSetting: { kept: true } });
+    const remote = base({ futureRecords: [rec('f2', T2, { v: 'new' }), rec('f3', T2)], otherFuture: [rec('o1', T3)] });
+    const { data } = mergeCompanyData(local, remote);
+    expect(data.futureRecords.map(r => r.id)).toEqual(['f1', 'f2', 'f3']);
+    expect(data.futureRecords[1].v).toBe('new');
+    expect(data.otherFuture.map(r => r.id)).toEqual(['o1']);
+    expect(data.futureSetting).toEqual({ kept: true });
+    expect(mergeCompanyData(remote, local).data.otherFuture.map(r => r.id)).toEqual(['o1']);
+  });
+});
