@@ -87,6 +87,20 @@ describe('sync engine', () => {
     expect(drive.writes).toBe(writes);
   });
 
+  it('uploads nothing while the data is open read-only', async () => {
+    const drive = mockDrive();
+    const { a } = await seeded(drive);
+    await a.store.insert('contacts', { kind: 'PERSON', name: 'Later' });
+    const writes = drive.writes;
+    a.store.readOnly = true;
+    const held = await a.engine.flush();
+    expect(drive.writes).toBe(writes);
+    expect(held.outcome).toContain('local-ahead');
+    a.store.readOnly = false;
+    await a.engine.flush();
+    expect(drive.writes).toBeGreaterThan(writes);
+  });
+
   it('a second machine is locked until the password is typed, then pulls everything', async () => {
     const drive = mockDrive();
     const { a } = await seeded(drive);

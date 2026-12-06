@@ -205,7 +205,10 @@ export class SyncEngine {
 
   // The workspace first (it may tell that the password is needed), then
   // the active company. Every root is retried when a write loses a race.
-  async step({ upload }) {
+  async step({ upload: wanted }) {
+    // Data open read-only (written by a newer build, or damaged) is never
+    // uploaded: this build may not keep everything such a file holds.
+    const upload = wanted && !this.store.readOnly;
     const outcomes = [];
     if (!isEncrypted(this.store.workspace)) {
       const cloud = await this.remote.readWorkspace();

@@ -27,6 +27,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Fixed (6 December)
 
+- Data open read-only (written by a newer build, or damaged) is never uploaded by the sync.
 - The sync merge keeps a top-level list of records that this build does not know (written by a newer build) and merges it by id, instead of dropping it.
 
 #### Added
