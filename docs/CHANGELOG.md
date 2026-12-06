@@ -29,6 +29,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Data open read-only (written by a newer build, or damaged) is never uploaded by the sync.
 - The sync merge keeps a top-level list of records that this build does not know (written by a newer build) and merges it by id, instead of dropping it.
+- The document schema declares the fields the cash desk writes on a cash voucher (the document and payment it pays, the bank line it was booked from, the eKasa mark), so a voucher with a wrong value in them is rejected instead of passing unchecked.
 
 #### Added
 

@@ -157,6 +157,15 @@ export const documentSchema = entity('Document', {
   secondLanguage: nullableEnumOf(PRINT_LANGUAGES),
   template: enumOf(DOCUMENT_TEMPLATES),
   links: { type: 'array', items: LINK },
+  // A cash voucher (CASH_IN, CASH_OUT), as the cash desk writes it: the
+  // document it pays and the payment recorded on that document for it; the
+  // bank line it was booked from when cash moved between the bank account
+  // and the cash desk; and, for a receipt that pays no document, whether
+  // the sale is also recorded in eKasa.
+  paysDocId: NULLABLE_ID,
+  paymentId: NULLABLE_ID,
+  bankTxId: NULLABLE_ID,
+  ekasaSale: { type: 'boolean' },
   payments: { type: 'array', items: PAYMENT },
   peppol: { anyOf: [PEPPOL_STATE, { type: 'null' }] },
   pdfFileId: NULLABLE_ID,

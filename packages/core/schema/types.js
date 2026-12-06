@@ -95,6 +95,7 @@
  *   fxRate?: Decimal|null, seller?: object, buyer?: object, contactId?: string|null,
  *   lines: DocumentLine[], docDiscount?: {pct?: Decimal|null, amount?: Decimal|null}|null,
  *   totals?: Totals|null, payments?: Array<object>, links?: Array<object>, peppol?: object|null,
+ *   paysDocId?: string|null, paymentId?: string|null, bankTxId?: string|null, ekasaSale?: boolean,
  *   lockedAt?: IsoDateTime|null, language?: string, template?: string
  * }} Document
  */
