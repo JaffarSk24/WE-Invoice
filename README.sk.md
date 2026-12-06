@@ -40,7 +40,7 @@ English version: [README.md](README.md).
 - **DPH a účtovníctvo:** Evidencia DPH, Kontrolný výkaz, Súhrnný výkaz a Priznanie k DPH ako XML podľa oficiálnych schém, jednoduché účtovníctvo živnostníka s majetkom, odpismi a uzávierkou.
 - **Sklad a prehľady:** sklady a pohyby z dokladov, prehľady predaja a cash-flow, vekové členenie pohľadávok, vyhľadávanie, kôš a denník zmien.
 - **Pre účtovníka:** export pre Pohodu, Money S3, Omegu, ISDOC a XLSX v jednom ZIP, migrácia z iných fakturačných aplikácií (aj SuperFaktúra cez API a objednávky zo Shoptetu), úplná záloha s heslom.
-- **Všade:** aplikácia pre macOS a Windows s ikonou v lište a automatickými aktualizáciami a webová aplikácia, ktorú si nainštalujete do iPhonu aj Androidu a ktorá funguje offline. Rozhranie po slovensky, česky, anglicky, nemecky, rusky a ukrajinsky.
+- **Všade:** aplikácia pre macOS a Windows s ikonou v lište a automatickými aktualizáciami a webová aplikácia, ktorú si nainštalujete do iPhonu aj Androidu a ktorá funguje offline. Rozhranie po slovensky, rusky a anglicky (čeština, nemčina a ukrajinčina sa dajú vybrať, ale už sa neaktualizujú).
 
 ## Inštalácia
 

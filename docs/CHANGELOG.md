@@ -68,6 +68,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Interface shell and components
 
+#### Changed (6 December)
+
+- Slovak, Russian and English are the maintained interface languages. A new device picks one from its system language: Russian for Russian and Ukrainian systems, Slovak for Slovak and Czech systems, English for all others (before, Czech, German and Ukrainian systems got their own language and any other system got Slovak). Czech, German and Ukrainian stay selectable but are no longer updated; texts added since show in English there, and contributors may translate them. A language already chosen on a device is kept.
+- Release notes are written in English, Slovak and Russian; the update window shows Czech users the Slovak notes and Ukrainian users the Russian ones when a release has no section in their language.
+
 #### Fixed (1 December)
 
 - In Russian the amount still to pay of a document (detail card and the list column) was labelled "К оплате" like the payable total next to it; it is "Осталось оплатить" now, as in the other languages.

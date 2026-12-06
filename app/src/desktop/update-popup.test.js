@@ -65,6 +65,9 @@ describe('update popup', () => {
     expect(notesFor(notes, 'ru')).toBe('### Исправлено\n\n- Стрелка «Назад».');
     expect(notesFor(notes, 'sk')).toContain('Šípka späť.');
     expect(notesFor(notes, 'de')).toBe('### Fixed\n\n- Back arrow.');
+    expect(notesFor(notes, 'cs')).toContain('Šípka späť.');
+    expect(notesFor(notes, 'uk')).toBe('### Исправлено\n\n- Стрелка «Назад».');
+    expect(notesFor(notes, 'fr')).toBe('### Fixed\n\n- Back arrow.');
     expect(notesFor(NOTES, 'ru')).toBe(NOTES);
     const updates = fakeUpdates();
     createUpdatePopup({ updates, t, lang: () => 'ru' });

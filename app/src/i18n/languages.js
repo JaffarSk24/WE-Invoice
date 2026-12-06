@@ -38,18 +38,26 @@ export function languageOptions() {
   return LANGUAGES.map(l => ({ value: l.code, label: l.name }));
 }
 
-// The first browser language ("sk-SK", "de-AT") whose primary subtag is one
-// of ours; null when none is.
+// The maintained languages are Slovak, Russian and English. Czech, German
+// and Ukrainian stay selectable but are no longer updated (texts added since
+// show in English), so a system language only ever leads to a maintained
+// one: Czech systems get Slovak, Ukrainian systems Russian, all others
+// English.
+const SYSTEM_DEFAULTS = Object.freeze({ sk: 'sk', cs: 'sk', ru: 'ru', uk: 'ru', en: 'en' });
+
+// The language for the first browser language ("sk-SK", "uk-UA") that maps
+// to a maintained one; null when none does.
 export function matchBrowserLanguage(list = []) {
   for (const tag of list || []) {
     const code = String(tag || '').toLowerCase().split(/[-_]/)[0];
-    if (BY_CODE.has(code)) return code;
+    if (SYSTEM_DEFAULTS[code]) return SYSTEM_DEFAULTS[code];
   }
   return null;
 }
 
-// The saved language when it is ours, otherwise the browser's, otherwise SK.
+// The saved language when it is ours (any of the six), otherwise the one
+// for the system language, otherwise English.
 export function resolveLanguage(saved, browserLanguages = []) {
   if (isRegistered(saved)) return saved;
-  return matchBrowserLanguage(browserLanguages) || DEFAULT_LANGUAGE;
+  return matchBrowserLanguage(browserLanguages) || FALLBACK_LANGUAGE;
 }

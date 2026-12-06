@@ -1,6 +1,10 @@
 # Translating WE Invoice
 
-The interface texts live in `app/src/i18n/`, one folder per language: `sk` (Slovak), `cs` (Czech), `en` (English), `de` (German), `ru` (Russian), `uk` (Ukrainian). Slovak is the reference: every other language has exactly its keys. English is the fallback: a key missing in the current language is shown in English, and a key missing in English shows the key itself, so a gap is visible rather than silent. The list of languages, their locales and decimal separators is `app/src/i18n/languages.js`.
+The interface texts live in `app/src/i18n/`, one folder per language: `sk` (Slovak), `cs` (Czech), `en` (English), `de` (German), `ru` (Russian), `uk` (Ukrainian).
+
+The project maintains three of them: Slovak, Russian and English. Czech, German and Ukrainian stay in the app and can be chosen, but they are no longer updated: texts added since show in English there. Pull requests that fill them in are welcome. A new device picks a maintained language from its system language: Russian for Russian and Ukrainian systems, Slovak for Slovak and Czech systems, English for all others.
+
+Slovak is the reference: every other language has exactly its keys. English is the fallback: a key missing in the current language is shown in English, and a key missing in English shows the key itself, so a gap is visible rather than silent. The list of languages, their locales and decimal separators is `app/src/i18n/languages.js`.
 
 Printed documents (PDF) have their own dictionaries, `app/src/i18n/print/{sk,cs,en,de}.json`, with the legal names of the fields. They are not part of the interface dictionaries described here.
 
@@ -22,7 +26,7 @@ Keep the order of keys as in the Slovak file; it makes comparisons easy.
 
 1. Add the key to your package's part in `sk/<part>.js` and `en/<part>.js`, in the same position in both. Use it in the code through `t('your.key', { name })`; never put interface text into markup or JavaScript (a test looks for Slovak and Czech letters in `app/src` outside the dictionaries).
 2. Error codes from the core, the gateway or the desktop app are shown as `errors.<CODE>`. A new code gets a key with a message that says what happened and what to do.
-3. The other four languages (`cs`, `de`, `ru`, `uk`) are filled by the translation package. Until then the normal test run lists the missing keys as a warning and the interface shows English for them.
+3. Add the Russian text in `ru/<part>.js` too: the release build fails on a key missing in Russian. Czech, German and Ukrainian (`cs`, `de`, `uk`) are not required; a key missing there shows in English until a contributor translates it.
 
 ## Checking
 

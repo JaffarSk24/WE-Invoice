@@ -11,11 +11,22 @@ describe('languages', () => {
     expect(LANGUAGES.map(l => l.code)).toEqual(['sk', 'cs', 'en', 'de', 'ru', 'uk']);
   });
 
-  it('uses the saved language, then the browser, then Slovak', () => {
+  it('uses the saved language, then the browser, then English', () => {
     expect(resolveLanguage('de', ['en-US'])).toBe('de');
-    expect(resolveLanguage(null, ['fr-FR', 'cs-CZ'])).toBe('cs');
-    expect(resolveLanguage('xx', ['fr-FR'])).toBe('sk');
-    expect(matchBrowserLanguage(['uk-UA'])).toBe('uk');
+    expect(resolveLanguage('uk', ['sk-SK'])).toBe('uk');
+    expect(resolveLanguage('xx', ['fr-FR'])).toBe('en');
+    expect(resolveLanguage(null, [])).toBe('en');
+  });
+
+  it('leads a system language only to Slovak, Russian or English', () => {
+    expect(matchBrowserLanguage(['sk-SK'])).toBe('sk');
+    expect(matchBrowserLanguage(['cs-CZ'])).toBe('sk');
+    expect(matchBrowserLanguage(['ru-RU'])).toBe('ru');
+    expect(matchBrowserLanguage(['uk-UA'])).toBe('ru');
+    expect(matchBrowserLanguage(['en-US'])).toBe('en');
+    expect(matchBrowserLanguage(['de-AT'])).toBe(null);
+    expect(resolveLanguage(null, ['de-DE'])).toBe('en');
+    expect(resolveLanguage(null, ['fr-FR', 'cs-CZ'])).toBe('sk');
   });
 });
 

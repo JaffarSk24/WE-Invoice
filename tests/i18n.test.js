@@ -2,10 +2,10 @@
 //   Always: English has every Slovak key (it is the fallback); no language
 //   has a key Slovak does not have; placeholders match; no empty texts; a
 //   key lives in one part only.
-//   Release (I18N_STRICT=1): Czech, German, Russian and Ukrainian have every
-//   Slovak key too. Until then a missing translation is listed as a warning:
-//   feature packages add keys to sk and en, the translation package fills
-//   the other four.
+//   Release (I18N_STRICT=1): Russian has every Slovak key too. Until then a
+//   missing translation is listed as a warning. Czech, German and Ukrainian
+//   are no longer maintained: a key missing there shows in English, and
+//   contributors may fill it in.
 import { placeholderNames } from '../app/src/i18n/plural.js';
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -48,7 +48,7 @@ describe('interface dictionaries', async () => {
     expect(dupes).toEqual([]);
   });
 
-  it.each(codes.filter(c => c !== 'sk' && c !== 'en'))('%s has every Slovak key (strict in release)', (code) => {
+  it.each(['ru'])('%s has every Slovak key (strict in release)', (code) => {
     const missing = keys.filter(k => !(k in mods[code][code]));
     if (STRICT) expect(missing).toEqual([]);
     else if (missing.length) console.warn(`[i18n] ${code}: ${missing.length} keys not translated yet`);

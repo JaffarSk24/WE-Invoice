@@ -17,7 +17,12 @@ import { currentLang } from '../i18n/index.js';
 // interface text.
 export const NOTES_LANGUAGES = Object.freeze({ English: 'en', 'Sloven\u010dina': 'sk', '\u010ce\u0161tina': 'cs', Deutsch: 'de', Русский: 'ru', Українська: 'uk' });
 
-/** The section of the notes in a language, else the English one; notes without sections whole. */
+// Notes are written in Slovak, Russian and English. Czech, German and
+// Ukrainian are no longer maintained: they read the Slovak, the English and
+// the Russian section unless a release still has their own.
+const NOTES_FALLBACK = Object.freeze({ cs: 'sk', de: 'en', uk: 'ru' });
+
+/** The section of the notes in a language, else its fallback, else the English one; notes without sections whole. */
 export function notesFor(markdown, lang) {
   const sections = {};
   let current = null;
@@ -25,7 +30,7 @@ export function notesFor(markdown, lang) {
     const heading = /^##\s+(.+?)\s*$/.exec(line);
     if (heading && NOTES_LANGUAGES[heading[1]]) { current = NOTES_LANGUAGES[heading[1]]; sections[current] = []; } else if (current) sections[current].push(line);
   }
-  const chosen = sections[lang] || sections.en;
+  const chosen = sections[lang] || sections[NOTES_FALLBACK[lang]] || sections.en;
   return chosen ? chosen.join('\n').trim() : String(markdown || '');
 }
 

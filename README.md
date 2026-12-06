@@ -60,7 +60,7 @@ Slovenská verzia: [README.sk.md](README.sk.md).
 | **Reports** | Sales, receivables and payables by age, cash flow forecast, profitability; global search, recycle bin and change log | Ready |
 | **Sync** | End-to-end encryption with a password and a 24-word recovery key, Google Drive sync between devices, attachment files included and kept for the 10-year archive period, several companies | Ready |
 | **Platforms** | Web app that installs on iPhone and Android (PWA, works offline), desktop app for macOS (Intel and Apple silicon) and Windows with a tray icon | Ready |
-| **Languages** | Interface in Slovak, Czech, English, German, Russian and Ukrainian, chosen per device; documents print in their own language (Slovak by default, the client's language when set on their card) | Ready |
+| **Languages** | Interface in Slovak, Russian and English, chosen per device (Czech, German and Ukrainian are still selectable but no longer updated, see [TRANSLATING.md](TRANSLATING.md)); documents print in their own language (Slovak by default, the client's language when set on their card) | Ready |
 
 ## Screenshots
 
