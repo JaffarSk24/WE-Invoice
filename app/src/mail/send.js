@@ -8,6 +8,14 @@ import { invalidAddresses } from './compose.js';
 import { smtpAccount, documentPdf, sendViaSmtp, openMailClient, defaultOpenUrl, sendLogEntry, sendPatch } from './deliver.js';
 import { documentAttachments } from './attachments.js';
 
+// One SMTP account serves every company on the device. With no sender
+// name of its own, a message carries the name of the company that sends
+// the document, so a client sees its supplier, not the mailbox owner.
+export function senderFor(account, company) {
+  if (!account || account.fromName || !company || !company.name) return account;
+  return { ...account, fromName: company.name };
+}
+
 /**
  * @param {{store: object, document: object, company: object, message: object, transport: object,
  *          win?: object, openUrl?: Function, attach?: boolean, pdf?: Function, now?: () => string,
@@ -21,7 +29,7 @@ export async function sendDocumentMail(input) {
   const { openUrl = defaultOpenUrl, attach = true, pdf = documentPdf, now = () => new Date().toISOString(), allowClient = true, attachments = documentAttachments } = input;
   if (!message.to.length) throw new CoreError('MAIL_BAD_RECIPIENT', 'No recipient');
   if (invalidAddresses([...message.to, ...message.cc, ...message.bcc]).length) throw new CoreError('MAIL_BAD_RECIPIENT', 'Invalid recipient');
-  const account = smtpAccount(win);
+  const account = senderFor(smtpAccount(win), company);
   if (!account && !allowClient) throw new CoreError('MAIL_NO_SMTP', 'Automatic sending needs an SMTP account');
   const attachment = attach ? await pdf(document, company) : null;
   const extras = attach ? (await attachments(document)).files : [];

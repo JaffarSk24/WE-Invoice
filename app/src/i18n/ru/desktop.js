@@ -51,6 +51,7 @@ export default {
   "desktop.smtp.passwordNotStored": "Системная связка ключей недоступна: пароль не сохранится, и его придётся вводить при каждой отправке.",
   "desktop.smtp.from": "Адрес отправителя",
   "desktop.smtp.fromName": "Имя отправителя",
+  "desktop.smtp.fromNameHint": "Если оставить поле пустым, отправителем будет указано название фирмы, которая выставила документ.",
   "desktop.smtp.test": "Проверить подключение",
   "desktop.smtp.testOk": "Подключение к SMTP-серверу работает.",
   "desktop.smtp.saved": "Настройки SMTP сохранены.",

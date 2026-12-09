@@ -6,7 +6,7 @@ import { pickTemplate, defaultTemplate, fill, mailLanguage } from './templates.j
 import { documentVars, periodLabel, formatMailDate } from './placeholders.js';
 import { composeMail, mailtoUrl, documentLanguage, splitAddresses, invalidAddresses, mailSettings } from './compose.js';
 import { sendPatch, sendLogEntry, smtpAccount } from './deliver.js';
-import { sendDocumentMail } from './send.js';
+import { sendDocumentMail, senderFor } from './send.js';
 import { documentAttachments } from './attachments.js';
 import { setDesktopPref } from '../desktop/prefs.js';
 import { resetPrefsCache } from '../prefs.js';
@@ -134,6 +134,15 @@ describe('sendDocumentMail', () => {
     const [, sent] = win.weMail.send.mock.calls[0];
     expect(sent.attachments[0]).toMatchObject({ filename: 'Faktura_2026001.pdf', contentType: 'application/pdf' });
     expect(store.doc().status).toBe('SENT');
+  });
+
+  it('names the issuing company as the sender when the account has no sender name', async () => {
+    setDesktopPref('smtp', { host: 'smtp.alfa.sk', port: 587, security: 'starttls', user: 'u', from: 'uctovnictvo@alfa.sk', fromName: '' });
+    const win = { weMail: { send: vi.fn(async () => ({ ok: true, messageId: 'm1' })) } };
+    await sendDocumentMail({ store: memoryStore(invoice()), document: invoice(), company, message, transport: {}, win, pdf });
+    expect(win.weMail.send.mock.calls[0][0]).toMatchObject({ from: 'uctovnictvo@alfa.sk', fromName: company.name });
+    expect(senderFor({ from: 'x@alfa.sk', fromName: 'Účtovníctvo' }, company).fromName).toBe('Účtovníctvo');
+    expect(senderFor(null, company)).toBe(null);
   });
 
   it('logs a failed SMTP delivery and passes the error on', async () => {

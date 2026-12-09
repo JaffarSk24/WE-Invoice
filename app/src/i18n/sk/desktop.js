@@ -51,6 +51,7 @@ export default {
   "desktop.smtp.passwordNotStored": "Kľúčenka systému nie je dostupná: heslo sa neuloží a budete ho zadávať pri každom odoslaní.",
   "desktop.smtp.from": "Adresa odosielateľa",
   "desktop.smtp.fromName": "Meno odosielateľa",
+  "desktop.smtp.fromNameHint": "Ak pole necháte prázdne, odosielateľom bude názov firmy, ktorá doklad vystavila.",
   "desktop.smtp.test": "Otestovať pripojenie",
   "desktop.smtp.testOk": "Pripojenie k SMTP serveru funguje.",
   "desktop.smtp.saved": "Nastavenia SMTP sú uložené.",

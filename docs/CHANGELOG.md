@@ -618,6 +618,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Contacts, price list, recurring invoices, reminders and e-mail
 
+#### Changed (9 December)
+
+- A document sent through the SMTP account of the desktop app carries the name of the company that issued it as the sender name when the account has no sender name of its own. One mailbox serves every company on the device, so a client's customer sees the supplier instead of the mailbox owner; the hint under the field says so.
+
 #### Fixed (22 October)
 
 - The contact card: the three cards at the top stand on one line, and the terms and the note span the full width under them with each label over its value (the terms used to sit in a narrow column, their values broken letter by letter). The header of the documents table runs over the column of the Send button too.

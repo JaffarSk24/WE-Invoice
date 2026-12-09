@@ -51,6 +51,7 @@ export default {
   "desktop.smtp.passwordNotStored": "The system keychain is not available: the password will not be stored and you will enter it on every send.",
   "desktop.smtp.from": "Sender address",
   "desktop.smtp.fromName": "Sender name",
+  "desktop.smtp.fromNameHint": "Leave it empty to show the name of the company that issued the document as the sender.",
   "desktop.smtp.test": "Test the connection",
   "desktop.smtp.testOk": "The connection to the SMTP server works.",
   "desktop.smtp.saved": "SMTP settings saved.",

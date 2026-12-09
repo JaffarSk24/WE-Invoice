@@ -79,7 +79,7 @@ export function renderSmtpForm(ctx) {
       field(t('desktop.smtp.user'), user),
       h('div', { class: 'form-group' }, h('label', { for: 'smtp-password' }, t('desktop.smtp.password')), Object.assign(password, { id: 'smtp-password' }), passwordHint),
       field(t('desktop.smtp.from'), from),
-      field(t('desktop.smtp.fromName'), fromName)),
+      field(t('desktop.smtp.fromName'), fromName, t('desktop.smtp.fromNameHint'))),
     h('div', { class: 'form-actions' },
       h('button', { type: 'button', class: 'btn', onclick: () => test().catch(showError) }, t('desktop.smtp.test')),
       h('button', { type: 'submit', class: 'btn btn-primary' }, t('common.save'))));
