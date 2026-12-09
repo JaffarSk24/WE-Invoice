@@ -193,7 +193,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Changed (9 December)
 
-- Dependencies updated: fastify 5.12.8, @fastify/cors 11.4 and vitest 5.1 (replaces the Dependabot pull requests 21 to 23).
+- Dependencies updated: fastify 5.12.8, @fastify/cors 11.4, undici 7.30.5, vitest and its coverage 5.1 (replaces the Dependabot pull requests 20 to 24).
 
 #### Fixed (30 October, from testers)
 
