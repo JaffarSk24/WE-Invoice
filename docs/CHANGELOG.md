@@ -191,6 +191,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Gateway
 
+#### Changed (9 December)
+
+- Dependencies updated: fastify 5.12.8, @fastify/cors 11.4 and vitest 5.1 (replaces the Dependabot pull requests 21 to 23).
+
 #### Fixed (30 October, from testers)
 
 - Peppol participant lookup asked the SML zone of the European Commission (`edelivery.tech.ec.europa.eu`), which OpenPeppol replaced in 2026 and which answers nothing since 31 August 2026, so every company came back as not registered for eFaktúra. The default zone is now `participant.sml.prod.tech.peppol.org`; `PEPPOL_SML_ZONE` still overrides it (test zone `participant.sml.test.tech.peppol.org`).
@@ -238,6 +242,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - The path guard of the Peppol proxy is shared with the new route and also refuses mixed plain and encoded dot segments and an encoded backslash.
 
 ### Desktop app
+
+#### Changed (9 December)
+
+- Dependencies updated within their major versions: Electron 44.12, electron-builder 26.18, nodemailer 10.6, pdfmake 0.3.16 and lucide 1.89 (the site pages are rebuilt with its redrawn icons). Replaces the Dependabot pull requests 14 to 18, whose bot commits the commit check refuses.
 
 #### Security (9 November)
 
