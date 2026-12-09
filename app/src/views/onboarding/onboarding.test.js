@@ -2,7 +2,7 @@
 // register lookup through a fake transport, the validators that wait for
 // the core, and the demo data.
 import { describe, it, expect, beforeEach } from 'vitest';
-import { STEPS, EMPTY_DRAFT, nextStep, prevStep, stepErrors, accountingModesFor, draftToCompany, saveDraft, loadDraft, clearDraft, progress, normalizeIban } from './state.js';
+import { STEPS, EMPTY_DRAFT, firstStep, nextStep, prevStep, stepErrors, accountingModesFor, draftToCompany, saveDraft, loadDraft, clearDraft, progress, normalizeIban } from './state.js';
 import { lookupCompany, lookupToDraft, mapLegalForm } from './lookup.js';
 import { checkIco, checkIban, suggestBic } from './validators.js';
 import { buildDemoData, seeded } from './demo.js';
@@ -25,6 +25,17 @@ describe('wizard steps', () => {
     expect(nextStep('signin', draft({ signIn: 'demo' }))).toBe('done');
     expect(prevStep('done', draft({ signIn: 'demo' }))).toBe('signin');
     expect(progress('signin', draft({ signIn: 'demo' }))).toEqual({ index: 2, total: 3 });
+  });
+  it('adds one more company without the language, sign-in and encryption steps', () => {
+    const d = draft({ addition: true, signIn: 'google' });
+    expect(firstStep(d)).toBe('company');
+    expect(prevStep('company', d)).toBe(null);
+    expect(progress('company', d)).toEqual({ index: 1, total: 7 });
+    const seen = ['company'];
+    let s = 'company';
+    while ((s = nextStep(s, d))) seen.push(s);
+    expect(seen).toEqual(['company', 'vat', 'accounting', 'bank', 'logo', 'peppol', 'done']);
+    expect(firstStep(draft())).toBe('language');
   });
   it('offers an s. r. o. only invoicing or an accountant', () => {
     expect(accountingModesFor('SRO')).toEqual(['NONE', 'EXTERNAL']);

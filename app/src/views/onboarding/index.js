@@ -13,7 +13,7 @@ import { showToast } from '../../ui/toast.js';
 import { confirmDialog } from '../../ui/modal.js';
 import { getTransport } from '../../transport/index.js';
 import { uuidv7 } from '@we-invoice/core';
-import { STEPS, EMPTY_DRAFT, nextStep, prevStep, stepErrors, progress, draftToCompany, loadDraft, saveDraft, clearDraft, loadLocalCompany, saveLocalCompany } from './state.js';
+import { STEPS, EMPTY_DRAFT, stepApplies, firstStep, nextStep, prevStep, stepErrors, progress, draftToCompany, loadDraft, saveDraft, clearDraft, loadLocalCompany, saveLocalCompany } from './state.js';
 import { languageStep, signInStep, encryptionStep } from './steps-start.js';
 import { companyStep, vatStep, accountingStep } from './steps-company.js';
 import { bankStep, logoStep, peppolStep, doneStep } from './steps-finish.js';
@@ -61,9 +61,18 @@ function finish(draft, target) {
   else navigate('dashboard');
 }
 
+// True when the wizard adds one more company ("Add company" in the
+// switcher) to data that already has companies.
+function addingCompany() {
+  const store = openStore();
+  return !isDemo() && Boolean(store && store.companies().length);
+}
+
 export function renderOnboarding(root) {
+  const addition = addingCompany();
   const draft = loadDraft() || { ...EMPTY_DRAFT, address: { ...EMPTY_DRAFT.address } };
-  if (!STEPS.includes(draft.step)) draft.step = 'language';
+  draft.addition = addition;
+  if (!STEPS.includes(draft.step) || !stepApplies(draft.step, draft)) draft.step = firstStep(draft);
   const transport = getTransport();
   const errorBox = h('div', { class: 'wizard-errors', role: 'alert', hidden: true });
 
@@ -137,7 +146,8 @@ export function renderOnboarding(root) {
       type: 'button', class: 'btn btn-ghost btn-sm', onclick: async () => {
         if (!(await confirmDialog(t('onboarding.restartConfirm')))) return;
         clearDraft();
-        Object.assign(draft, EMPTY_DRAFT, { address: { ...EMPTY_DRAFT.address } });
+        Object.assign(draft, EMPTY_DRAFT, { address: { ...EMPTY_DRAFT.address }, addition });
+        draft.step = firstStep(draft);
         draw();
       }
     }, t('onboarding.restart')))));

@@ -24,8 +24,15 @@ export function taxpayerTypeFor(legalForm) {
   return legalForm === 'FO_ZIVNOST' ? 'FO' : 'PO';
 }
 
-// Demo mode needs no sign-in, encryption or company details.
+// The steps that set up the device and its data, not a company.
+const SETUP_STEPS = Object.freeze(['language', 'signin', 'encryption']);
+
+// Demo mode needs no sign-in, encryption or company details. A company
+// added to data that already has companies (draft.addition) needs no setup
+// steps: it joins the same data, under the same sign-in and password, and
+// syncs with the others.
 export function stepApplies(step, draft) {
+  if (draft.addition) return !SETUP_STEPS.includes(step);
   if (draft.signIn === 'demo') return step === 'language' || step === 'signin' || step === 'done';
   if (step === 'encryption' && draft.signIn === 'local') return false;
   return true;
@@ -35,6 +42,10 @@ export function nextStep(step, draft) {
   const i = STEPS.indexOf(step);
   for (let j = i + 1; j < STEPS.length; j++) if (stepApplies(STEPS[j], draft)) return STEPS[j];
   return null;
+}
+
+export function firstStep(draft) {
+  return STEPS.find(s => stepApplies(s, draft));
 }
 
 export function prevStep(step, draft) {
