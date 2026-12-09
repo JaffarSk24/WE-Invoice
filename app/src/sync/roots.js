@@ -39,10 +39,14 @@ export function workspaceSpec({ store, remote }) {
   };
 }
 
-export function companySpec({ store, remote, companyId, onConflicts = null, now, numbering = {} }) {
+// `data`: the stored data of a company that is not open, which an upload
+// takes along (companies.js); the open company is read from the store.
+export function companySpec({ store, remote, companyId, onConflicts = null, now, numbering = {}, data = null }) {
+  let held = data;
+  const isOpen = () => Boolean(store.data && store.data.companyId === companyId);
   return {
     path: PATHS.company(companyId),
-    local: () => (store.data && store.data.companyId === companyId ? store.data : null),
+    local: () => (isOpen() ? store.data : held),
     hasWork: companyHasWork,
     read: async () => {
       const r = await remote.readCompany(companyId);
@@ -53,7 +57,10 @@ export function companySpec({ store, remote, companyId, onConflicts = null, now,
       return r ? { data: checked('company', r.data), version: r.version } : null;
     },
     write: (data) => remote.writeCompany(data),
-    apply: (data) => store.storeCompanyData(data),
+    apply: async (next) => {
+      await store.storeCompanyData(next);
+      if (!isOpen()) held = next;
+    },
     merge: mergeCompanyData,
     keep: (tag, data) => remote.keepBackup(companyId, data, tag),
     afterMerge: (data) => {

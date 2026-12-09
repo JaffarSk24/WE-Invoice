@@ -1,59 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { Store } from '../store/store.js';
-import { memoryAdapter, KEYS } from '../store/local.js';
-import { SyncEngine } from './engine.js';
-import { setupEncryption, confirmSetup, unlock, recover, changePassword, verifyPassword, forgetKey } from './account.js';
+import { KEYS } from '../store/local.js';
+import { unlock, recover, changePassword, verifyPassword, forgetKey } from './account.js';
 import { mockDrive } from './drive-mock.js';
-import { memoryKeyring } from './keyring.js';
-import { Vault } from './vault.js';
 import { PATHS } from './remote.js';
 import { syncAction } from './cycle.js';
-
-const PASSWORD = 'correct horse battery';
-const FAST = { iterations: 2000 };
-
-// One clock for every machine, so the order of operations in a test is the
-// order of their timestamps.
-let tick = 0;
-const now = () => new Date(Date.UTC(2026, 9, 18, 9, 0, 0, tick++)).toISOString();
-
-// A machine: its own store, keyring and sync state over the shared Drive.
-function machine(drive, { signedIn = true } = {}) {
-  const events = [];
-  const adapter = memoryAdapter();
-  const emit = (name, payload) => events.push({ name, payload });
-  const store = new Store({ adapter, emit, now });
-  const auth = { signedIn, email: 'owner@example.com' };
-  const transport = {
-    platform: 'web', drive,
-    auth: { status: async () => ({ signedIn: auth.signedIn, email: auth.email }), signIn: async () => { auth.signedIn = true; return { email: auth.email }; }, signOut: async () => { auth.signedIn = false; } }
-  };
-  const keyring = memoryKeyring();
-  const make = (options = {}) => new SyncEngine({ store, transport, vault: new Vault(keyring), emit, now, idleMs: null, intervalMs: 0, readme: 'WE Invoice folder', ...options });
-  const m = { store, adapter, events, transport, keyring, auth, engine: make(), make, now };
-  m.restart = async (options) => { m.engine = make(options); await m.engine.init({ auto: false }); return m.engine.state; };
-  m.statuses = () => events.filter(e => e.name === 'sync:status').map(e => e.payload.status);
-  return m;
-}
-
-async function opened(drive, options) {
-  const m = machine(drive, options);
-  await m.store.open();
-  return m;
-}
-
-// A first machine with a company, encryption on and everything uploaded.
-async function seeded(drive) {
-  const a = await opened(drive);
-  await a.store.createCompany({ name: 'Alfa s. r. o.', legalForm: 'SRO', series: [{ id: 's1', kind: 'INVOICE', mask: 'FA{YYYY}{N:4}', reset: 'YEARLY' }] });
-  await a.store.insert('contacts', { kind: 'COMPANY', name: 'Beta' });
-  await a.engine.init({ auto: false });
-  expect(a.engine.state.status).toBe('setup');
-  const { words } = await setupEncryption(a.engine, PASSWORD, FAST);
-  const result = await confirmSetup(a.engine);
-  expect(result.ok).toBe(true);
-  return { a, words };
-}
+import { PASSWORD, opened, seeded } from './engine-fixtures.js';
 
 const names = (m) => m.store.list('contacts').map(c => c.name).sort();
 

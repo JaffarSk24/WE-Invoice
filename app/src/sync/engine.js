@@ -8,6 +8,9 @@
 //   - every root (the workspace, the active company's data) goes through
 //     cycle.js: content hashes decide what changed, a merge keeps both
 //     originals in backups/, a write never replaces an unseen version;
+//   - an upload also takes along every other company this device changed
+//     and left before uploading, or never synced (companies.js), so data
+//     with many companies reaches the cloud without opening each one;
 //   - after the company data, the files of its attachments (attachments/
 //     files.js): uploaded when the sync may write, removed from Drive with
 //     the attachment, taken from Drive when someone opens one;
@@ -21,6 +24,7 @@ import { workspaceSpec, companySpec } from './roots.js';
 import { KEYS } from '../store/local.js';
 import { isEncrypted } from './keys.js';
 import { AttachmentFiles, memoryFiles } from './attachments/files.js';
+import { companiesToUpload } from './companies.js';
 
 export const SYNC_STATUSES = ['unavailable', 'off', 'checking', 'setup', 'locked', 'idle', 'syncing', 'offline', 'renew', 'error'];
 export const IDLE_UPLOAD_MS = 10000;
@@ -51,6 +55,8 @@ export class SyncEngine {
       }
     });
     this.running = null;
+    this.memo = null;
+    this.changed = new Set();
     this.idleTimer = null;
     this.conflicts = [];
     this.state = {
@@ -76,11 +82,25 @@ export class SyncEngine {
     }
   }
 
-  async remember(patch, filePatch = null) {
-    const saved = await this.savedState();
-    const next = { ...saved, ...patch, files: { ...(saved.files || {}), ...(filePatch || {}) } };
-    await this.store.adapter.put(KEYS.syncState, JSON.stringify(next));
-    return next;
+  // One write at a time, so two writers never drop each other's part.
+  remember(patch, filePatch = null) {
+    const run = (this.memo || Promise.resolve()).catch(() => null).then(async () => {
+      const saved = await this.savedState();
+      const next = { ...saved, ...patch, files: { ...(saved.files || {}), ...(filePatch || {}) } };
+      await this.store.adapter.put(KEYS.syncState, JSON.stringify(next));
+      return next;
+    });
+    this.memo = run;
+    return run;
+  }
+
+  // The open company changed: it goes up with the next upload even when
+  // the user switches to another company before that (companies.js).
+  noteChange() {
+    const id = this.store.workspace && this.store.workspace.activeCompanyId;
+    if (!id || this.changed.has(id)) return;
+    this.changed.add(id);
+    this.remember({ changed: [...this.changed] }).catch(e => console.warn('The list of changed companies could not be saved', e));
   }
 
   // ---------- lifecycle ----------
@@ -97,6 +117,7 @@ export class SyncEngine {
     }
     this.signedIn = Boolean(status && status.signedIn);
     const saved = await this.savedState();
+    this.changed = new Set(saved.changed || []);
     this.setState({
       status: this.signedIn ? 'idle' : 'off', email: (status && status.email) || '', lastSyncAt: saved.lastSyncAt || null,
       encrypted: isEncrypted(this.store.workspace), locked: this.vault.locked && isEncrypted(this.store.workspace),
@@ -130,6 +151,7 @@ export class SyncEngine {
   // A local change: the upload waits for a pause in the work.
   touched() {
     if (!this.state.pending) this.setState({ pending: true });
+    this.noteChange();
     if (!this.signedIn || this.idleMs === null) return;
     clearTimeout(this.idleTimer);
     this.idleTimer = setTimeout(() => this.sync('idle', { upload: true }), this.idleMs);
@@ -226,7 +248,28 @@ export class SyncEngine {
       const files = await this.files.sync(companyId, { upload });
       outcomes.push(files.pending ? 'local-ahead' : 'files');
     }
+    if (upload) await this.uploadOthers(companyId, outcomes);
     return outcomes;
+  }
+
+  // The companies that are not open but hold work this device has not
+  // uploaded yet (companies.js), each with its attachment files.
+  async uploadOthers(activeId, outcomes) {
+    const saved = await this.savedState();
+    const ids = companiesToUpload({ companyIds: this.store.companies().map(c => c.id), activeId, changed: [...this.changed], files: saved.files || {} });
+    for (const id of ids) {
+      const stored = await this.store.companyData(id);
+      const up = stored ? this.store.upgrade(stored) : null;
+      if (up && !up.readOnly) {
+        const spec = companySpec({ store: this.store, remote: this.remote, companyId: id, now: this.now, numbering: this.numbering, onConflicts: (r) => this.reportConflicts(r), data: up.data });
+        outcomes.push(await this.runRoot(spec, true));
+        const files = await this.files.sync(id, { upload: true });
+        if (files.pending) outcomes.push('local-ahead');
+      }
+      this.changed.delete(id);
+    }
+    if (activeId) this.changed.delete(activeId);
+    await this.remember({ changed: [...this.changed] });
   }
 
   async runRoot(spec, upload) {

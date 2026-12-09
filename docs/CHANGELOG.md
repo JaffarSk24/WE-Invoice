@@ -25,6 +25,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Data, encryption and Google Drive
 
+#### Fixed (9 December)
+
+- An upload to Google Drive now takes along every company this device changed and left before the upload, and every company it has never synced (made before signing in), not only the open one. Before, such a company stayed on this device until it was opened again, and another device saw it in the list without its data.
+
 #### Fixed (6 December)
 
 - Data open read-only (written by a newer build, or damaged) is never uploaded by the sync.
@@ -68,6 +72,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - A copy of a document starts without `removedAttachments`, as it starts without attachments.
 
 ### Interface shell and components
+
+#### Changed (9 December)
+
+- "Add company" in the company switcher opens the "My company" wizard at the company details: the language, the sign-in choice and the encryption are set up once for the device and are no longer asked again for each added company, which joins the same data and sync.
 
 #### Changed (6 December)
 
