@@ -57,7 +57,7 @@ test('connect a provider, send, see a refusal and receive an e-invoice', async (
   if (!testInfo.project.use.isMobile) await expect(a.page.locator('.data-table')).toContainText('Prijatá poskytovateľom');
 
   // The provider refuses the next one: the user reads why.
-  provider.fail = { status: 200, body: { status: 'REJECTED', message: 'Receiver not accepting' }, times: 1 };
+  provider.fail = { status: 200, body: { status: 'REJECTED', message: 'Receiver not accepting' }, times: 1, path: 'document/send' };
   await send(second);
   await expect(a.page.locator('.toast-error, .toast', { hasText: /FA20260002|odmietol/ }).first()).toBeVisible({ timeout: 20_000 });
   await expect.poll(async () => (await live(a.page, 'documents')).find(d => d.id === second.id).peppol?.status).toMatch(/INVALID|REJECTED/);

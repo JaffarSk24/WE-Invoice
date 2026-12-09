@@ -82,6 +82,13 @@ describe('SAPI-SK adapter', () => {
     await expect(adapter.status('a')).rejects.toMatchObject({ code: 'PEPPOL_UNSUPPORTED' });
   });
 
+  it('lets a test fail one endpoint of the mock provider only', async () => {
+    const { server, adapter } = sapi();
+    server.state.fail = { status: 503, times: 1, path: 'document/send' };
+    await expect(adapter.test()).resolves.toBeTruthy();
+    expect(server.state.fail).not.toBe(null);
+  });
+
   it('turns network, server and rate limit failures into retryable errors', async () => {
     const { server, adapter, transport } = sapi();
     server.state.fail = { status: 503 };

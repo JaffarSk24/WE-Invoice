@@ -18,7 +18,9 @@ export function createSapiProvider({ clientId = 'client', clientSecret = 'secret
   const state = { inbox: [...inbox], sent: [], acked: [], tokens: 0, fail: null, requests: [] };
   function handle({ method, path, headers, body }) {
     state.requests.push({ method, path, headers });
-    if (state.fail) {
+    // fail.path limits the failure to one endpoint, so a background round
+    // (the inbox poll) cannot take a failure meant for a send.
+    if (state.fail && (!state.fail.path || state.fail.path === path)) {
       const f = state.fail;
       if (f.times !== undefined && --f.times <= 0) state.fail = null;
       return response(f.status, f.body || { error: { code: 'X', message: 'failure' } });
