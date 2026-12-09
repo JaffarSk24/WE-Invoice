@@ -70,10 +70,8 @@ test('the main dialogs', async ({ page }) => {
   bad.push(...await serious(page, 'matching'));
   await page.keyboard.press('Escape');
 
+  // With a company in the data, the wizard adds one more and opens at its details.
   await page.goto('./#/onboarding');
-  await page.locator('#ob-next').click();
-  await page.locator('label.radio-card', { hasText: 'Vyskúšať bez prihlásenia' }).click();
-  await page.locator('#ob-next').click();
   await expect(page.locator('#ob-ico')).toBeVisible();
   bad.push(...await serious(page, 'wizard'));
   expect(bad).toEqual([]);
