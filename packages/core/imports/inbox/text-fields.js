@@ -75,6 +75,29 @@ export function findBreakdown(scan) {
     const row = baseAndVat(amounts, rate);
     if (row && !rows.some(r => r.rate === rate && r.base === row.base)) rows.push({ category: 'S', rate, ...row });
   }
+  return rows.length ? rows : splitRecap(scan);
+}
+
+// A recap whose base and VAT stand on lines of their own, as O2 prints it:
+// "Základ dane 23 %  2,44 €" and "DPH 23 %  0,56 €". A base line and a VAT
+// line of one rate make a row when the base times the rate gives the VAT.
+function splitRecap(scan) {
+  const lines = { base: new Map(), vat: new Map() };
+  for (const line of scan.folded.split('\n')) {
+    const m = line.match(/^\s*(zaklad dane|zaklad|suma bez dph|bez dph|dph|vat|mwst)\b[^%\d]*?(\d{1,2})(?:[.,]0{1,2})?[ \t]*%(.*)$/);
+    if (!m || Number(m[2]) <= 0 || Number(m[2]) > 27) continue;
+    // The first amount after the rate; a box printed beside the recap
+    // ("Celková suma na úhradu: 3,00 €") may share the line.
+    const amount = amountsIn(m[3])[0];
+    if (!amount) continue;
+    const kind = /zaklad|bez/.test(m[1]) ? 'base' : 'vat';
+    if (!lines[kind].has(m[2])) lines[kind].set(m[2], amount);
+  }
+  const rows = [];
+  for (const [rate, base] of lines.base) {
+    const vat = lines.vat.get(rate);
+    if (vat && near(round(div(mul(base, rate), '100', 6), 2), vat)) rows.push({ category: 'S', rate, base, vat });
+  }
   return rows;
 }
 
@@ -118,7 +141,8 @@ function findAmounts(scan, result, ctx) {
   // "DPH 23 %: 14,72": the rate may stand between the VAT label and the amount.
   const vatValue = `(?:\\d{1,2}(?:[.,]\\d+)?[ \\t]*%[ \\t]*:?[ \\t]*)?${value}`;
   for (const name of ['total', 'net', 'vat']) {
-    const hit = labeled(scan, LABELS[name], name === 'vat' ? vatValue : value);
+    // "Základ dane 23 % 2,44": the rate may stand before the base too.
+    const hit = labeled(scan, LABELS[name], name === 'total' ? value : vatValue);
     if (hit) setField(result, name, toAmount(hit.raw.match(new RegExp(AMOUNT))[0]), ctx.source, 0.75);
   }
   const recap = findBreakdown(scan);

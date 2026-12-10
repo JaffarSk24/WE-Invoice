@@ -710,6 +710,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Purchases, Inbox and expenses
 
+#### Fixed (10 December)
+
+- A received invoice that prints its VAT recap as "Základ dane 23 % 2,44 €" and "DPH 23 % 0,56 €" on lines of their own, beside a payment box (O2 does), got the whole total as its tax base: the base was not read at all, and the draft took the amount of the QR code as a price without VAT. The base is now read with the rate before it, such a recap gives the VAT breakdown, and whenever two of net, VAT and total are known the third is worked out from them, also when the total comes from the QR code and the VAT from the text.
+
 #### Added (11 November, from the owner)
 
 - Received proforma invoices (zálohová faktúra, new kind `RECEIVED_PROFORMA`): recognised by their title ("Zálohová faktúra", "Predfaktúra", "Proforma", ISDOC type 4) or chosen in the form. A proforma is paid like any bill (bank match, SEPA batch, cash), its payment is the expense of the cash principle ledger, but it is no tax document: it stays out of the VAT records, the kontrolný výkaz, the accountant package and the profit reports.

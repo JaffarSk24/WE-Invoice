@@ -7,6 +7,7 @@
 //   { format, fields: {name: value}, sources: {name: source},
 //     fieldConfidence: {name: 0..1}, confidence, needsConfirmation,
 //     warnings: string[], attachments?: object[] }
+import { sub, cmp, round } from '../../money/index.js';
 
 export const SOURCES = Object.freeze(['xml', 'qr', 'ekasa', 'text', 'ocr', 'template', 'user']);
 export const STRUCTURED_SOURCES = Object.freeze(['xml', 'qr', 'ekasa', 'user']);
@@ -38,8 +39,26 @@ export function setField(result, name, value, source, confidence) {
   return result;
 }
 
+// The amount of net, VAT and total that is missing, from the other two:
+// a QR code gives the total, the text the VAT, and the net is their
+// difference, not the total taken as a price without VAT. The derived
+// value is no surer than the less sure of the two it comes from.
+function deriveAmount(result) {
+  const f = result.fields;
+  const put = (name, value, from) => {
+    if (cmp(value, '0') < 0) return;
+    // Shown as coming from the less trusted source of the two.
+    const weaker = from.find(k => !STRUCTURED_SOURCES.includes(result.sources[k])) || from[0];
+    const confidence = Math.min(0.8, ...from.map(k => result.fieldConfidence[k] ?? 0));
+    setField(result, name, round(value, 2), result.sources[weaker], confidence);
+  };
+  if (present(f.total) && present(f.vat) && !present(f.net)) put('net', sub(f.total, f.vat), ['total', 'vat']);
+  else if (present(f.total) && present(f.net) && !present(f.vat)) put('vat', sub(f.total, f.net), ['total', 'net']);
+}
+
 /** Recomputes the overall confidence and whether the user has to confirm. */
 export function finish(result) {
+  deriveAmount(result);
   const scores = KEY_FIELDS.map(k => result.fieldConfidence[k] || 0);
   result.confidence = Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 100) / 100;
   const keySources = KEY_FIELDS.filter(k => present(result.fields[k])).map(k => result.sources[k]);

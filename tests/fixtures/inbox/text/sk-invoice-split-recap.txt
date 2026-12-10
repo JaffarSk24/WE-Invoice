@@ -1,0 +1,25 @@
+O2 Slovakia, s.r.o., Pribinova 40, 811 09 Bratislava. Zapísaná v OR SR: MS Bratislava III, oddiel Sro, vložka 160894/B
+IČO: 47 259 116 IČ DPH: SK2121743437 DIČ: 2121743437
+Faktúra:  1600000001
+Zákazník:
+Biela Orlica s.r.o.  Biela Orlica s.r.o.
+Hlavná 1  Hlavná 1
+811 01 Bratislava  811 01 Bratislava
+Celková suma bez DPH  2,4390 €
+Číslo zákazníka:  80000001
+IČO:  36123455
+DIČ:  2020123402
+Dátum dodania:  7.12.2026
+Dátum vystavenia:  7.12.2026
+Zúčtovacie obdobie:  1.11.2026 - 30.11.2026
+Poskytnuté služby  Sadzba DPH Suma bez DPH
+Mesačné poplatky  23,00 %  2,4390 €  Údaje na úhradu
+Informácie o DPH
+Základ dane 23 %  2,44 €  Celková suma na úhradu:  3,00 €
+DPH 23 %  0,56 €
+Dátum splatnosti 21.12.2026
+Celková suma faktúry  3,00 €
+Číslo účtu v tvare IBAN
+SK1109000000000630964920
+Variabilný symbol
+80000001
