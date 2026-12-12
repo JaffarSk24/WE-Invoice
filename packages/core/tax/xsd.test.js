@@ -38,6 +38,9 @@ function checked(file, path) {
   return path;
 }
 
+// A slow server makes the test skip with a warning, so the test waits
+// longer than the download may take.
+const DOWNLOAD_MS = 10000;
 const resolved = new Map();
 
 async function schemaPath(file) {
@@ -52,7 +55,7 @@ async function findSchema(file) {
   if (!url) return null;
   let bytes;
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    const response = await fetch(url, { signal: AbortSignal.timeout(DOWNLOAD_MS) });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     bytes = Buffer.from(await response.arrayBuffer());
   } catch (e) {
@@ -103,5 +106,5 @@ describe('tax XML files', () => {
       return;
     }
     expect(() => execFileSync('xmllint', ['--noout', '--schema', xsd, join(root, file)], { stdio: 'pipe' })).not.toThrow();
-  });
+  }, DOWNLOAD_MS + 10000);
 });
