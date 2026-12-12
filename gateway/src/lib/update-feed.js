@@ -20,10 +20,12 @@ export function createUpdateFeed({ config, upstream, cache }) {
     'user-agent': 'WE-Invoice-Gateway'
   });
 
-  // 401 is a revoked or expired token; 403 with an empty quota is only the
-  // rate limit and says nothing about the token.
+  // 401 is a revoked or expired token; a 403 with an empty quota or with a
+  // retry-after (the secondary limit) is only a rate limit and says nothing
+  // about the token.
   function failed(response) {
-    const expired = response.status === 401 || (response.status === 403 && response.headers.get('x-ratelimit-remaining') !== '0');
+    const limited = response.headers.get('x-ratelimit-remaining') === '0' || response.headers.get('retry-after') !== null;
+    const expired = response.status === 401 || (response.status === 403 && !limited);
     if (expired) state = 'token_expired';
     return upstreamUnavailable(`github answered ${response.status}`);
   }

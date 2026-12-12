@@ -74,6 +74,13 @@ describe('update feed: latest release', () => {
     expect((await get('/v1/health')).json().updateFeed).toBe('unknown');
   });
 
+  it('does not take the secondary rate limit of GitHub for an expired token', async () => {
+    ctx = await createTestApp({ env });
+    ctx.pool(GITHUB).intercept({ path: LATEST }).reply(403, { message: 'secondary rate limit' }, { headers: { 'retry-after': '60', 'x-ratelimit-remaining': '4000' } });
+    expect((await get('/v1/updates/e-uctovnik/latest')).statusCode).toBe(502);
+    expect((await get('/v1/health')).json().updateFeed).toBe('unknown');
+  });
+
   it('shows ok in the health check after a good answer', async () => {
     ctx = await createTestApp({ env });
     ctx.pool(GITHUB).intercept({ path: LATEST }).reply(200, RELEASE);
