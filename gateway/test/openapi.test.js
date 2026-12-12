@@ -11,7 +11,8 @@ const EXPECTED = [
   ['get', '/v1/vat/sk/{icdph}/reliability'], ['get', '/v1/rates/ecb'], ['post', '/v1/ekasa/receipt'],
   ['get', '/v1/peppol/lookup/{scheme}/{id}'], ['get', '/v1/admin/stats'], ['post', '/v1/share'], ['get', '/v1/share/{id}'], ['post', '/v1/share/{id}/reply'],
   ['post', '/v1/inbox/register'], ['get', '/v1/inbox/{id}'], ['delete', '/v1/inbox/{id}/{msg}'],
-  ['post', '/v1/assistant/jobs'], ['delete', '/v1/assistant/jobs']
+  ['post', '/v1/assistant/jobs'], ['delete', '/v1/assistant/jobs'],
+  ['get', '/v1/updates/e-uctovnik/latest'], ['get', '/v1/updates/e-uctovnik/asset/{id}']
 ];
 
 describe('openapi.yaml', () => {

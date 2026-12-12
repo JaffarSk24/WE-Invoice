@@ -53,6 +53,14 @@ export function loadConfig(env = process.env) {
       // publishes its API address between releases.
       baseUrls: parseJson(env.PROVIDER_BASE_URLS, {})
     },
+    // Update feed of the private desktop program: a read-only fine-grained
+    // GitHub token (Contents) for the one repository, from the environment
+    // only. Without it the feed answers 503 and the app shows its fallback.
+    updates: {
+      githubToken: env.UPDATE_GITHUB_TOKEN || '',
+      apiUrl: (env.UPDATE_GITHUB_API_URL || 'https://api.github.com').replace(/\/+$/, ''),
+      repo: env.UPDATE_GITHUB_REPO || 'JaffarSk24/E-uctovnik'
+    },
     adminToken: env.ADMIN_TOKEN || ''
   };
 }

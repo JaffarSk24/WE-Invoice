@@ -161,6 +161,50 @@ paths:
                   base: { type: string, const: EUR }
                   rates: { type: object, additionalProperties: { type: string, pattern: '^[0-9]+(\.[0-9]+)?$' } }
         '502': { $ref: '#/components/responses/Error' }
+  /v1/updates/e-uctovnik/latest:
+    get:
+      tags: [updates]
+      summary: Latest release of the private desktop program, in the shape of the GitHub releases API (download links point back at the gateway)
+      x-cache: 10 minutes
+      x-rate-limit: 30/min
+      responses:
+        '200':
+          description: The latest release
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tag_name, assets]
+                properties:
+                  tag_name: { type: string }
+                  name: { type: string }
+                  body: { type: string }
+                  html_url: { type: string }
+                  assets:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, size, browser_download_url]
+                      properties:
+                        id: { type: integer }
+                        name: { type: string }
+                        size: { type: integer }
+                        browser_download_url: { type: string }
+        '404': { $ref: '#/components/responses/Error' }
+        '502': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /v1/updates/e-uctovnik/asset/{id}:
+    get:
+      tags: [updates]
+      summary: Redirect to the short-lived signed download URL of one file of the latest release
+      x-rate-limit: 20/min
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: '^[0-9]{1,15}$' } }
+      responses:
+        '302': { description: Redirect to the signed download URL }
+        '404': { $ref: '#/components/responses/Error' }
+        '502': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
   /v1/ekasa/receipt:
     post:
       tags: [registers]

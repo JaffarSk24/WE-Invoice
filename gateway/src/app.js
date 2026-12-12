@@ -12,12 +12,14 @@ import { createCache } from './lib/cache.js';
 import { createStats } from './lib/stats.js';
 import { createUpstream } from './lib/upstream.js';
 import { createGuardedAgent } from './lib/guarded-agent.js';
+import { createUpdateFeed } from './lib/update-feed.js';
 import healthRoutes from './routes/health.js';
 import proxyRoutes from './routes/proxy.js';
 import superfakturaRoutes from './routes/superfaktura.js';
 import registerRoutes from './routes/registers.js';
 import publicDataRoutes from './routes/public-data.js';
 import adminRoutes from './routes/admin.js';
+import updateRoutes from './routes/updates.js';
 
 const SECURITY_HEADERS = {
   'strict-transport-security': 'max-age=31536000; includeSubDomains',
@@ -61,13 +63,15 @@ export async function buildApp(config, { logger = true, dispatcher, lookup, reso
     await app.register(rateLimit, { max: Math.round(120 * config.rateLimitScale), timeWindow: '1 minute', addHeadersOnExceeding: { 'x-ratelimit-limit': true, 'x-ratelimit-remaining': true } });
   }
 
-  const deps = { config, upstream, cache, stats, lookup, resolver };
+  const updateFeed = createUpdateFeed({ config, upstream, cache });
+  const deps = { config, upstream, cache, stats, lookup, resolver, updateFeed };
   await app.register(healthRoutes, deps);
   await app.register(proxyRoutes, { config, dispatcher: proxyDispatcher, lookup });
   await app.register(superfakturaRoutes, { config, dispatcher: proxyDispatcher, lookup });
   await app.register(registerRoutes, deps);
   await app.register(publicDataRoutes, deps);
   await app.register(adminRoutes, deps);
+  await app.register(updateRoutes, deps);
 
   app.addHook('onClose', async () => {
     if (!dispatcher) await proxyDispatcher.close();
