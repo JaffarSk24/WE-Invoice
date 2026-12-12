@@ -11,7 +11,7 @@ export const FEED_PATH = '/v1/updates/e-uctovnik';
 
 export function createUpdateFeed({ config, upstream, cache }) {
   const u = config.updates;
-  let state = u.githubToken ? 'unknown' : 'not_configured';
+  let state = u.githubToken && u.repo ? 'unknown' : 'not_configured';
 
   const headers = (accept) => ({
     authorization: `Bearer ${u.githubToken}`,
@@ -31,7 +31,7 @@ export function createUpdateFeed({ config, upstream, cache }) {
   }
 
   function requireToken() {
-    if (!u.githubToken) throw new HttpError(503, 'NOT_CONFIGURED', 'Update feed is not configured');
+    if (!u.githubToken || !u.repo) throw new HttpError(503, 'NOT_CONFIGURED', 'Update feed is not configured');
   }
 
   // GitHub answers 404, not 401, for a private repository the token cannot

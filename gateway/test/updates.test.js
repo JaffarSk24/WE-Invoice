@@ -13,7 +13,7 @@ const RELEASE = {
     { id: 102, name: 'latest-mac.yml', size: 500, browser_download_url: 'https://github.com/private/yml' }
   ]
 };
-const env = { UPDATE_GITHUB_TOKEN: 'test-token' };
+const env = { UPDATE_GITHUB_TOKEN: 'test-token', UPDATE_GITHUB_REPO: 'JaffarSk24/E-uctovnik' };
 let ctx;
 afterEach(async () => { if (ctx) await ctx.app.close(); ctx = null; });
 const get = (url) => ctx.app.inject({ method: 'GET', url });
@@ -68,6 +68,15 @@ describe('update feed: latest release', () => {
     const res = await get('/v1/updates/e-uctovnik/latest');
     expect(res.statusCode).toBe(503);
     expect(res.json().error.code).toBe('NOT_CONFIGURED');
+    expect((await get('/v1/health')).json().updateFeed).toBe('not_configured');
+  });
+
+  it('names no repository by itself: a token without UPDATE_GITHUB_REPO is not configured', async () => {
+    ctx = await createTestApp({ env: { UPDATE_GITHUB_TOKEN: 'test-token' } });
+    const res = await get('/v1/updates/e-uctovnik/latest');
+    expect(res.statusCode).toBe(503);
+    expect(res.json().error.code).toBe('NOT_CONFIGURED');
+    expect((await get('/v1/updates/e-uctovnik/asset/101')).statusCode).toBe(503);
     expect((await get('/v1/health')).json().updateFeed).toBe('not_configured');
   });
 
