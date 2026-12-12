@@ -2,6 +2,7 @@
 // with a password, and the way back. A restore shows what the file holds,
 // can save the current data first and needs an explicit "I understand";
 // a file that is damaged, foreign or newer than the app replaces nothing.
+// Below them, the move file of every company (move-panel.js).
 import { h, clear, append } from '../../ui/dom.js';
 import { t } from '../../i18n/index.js';
 import { showToast, showError } from '../../ui/toast.js';
@@ -14,6 +15,7 @@ import { backupText, readBackup, isEncryptedBackup, MIN_PASSWORD } from './backu
 import { saveFile, pickFiles } from './files.js';
 import { replaceCompanyData, withAudit } from './store-bulk.js';
 import { errorText } from './labels.js';
+import { renderMovePanel } from './move-panel.js';
 
 function askPassword() {
   return new Promise(resolve => {
@@ -135,4 +137,5 @@ export function renderBackupPanel(panel, deps = {}) {
       h('h2', {}, t('exim.backup.restoreHeading')),
       h('p', { class: 'muted' }, t('exim.backup.restoreIntro')),
       h('div', { class: 'exim-actions' }, openButton), restoreInfo)]);
+  renderMovePanel(panel, deps);
 }

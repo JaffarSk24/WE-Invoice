@@ -1,0 +1,26 @@
+// Slovak texts of the move file of every company (WP-EXIM).
+export default {
+  "exim.move.title": "Presun všetkých firiem",
+  "exim.move.text": "Jeden súbor so všetkými firmami tejto inštalácie: ich údaje, prílohy dokladov a archív e-faktúr. Slúži na presun do inej aplikácie alebo na iný počítač.",
+  "exim.move.excluded": "Súbor neobsahuje heslá ani kľúče: API kľúče poskytovateľov, heslo k e-mailu a kľúče synchronizácie po presune zadáte znova.",
+  "exim.move.passwordHint": "Odporúčame, aspoň {n} znakov. Súbor obsahuje účtovníctvo všetkých firiem a osobné údaje zamestnancov.",
+  "exim.move.save": "Exportovať všetko na presun",
+  "exim.move.progress": "Firma {n} z {total}: {name}",
+  "exim.move.packing": "Súbor sa pripravuje.",
+  "exim.move.missingTitle": "Niektoré súbory sa nepodarilo získať",
+  "exim.move.missingText": "Počet súborov, ktoré sa nepodarilo vziať z Disku Google: {n}. Pripojte sa a exportujte znova, alebo uložte súbor bez nich.",
+  "exim.move.continue": "Uložiť bez nich",
+  "exim.move.saved": "Súbor na presun je uložený. Počet firiem: {companies}.",
+  "errors.MOVE_FAILED": "Súbor na presun sa nepodarilo vytvoriť.",
+  "errors.MOVE_COMPANY_UNREADABLE": "Údaje jednej z firiem sa nedajú prečítať, preto sa súbor na presun nevytvoril.",
+  "errors.MOVE_TOO_LARGE": "Súbor na presun by bol väčší ako 3,5 GB. Takto veľký súbor sa zatiaľ vytvoriť nedá.",
+  "errors.MOVE_BAD_KEY": "Jedna príloha má neplatný identifikátor, súbor na presun sa nevytvoril.",
+  "errors.MOVE_FORMAT_UNKNOWN": "Toto nie je súbor na presun.",
+  "errors.MOVE_VERSION_NEWER": "Súbor na presun vytvorila novšia verzia aplikácie. Najprv aplikáciu aktualizujte.",
+  "errors.MOVE_SCHEMA_NEWER": "Súbor obsahuje údaje, ktoré táto verzia ešte nepozná. Najprv aplikáciu aktualizujte.",
+  "errors.MOVE_DAMAGED": "Súbor na presun je poškodený alebo zmenený. Nič sa nenačítalo.",
+  "errors.MOVE_SECRETS_PRESENT": "Súbor na presun obsahuje heslá alebo kľúče, ktoré v ňom nemajú byť. Nič sa nenačítalo.",
+  "errors.MOVE_SEALED": "Súbor na presun je chránený heslom.",
+  "errors.MOVE_PASSWORD_REQUIRED": "Súbor na presun je chránený heslom. Zadajte heslo.",
+  "errors.MOVE_PASSWORD_WRONG": "Nesprávne heslo alebo poškodený súbor."
+};

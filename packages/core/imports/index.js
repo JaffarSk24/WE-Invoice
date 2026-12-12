@@ -14,4 +14,5 @@ export { readCsv, decodeText, detectDelimiter } from './csv.js';
 export { readXlsx } from './xlsx.js';
 export { readZip, isZip } from './zip.js';
 export { parseBackup, planRestore } from './backup.js';
+export { readMoveArchive, isSealedMove } from './move.js';
 export { createReport, mergeReports } from './report.js';

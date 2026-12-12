@@ -1,0 +1,26 @@
+// English texts of the move file of every company (WP-EXIM).
+export default {
+  "exim.move.title": "Move all companies",
+  "exim.move.text": "One file with every company of this installation: their data, document attachments and the e-invoice archive. Use it to move to another application or another computer.",
+  "exim.move.excluded": "The file holds no passwords or keys: you enter the providers' API keys, the e-mail password and the sync keys again after the move.",
+  "exim.move.passwordHint": "Recommended, at least {n} characters. The file holds the books of every company and employees' personal data.",
+  "exim.move.save": "Export everything to move",
+  "exim.move.progress": "Company {n} of {total}: {name}",
+  "exim.move.packing": "Preparing the file.",
+  "exim.move.missingTitle": "Some files could not be taken",
+  "exim.move.missingText": "Files that could not be taken from Google Drive: {n}. Connect and export again, or save the file without them.",
+  "exim.move.continue": "Save without them",
+  "exim.move.saved": "The move file is saved. Companies: {companies}.",
+  "errors.MOVE_FAILED": "The move file could not be created.",
+  "errors.MOVE_COMPANY_UNREADABLE": "The data of one company cannot be read, so the move file was not created.",
+  "errors.MOVE_TOO_LARGE": "The move file would be larger than 3.5 GB. A file this large cannot be created yet.",
+  "errors.MOVE_BAD_KEY": "An attachment has an invalid identifier, the move file was not created.",
+  "errors.MOVE_FORMAT_UNKNOWN": "This is not a move file.",
+  "errors.MOVE_VERSION_NEWER": "The move file was made by a newer version of the application. Update the application first.",
+  "errors.MOVE_SCHEMA_NEWER": "The file holds data this version does not know yet. Update the application first.",
+  "errors.MOVE_DAMAGED": "The move file is damaged or was changed. Nothing was read.",
+  "errors.MOVE_SECRETS_PRESENT": "The move file holds passwords or keys that must not be in it. Nothing was read.",
+  "errors.MOVE_SEALED": "The move file is protected with a password.",
+  "errors.MOVE_PASSWORD_REQUIRED": "The move file is protected with a password. Enter the password.",
+  "errors.MOVE_PASSWORD_WRONG": "Wrong password or damaged file."
+};

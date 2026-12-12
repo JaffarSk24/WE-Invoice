@@ -405,6 +405,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Export, import, migration and backup
 
+#### Added (12 December)
+
+- "Export everything to move" under Backup: every live company of the installation in one .wemove file, to move the books to another application or another computer. It holds each company's data, the document attachments with their page text and the Peppol archive in clear, plus a manifest with the format and schema versions, counts and a SHA-256 of every entry. Company secrets, sync keys, tokens and device settings are never in it. A password (strongly suggested) seals the whole file with the backup's encryption. Files that cannot be taken from Google Drive are listed and the user decides whether to save without them. The core reads such a file back with every check (format, schema, collections, checksums, secrets), without writing anything.
+
 #### Fixed (2 December, accountant export)
 
 - The register listed an invoice paid in full (in cash on the day of issue, for instance) as issued. A payment recorded on the card of a document stored the payment but not the status, and the register read the stored status. The register now shows the state the payments give, as the screens do, and recording, editing or removing a payment on the card stores that status too. A document that was sent goes back to sent, not issued, once its payments are removed again, whichever way they leave: on the card, by cancelling the payment voucher in the cash book, on the payments screen, or by undoing the bank match or the offset.
