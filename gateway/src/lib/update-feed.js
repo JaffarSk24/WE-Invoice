@@ -76,12 +76,13 @@ export function createUpdateFeed({ config, upstream, cache }) {
     return cache.remember('updates:e-uctovnik:latest', TTL, loadLatest);
   }
 
-  // The signed download URL of one asset of the latest release. Any other
-  // id (an older release, a draft) is not served.
+  // The signed download URL of one asset. Any id is passed on: the API path
+  // is tied to the one repository, and a download that began before a new
+  // release was published must still find its files (and the checksums).
   async function assetUrl(id) {
-    const release = await latest();
-    if (!release.assets.some(a => String(a.id) === String(id))) throw notFound('No such asset');
+    requireToken();
     const response = await upstream.send('github', `${u.apiUrl}/repos/${u.repo}/releases/assets/${id}`, { headers: headers('application/octet-stream') });
+    if (response.status === 404) throw notFound('No such asset');
     const location = response.headers.get('location');
     if (response.status !== 302 || !location || !location.startsWith('https://')) throw failed(response);
     return location;

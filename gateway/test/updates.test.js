@@ -108,16 +108,23 @@ describe('update feed: asset download', () => {
   it('redirects to the signed URL, asking GitHub with the token and the octet-stream type', async () => {
     ctx = await createTestApp({ env });
     const github = ctx.pool(GITHUB);
-    github.intercept({ path: LATEST }).reply(200, RELEASE);
     github.intercept({ path: '/repos/JaffarSk24/E-uctovnik/releases/assets/101', headers: { ...AUTH, accept: 'application/octet-stream' } }).reply(302, '', { headers: { location: SIGNED } });
     const res = await get('/v1/updates/e-uctovnik/asset/101');
     expect(res.statusCode).toBe(302);
     expect(res.headers.location).toBe(SIGNED);
   });
 
-  it('serves only files of the latest release and only numeric ids', async () => {
+  it('serves a file of the release that was latest when the download began', async () => {
     ctx = await createTestApp({ env });
-    ctx.pool(GITHUB).intercept({ path: LATEST }).reply(200, RELEASE);
+    ctx.pool(GITHUB).intercept({ path: '/repos/JaffarSk24/E-uctovnik/releases/assets/55', headers: AUTH }).reply(302, '', { headers: { location: SIGNED } });
+    const res = await get('/v1/updates/e-uctovnik/asset/55');
+    expect(res.statusCode).toBe(302);
+    expect(res.headers.location).toBe(SIGNED);
+  });
+
+  it('answers 404 for a file that is not in the repository and takes only numeric ids', async () => {
+    ctx = await createTestApp({ env });
+    ctx.pool(GITHUB).intercept({ path: '/repos/JaffarSk24/E-uctovnik/releases/assets/999' }).reply(404, { message: 'Not Found' });
     expect((await get('/v1/updates/e-uctovnik/asset/999')).statusCode).toBe(404);
     expect((await get('/v1/updates/e-uctovnik/asset/1%2F..%2Fx')).statusCode).toBe(400);
     expect((await get('/v1/updates/e-uctovnik/asset/abc')).statusCode).toBe(400);
@@ -126,7 +133,6 @@ describe('update feed: asset download', () => {
   it('does not follow a redirect to anything but https', async () => {
     ctx = await createTestApp({ env });
     const github = ctx.pool(GITHUB);
-    github.intercept({ path: LATEST }).reply(200, RELEASE);
     github.intercept({ path: '/repos/JaffarSk24/E-uctovnik/releases/assets/101' }).reply(302, '', { headers: { location: 'http://plain.example/x' } });
     expect((await get('/v1/updates/e-uctovnik/asset/101')).statusCode).toBe(502);
   });
