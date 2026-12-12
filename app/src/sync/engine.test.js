@@ -28,7 +28,7 @@ describe('sync engine', () => {
     const companyId = a.store.activeCompanyId();
     expect(drive.paths()).toEqual([PATHS.readme, PATHS.workspace, PATHS.company(companyId)].sort());
     expect(drive.text(PATHS.workspace)).not.toContain('Alfa');
-    expect(drive.text(PATHS.readme)).toBe('WE Invoice folder');
+    expect(drive.text(PATHS.readme)).toBe('Sync test folder');
     expect(a.engine.state).toMatchObject({ status: 'idle', encrypted: true, locked: false, pending: false, email: 'owner@example.com' });
     expect(a.engine.state.lastSyncAt).toBeTruthy();
     // Nothing changed: a second sync writes nothing.

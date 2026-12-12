@@ -29,7 +29,7 @@ export function machine(drive, { signedIn = true } = {}) {
     auth: { status: async () => ({ signedIn: auth.signedIn, email: auth.email }), signIn: async () => { auth.signedIn = true; return { email: auth.email }; }, signOut: async () => { auth.signedIn = false; } }
   };
   const keyring = memoryKeyring();
-  const make = (options = {}) => new SyncEngine({ store, transport, vault: new Vault(keyring), emit, now, idleMs: null, intervalMs: 0, readme: 'WE Invoice folder', ...options });
+  const make = (options = {}) => new SyncEngine({ store, transport, vault: new Vault(keyring), emit, now, idleMs: null, intervalMs: 0, readme: 'Sync test folder', ...options });
   const m = { store, adapter, events, transport, keyring, auth, engine: make(), make, now };
   m.restart = async (options) => { m.engine = make(options); await m.engine.init({ auto: false }); return m.engine.state; };
   m.statuses = () => events.filter(e => e.name === 'sync:status').map(e => e.payload.status);
