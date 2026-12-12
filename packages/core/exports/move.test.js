@@ -102,14 +102,17 @@ describe('move archive', () => {
     await expect(read(await withManifest({ format: 'other' }))).rejects.toMatchObject({ code: 'MOVE_FORMAT_UNKNOWN' });
     await expect(read(await withManifest({ version: 2 }))).rejects.toMatchObject({ code: 'MOVE_VERSION_NEWER' });
 
+    // A collection no program knows yet, and the reader's list given
+    // explicitly, so the test means the same in every program that shares it.
+    const known = ['contacts', 'documents'];
     const newer = input();
-    newer.companies[0] = { ...newer.companies[0], schemaVersion: 2, journalEntries: [{ id: 'j1' }] };
-    const zip = await buildMoveArchive(newer, { ...ctx, collections: { journalEntries: 2 } });
-    await expect(read(zip)).rejects.toMatchObject({ code: 'MOVE_SCHEMA_NEWER' });
-    await expect(read(zip, { schemaVersion: 2 })).rejects.toMatchObject({ code: 'MOVE_SCHEMA_NEWER', details: { collections: ['journalEntries'] } });
-    const out = await read(zip, { schemaVersion: 2, knownCollections: ['contacts', 'documents', 'journalEntries'] });
-    expect(out.companies[0].data.journalEntries).toEqual([{ id: 'j1' }]);
-    expect(out.manifest.collections.journalEntries).toBe(2);
+    newer.companies[0] = { ...newer.companies[0], schemaVersion: 2, futureRecords: [{ id: 'r1' }] };
+    const zip = await buildMoveArchive(newer, { ...ctx, collections: { futureRecords: 2 } });
+    await expect(read(zip, { knownCollections: known })).rejects.toMatchObject({ code: 'MOVE_SCHEMA_NEWER' });
+    await expect(read(zip, { schemaVersion: 2, knownCollections: known })).rejects.toMatchObject({ code: 'MOVE_SCHEMA_NEWER', details: { collections: ['futureRecords'] } });
+    const out = await read(zip, { schemaVersion: 2, knownCollections: [...known, 'futureRecords'] });
+    expect(out.companies[0].data.futureRecords).toEqual([{ id: 'r1' }]);
+    expect(out.manifest.collections.futureRecords).toBe(2);
   });
 
   it('refuses secrets and a data root that is not whole, even with matching checksums', async () => {
