@@ -243,6 +243,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Desktop app
 
+#### Fixed (13 December)
+
+- The in-app update could install a downloaded file without checking it: when the release listed its checksum file (latest-mac.yml or latest.yml) but that file could not be read, a network error was taken as "no checksum" and the file was installed unverified. The checksum file is now read before the download, and a release that lists one is never installed without a matching sha512.
+
+#### Added (13 December)
+
+- The gateway serves the update feed of E-účtovník (`/v1/updates/e-uctovnik/latest` and `/asset/:id`) with a read-only GitHub token from its environment, and its health check reports an expired token.
+
 #### Changed (9 December)
 
 - Dependencies updated within their major versions: Electron 44.12, electron-builder 26.18, nodemailer 10.6, pdfmake 0.3.16 and lucide 1.89 (the site pages are rebuilt with its redrawn icons). Replaces the Dependabot pull requests 14 to 18, whose bot commits the commit check refuses.

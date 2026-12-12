@@ -4,8 +4,9 @@
 // signature, and the app is only signed ad hoc. So the updater does the same
 // job by hand:
 //   - check the latest release and pick the file for this OS and CPU;
-//   - download it, then verify size and the sha512 from the release's
-//     latest-mac.yml / latest.yml;
+//   - read the sha512 from the release's latest-mac.yml / latest.yml first
+//     (a release that lists it is never installed unverified), download
+//     the file, then verify its size and sha512;
 //   - macOS: unpack the new .app and swap it in after the app quits, then
 //     start it again. A download made by the app itself carries no quarantine
 //     flag, so Gatekeeper does not stop the new version.
@@ -93,15 +94,16 @@ async function check() {
   }
 }
 
+// null when the checksum file of the release cannot be read.
 async function fetchChecksums() {
-  if (!latest || !latest.sums || !safeUrl(latest.sums.browser_download_url)) return {};
+  if (!latest || !latest.sums || !safeUrl(latest.sums.browser_download_url)) return null;
   try {
     const res = await fetch(latest.sums.browser_download_url, {
       headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(15000)
     });
-    return res.ok ? parseChecksums(await res.text()) : {};
+    return res.ok ? parseChecksums(await res.text()) : null;
   } catch (e) {
-    return {};
+    return null;
   }
 }
 
@@ -115,6 +117,15 @@ async function download(onProgress) {
   if (!asset || !safeUrl(asset.browser_download_url)) return { ok: false, error: 'no_asset' };
 
   try {
+    // When the release lists a checksum file, nothing is installed without a
+    // matching sha512: the file is read before the big download, and a
+    // missing, unreadable or incomplete one stops the update.
+    let expected = null;
+    if (latest.sums) {
+      const sums = await fetchChecksums();
+      expected = sums && sums[asset.name] && sums[asset.name].sha512;
+      if (!expected) return { ok: false, error: 'checksum_unavailable' };
+    }
     cleanup();
     fs.mkdirSync(updatesDir(), { recursive: true });
     const target = path.join(updatesDir(), asset.name);
@@ -140,8 +151,6 @@ async function download(onProgress) {
       fs.rmSync(partial, { force: true });
       return { ok: false, error: 'size_mismatch' };
     }
-    const sums = await fetchChecksums();
-    const expected = sums[asset.name] && sums[asset.name].sha512;
     if (expected && expected !== hash.digest('base64')) {
       fs.rmSync(partial, { force: true });
       return { ok: false, error: 'checksum_mismatch' };
