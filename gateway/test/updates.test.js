@@ -3,6 +3,7 @@ import { createTestApp } from './helpers.js';
 
 const GITHUB = 'https://api.github.com';
 const LATEST = '/repos/JaffarSk24/E-uctovnik/releases/latest';
+const REPO_PATH = '/repos/JaffarSk24/E-uctovnik';
 const AUTH = { authorization: 'Bearer test-token' };
 const SIGNED = 'https://release-assets.example.com/signed?token=abc';
 const RELEASE = {
@@ -41,11 +42,25 @@ describe('update feed: latest release', () => {
     expect((await get('/v1/updates/e-uctovnik/latest')).statusCode).toBe(200);
   });
 
-  it('answers 404 when there is no release, so the app says "no releases"', async () => {
+  it('answers 404 when the repository has no release, so the app says "no releases"', async () => {
     ctx = await createTestApp({ env });
-    ctx.pool(GITHUB).intercept({ path: LATEST }).reply(404, { message: 'Not Found' });
+    const github = ctx.pool(GITHUB);
+    github.intercept({ path: LATEST }).reply(404, { message: 'Not Found' });
+    github.intercept({ path: REPO_PATH, headers: AUTH }).reply(200, { full_name: 'JaffarSk24/E-uctovnik' });
     const res = await get('/v1/updates/e-uctovnik/latest');
     expect(res.statusCode).toBe(404);
+    expect((await get('/v1/health')).json().updateFeed).toBe('unknown');
+  });
+
+  it('takes a token that cannot see the repository for an expired one, not for "no releases"', async () => {
+    ctx = await createTestApp({ env });
+    const github = ctx.pool(GITHUB);
+    github.intercept({ path: LATEST }).reply(404, { message: 'Not Found' });
+    github.intercept({ path: REPO_PATH }).reply(404, { message: 'Not Found' });
+    expect((await get('/v1/updates/e-uctovnik/latest')).statusCode).toBe(502);
+    const health = (await get('/v1/health')).json();
+    expect(health.updateFeed).toBe('token_expired');
+    expect(health.status).toBe('degraded');
   });
 
   it('answers 503 without a token and never calls GitHub', async () => {

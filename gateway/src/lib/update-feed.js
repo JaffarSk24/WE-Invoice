@@ -34,9 +34,21 @@ export function createUpdateFeed({ config, upstream, cache }) {
     if (!u.githubToken) throw new HttpError(503, 'NOT_CONFIGURED', 'Update feed is not configured');
   }
 
+  // GitHub answers 404, not 401, for a private repository the token cannot
+  // see. So a 404 for the release means "no release yet" only when the
+  // repository itself can be read.
+  async function missingRelease() {
+    const response = await upstream.send('github', `${u.apiUrl}/repos/${u.repo}`, { headers: headers('application/vnd.github+json') });
+    if (response.status === 404) {
+      state = 'token_expired';
+      return upstreamUnavailable('github answered 404 for the repository');
+    }
+    return response.ok ? notFound('No release') : failed(response);
+  }
+
   async function loadLatest() {
     const response = await upstream.send('github', `${u.apiUrl}/repos/${u.repo}/releases/latest`, { headers: headers('application/vnd.github+json') });
-    if (response.status === 404) throw notFound('No release');
+    if (response.status === 404) throw await missingRelease();
     if (!response.ok) throw failed(response);
     let release;
     try {
