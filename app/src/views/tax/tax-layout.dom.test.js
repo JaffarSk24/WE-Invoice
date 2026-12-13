@@ -3,7 +3,9 @@
 // line in the tables, and the header icons (period arrows, the disclaimer)
 // are drawn as SVG, not left as empty placeholders.
 import { describe, it, expect } from 'vitest';
-import { simpleTable, periodBar, disclaimer } from './parts.js';
+import { simpleTable, periodBar, disclaimer, problemList } from './parts.js';
+import { translations, currentLang } from '../../i18n/index.js';
+import { formatDate } from '../../components/dates.js';
 import { refreshIcons } from '../../ui/icons.js';
 
 describe('tax tables', () => {
@@ -29,5 +31,20 @@ describe('tax header', () => {
     refreshIcons(root);
     expect(root.querySelectorAll('i[data-lucide]')).toHaveLength(0);
     expect(root.querySelectorAll('.tax-period svg')).toHaveLength(2);
+  });
+});
+
+describe('tax problems', () => {
+  it('shows a day in the parameters of a problem as a date, not as ISO', () => {
+    const dict = translations[currentLang()];
+    dict['tax.problem.TEST_DAY'] = 'Doklad {number} z {date}';
+    try {
+      const list = problemList([{ code: 'TEST_DAY', severity: 'warning', number: 'F1', params: { date: '2026-09-02', note: 'x' } }]);
+      const text = list.querySelector('.tax-problem-text').textContent;
+      expect(text).not.toContain('2026-09-02');
+      expect(text).toBe(`Doklad F1 z ${formatDate('2026-09-02')}`);
+    } finally {
+      delete dict['tax.problem.TEST_DAY'];
+    }
   });
 });

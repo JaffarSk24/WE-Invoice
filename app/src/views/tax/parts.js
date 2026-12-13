@@ -6,7 +6,7 @@ import { h, icon, selectEl } from '../../ui/dom.js';
 import { t, currentLang } from '../../i18n/index.js';
 import { parseTaxPeriod, previousTaxPeriod, nextTaxPeriod } from '@we-invoice/core';
 import { formatAmount } from '../../components/decimal.js';
-import { formatDateTime } from '../../components/dates.js';
+import { formatDate, formatDateTime } from '../../components/dates.js';
 import { documentHref } from './data.js';
 
 // The name of a period in the interface language: a month and year, or a
@@ -54,8 +54,12 @@ export function summaryTiles(items) {
 
 // A code without its own text (an error of the totals, for example) is
 // shown through the general error text of the code.
+// A day in a parameter (a deadline, a date of supply) is shown as dd.mm.YYYY.
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const shown = (params) => Object.fromEntries(Object.entries(params || {}).map(([k, v]) => [k, typeof v === 'string' && ISO_DAY.test(v) ? formatDate(v) : v]));
+
 function problemText(p) {
-  const params = { number: p.number || t('tax.problem.noNumber'), ...p.params };
+  const params = { number: p.number || t('tax.problem.noNumber'), ...shown(p.params) };
   const key = `tax.problem.${p.code}`;
   const text = t(key, params);
   return text === key ? t('tax.problem.generic', { ...params, message: t(`errors.${p.code}`) }) : text;
