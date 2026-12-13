@@ -88,6 +88,7 @@ export default {
   "tax.problem.VAT_RETURN_NOT_REGISTERED": "Форму Priznanie k DPH подає лише особа, зареєстрована для ПДВ.",
   "tax.problem.DISCOVERED_DATE_MISSING": "Для додаткової декларації потрібна дата виявлення підстав для її подання.",
   "tax.problem.RATE_NOT_ON_FORM": "Документ {number} має ставку {rate} %, для якої у формі немає рядка.",
+  "tax.problem.VAT_ZERO_RATE_DOMESTIC": "У документі {number} є рядок категорії Z (нульова ставка). У словацькому DPH нульової ставки немає (§ 27), такий рядок не потрапляє в жоден рядок декларації: виправте категорію на S, E або O.",
   "tax.problem.ROW_NOT_ON_FORM": "Сума {key} не має рядка у формі.",
   "tax.problem.TOTALS_MISMATCH": "Збережені суми документа {number} не збігаються з його позиціями.",
   "tax.problem.ADVANCE_LINK_BROKEN": "Рахунок {number} зараховує аванс, якого вже не існує.",

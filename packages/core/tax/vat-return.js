@@ -65,6 +65,9 @@ export function buildVatReturn(records, ctx = {}) {
       if (company.vatMode === 'REGISTERED_7') continue;
       if (e.treatment === 'DOMESTIC') byRate('supply', e);
       else if (EXEMPT_OUT.includes(e.treatment)) put('exempt.base', e.base);
+      // 222/2004 § 27 knows no zero rate: a domestic supply marked Z lands
+      // in no row, so it is a document to correct before the return is filed.
+      else if (e.treatment === 'ZERO') problems.push(problem('VAT_ZERO_RATE_DOMESTIC', { id: e.docId, number: e.number, kind: e.kind }, { severity: 'error' }));
       if (e.treatment === 'EU_GOODS') put('euGoods.base', e.base);
       if (e.treatment === 'DOMESTIC_RC') put('reverseChargeIssued.base', e.base);
       continue;

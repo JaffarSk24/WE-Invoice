@@ -83,6 +83,7 @@ export default {
   "tax.problem.VAT_RETURN_NOT_REGISTERED": "Das Formular Priznanie k DPH gibt nur ab, wer für die USt registriert ist.",
   "tax.problem.DISCOVERED_DATE_MISSING": "Eine nachträgliche Erklärung braucht das Datum, an dem die Gründe für ihre Abgabe festgestellt wurden.",
   "tax.problem.RATE_NOT_ON_FORM": "Beleg {number} hat den Satz {rate} %, für den das Formular keine Zeile hat.",
+  "tax.problem.VAT_ZERO_RATE_DOMESTIC": "Beleg {number} hat eine Zeile der Kategorie Z (Nullsatz). Die slowakische Umsatzsteuer kennt keinen Nullsatz (§ 27), die Zeile gehört in keine Zeile der Erklärung: korrigieren Sie die Kategorie auf S, E oder O.",
   "tax.problem.ROW_NOT_ON_FORM": "Der Betrag {key} hat keine Zeile im Formular.",
   "tax.problem.TOTALS_MISMATCH": "Die gespeicherten Summen des Belegs {number} stimmen nicht mit seinen Positionen überein.",
   "tax.problem.ADVANCE_LINK_BROKEN": "Rechnung {number} zieht eine Anzahlung ab, die nicht mehr existiert.",

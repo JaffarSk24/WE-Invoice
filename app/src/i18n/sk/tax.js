@@ -88,6 +88,7 @@ export default {
   "tax.problem.VAT_RETURN_NOT_REGISTERED": "Priznanie k DPH podáva len osoba registrovaná pre DPH.",
   "tax.problem.DISCOVERED_DATE_MISSING": "Dodatočné priznanie potrebuje dátum zistenia dôvodov na jeho podanie.",
   "tax.problem.RATE_NOT_ON_FORM": "Doklad {number} má sadzbu {rate} %, pre ktorú tlačivo nemá riadok.",
+  "tax.problem.VAT_ZERO_RATE_DOMESTIC": "Doklad {number} má riadok s kategóriou Z (nulová sadzba). Slovenská DPH nulovú sadzbu nepozná (§ 27), takýto riadok nepatrí do žiadneho riadku priznania: opravte kategóriu na S, E alebo O.",
   "tax.problem.ROW_NOT_ON_FORM": "Suma {key} nemá na tlačive riadok.",
   "tax.problem.TOTALS_MISMATCH": "Uložené sumy dokladu {number} nesúhlasia s jeho položkami.",
   "tax.problem.ADVANCE_LINK_BROKEN": "Faktúra {number} odpočítava zálohu, ktorá už neexistuje.",

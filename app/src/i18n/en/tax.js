@@ -88,6 +88,7 @@ export default {
   "tax.problem.VAT_RETURN_NOT_REGISTERED": "Only a person registered for VAT files the VAT return.",
   "tax.problem.DISCOVERED_DATE_MISSING": "A supplementary return needs the date its reasons were found.",
   "tax.problem.RATE_NOT_ON_FORM": "Document {number} has the rate {rate} %, for which the form has no row.",
+  "tax.problem.VAT_ZERO_RATE_DOMESTIC": "Document {number} has a line in category Z (zero rate). Slovak VAT has no zero rate (§ 27), so the line fits no row of the return: correct its category to S, E or O.",
   "tax.problem.ROW_NOT_ON_FORM": "The amount {key} has no row on the form.",
   "tax.problem.TOTALS_MISMATCH": "The stored totals of document {number} do not match its lines.",
   "tax.problem.ADVANCE_LINK_BROKEN": "Invoice {number} deducts an advance that no longer exists.",

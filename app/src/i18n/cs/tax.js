@@ -88,6 +88,7 @@ export default {
   "tax.problem.VAT_RETURN_NOT_REGISTERED": "Priznanie k DPH podává jen osoba registrovaná k DPH.",
   "tax.problem.DISCOVERED_DATE_MISSING": "Dodatečné přiznání potřebuje datum zjištění důvodů pro jeho podání.",
   "tax.problem.RATE_NOT_ON_FORM": "Doklad {number} má sazbu {rate} %, pro kterou tiskopis nemá řádek.",
+  "tax.problem.VAT_ZERO_RATE_DOMESTIC": "Doklad {number} má řádek v kategorii Z (nulová sazba). Slovenská DPH nulovou sazbu nezná (§ 27), takový řádek nepatří do žádného řádku přiznání: opravte kategorii na S, E nebo O.",
   "tax.problem.ROW_NOT_ON_FORM": "Částka {key} nemá na tiskopisu řádek.",
   "tax.problem.TOTALS_MISMATCH": "Uložené částky dokladu {number} nesouhlasí s jeho položkami.",
   "tax.problem.ADVANCE_LINK_BROKEN": "Faktura {number} odečítá zálohu, která už neexistuje.",
