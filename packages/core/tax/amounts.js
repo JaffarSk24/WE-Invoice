@@ -48,6 +48,10 @@ export function withoutAdvances(groups, advances) {
   const out = groups.map(g => ({ ...g }));
   for (const advance of advances) {
     const share = advance.amount && !isZero(advance.gross) ? div(advance.amount, advance.gross, 10) : '1';
+    // After the splits of earlier invoices the tax is taken cumulatively, so the splits add up to the tax of the advance exactly.
+    const later = advance.before && !isZero(advance.before) && !isZero(advance.gross);
+    const from = later ? div(advance.before, advance.gross, 10) : null;
+    const upTo = later ? div(add(advance.before, advance.amount || sub(advance.gross, advance.before)), advance.gross, 10) : share;
     for (const ag of advance.groups) {
       const key = groupKey(ag);
       let target = out.find(g => groupKey(g) === key);
@@ -55,8 +59,9 @@ export function withoutAdvances(groups, advances) {
         target = { category: ag.category, rate: ag.rate, base: '0.00', vat: '0.00' };
         out.push(target);
       }
-      target.base = round(sub(target.base, mul(ag.base, share)), 2);
-      target.vat = round(sub(target.vat, mul(ag.vat, share)), 2);
+      const cut = (x) => (later ? sub(round(mul(x, upTo), 2), round(mul(x, from), 2)) : mul(x, share));
+      target.base = round(sub(target.base, cut(ag.base)), 2);
+      target.vat = round(sub(target.vat, cut(ag.vat)), 2);
     }
   }
   return out.filter(g => !(isZero(g.base) && isZero(g.vat)));

@@ -95,6 +95,7 @@ export default {
   "tax.problem.RECEIVED_ADVANCE_SHAPE_UNKNOWN": "Final invoice {number} fits neither of the two ways suppliers lay out the settlement of an advance. Fix the links before filing.",
   "tax.problem.ADVANCE_DOC_NOT_LINKED": "Final invoice {number} follows the advance tax document {advance} of the same supplier but is not linked to it, so it deducts its whole tax again. Link the document on the invoice.",
   "tax.problem.ADVANCE_NOT_SETTLED": "Advance tax document {number} has no final invoice yet.",
+  "tax.problem.ADVANCE_OVER_DEDUCTED": "Final invoices of advance tax document {number} deduct more than the advance holds; the later invoice is cut to what is left.",
   "tax.problem.CHANGED_AFTER_EXPORT": "Document {number} was changed after it was exported.",
   "tax.problem.DRAFT_IN_PERIOD": "Draft {number} dated in this period is not counted.",
   "tax.problem.PERIOD_CLOSED": "The period is closed.",

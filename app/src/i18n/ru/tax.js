@@ -95,6 +95,7 @@ export default {
   "tax.problem.RECEIVED_ADVANCE_SHAPE_UNKNOWN": "Итоговый счёт {number} не совпадает ни с одним из двух способов, которыми поставщики показывают зачёт аванса. Исправьте связи до подачи.",
   "tax.problem.ADVANCE_DOC_NOT_LINKED": "Итоговый счёт {number} следует за налоговым документом к авансу {advance} того же поставщика, но не связан с ним, поэтому вычтет весь налог повторно. Свяжите документ в счёте.",
   "tax.problem.ADVANCE_NOT_SETTLED": "К налоговому документу на платёж {number} ещё нет итогового счёта.",
+  "tax.problem.ADVANCE_OVER_DEDUCTED": "Итоговые счета к налоговому документу на платёж {number} вычитают больше, чем в нём есть; поздний счёт урезан до остатка.",
   "tax.problem.CHANGED_AFTER_EXPORT": "Документ {number} изменён после экспорта.",
   "tax.problem.DRAFT_IN_PERIOD": "Черновик {number} с датой в этом периоде не учитывается.",
   "tax.problem.PERIOD_CLOSED": "Период закрыт.",

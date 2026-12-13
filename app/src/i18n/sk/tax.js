@@ -95,6 +95,7 @@ export default {
   "tax.problem.RECEIVED_ADVANCE_SHAPE_UNKNOWN": "Konečná faktúra {number} sa s preddavkovými dokladmi nezhoduje ani v jednom z dvoch spôsobov, ktorými dodávatelia zúčtovanie zapisujú. Opravte prepojenia pred podaním.",
   "tax.problem.ADVANCE_DOC_NOT_LINKED": "Konečná faktúra {number} nadväzuje na daňový doklad k platbe {advance} toho istého dodávateľa, ale nie je s ním prepojená, preto odpočíta celú daň znova. Prepojte doklad vo faktúre.",
   "tax.problem.ADVANCE_NOT_SETTLED": "Daňový doklad k platbe {number} zatiaľ nemá vyúčtovaciu faktúru.",
+  "tax.problem.ADVANCE_OVER_DEDUCTED": "Vyúčtovacie faktúry k daňovému dokladu k platbe {number} odpočítavajú viac, než doklad obsahuje; neskoršia faktúra sa skráti na zostatok.",
   "tax.problem.CHANGED_AFTER_EXPORT": "Doklad {number} bol zmenený po exporte.",
   "tax.problem.DRAFT_IN_PERIOD": "Koncept {number} s dátumom v tomto období sa nezapočítava.",
   "tax.problem.PERIOD_CLOSED": "Obdobie je uzavreté.",

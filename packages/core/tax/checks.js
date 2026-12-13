@@ -3,6 +3,7 @@
 // receipt dates, partner VAT ids, corrections without the original):
 //   TOTALS_MISMATCH          stored totals differ from the recomputed ones
 //   ADVANCE_LINK_BROKEN      a final invoice deducts an advance that is gone
+//   ADVANCE_OVER_DEDUCTED    the final invoices of an advance ask more than it holds, the later one is cut
 //   ADVANCE_NOT_SETTLED      an advance tax document of the period has no
 //                            final invoice yet (information)
 //   ADVANCE_DOC_NOT_LINKED   a received final invoice follows an advance tax document of
@@ -16,6 +17,7 @@ import { problem, sortProblems } from './problems.js';
 import { isPeriodClosed } from './closing.js';
 import { isRecordable } from './records.js';
 import { unlinkedAdvanceDocs } from './received-advance-links.js';
+import { advancesOf, deductedOf, grossOf } from './advances.js';
 
 const FIELDS = ['net', 'vat', 'gross'];
 
@@ -50,6 +52,7 @@ export function exportChecks(records, documents, company) {
       const target = byId.get(link.docId);
       if (link.kind === 'ADVANCE_DEDUCTION' && (!target || (target.kind === 'RECEIVED_ADVANCE_TAX_DOC' && (target.status === 'CANCELLED' || target.status === 'DRAFT')))) problems.push(problem('ADVANCE_LINK_BROKEN', document, { severity: 'error' }));
     }
+    if (document.kind === 'INVOICE' && advancesOf(document, byId).some(a => a.capped)) problems.push(problem('ADVANCE_OVER_DEDUCTED', document, { severity: 'error' }));
     if (document.exportedAt && document.updatedAt && document.updatedAt > document.exportedAt) {
       problems.push(problem('CHANGED_AFTER_EXPORT', document, { severity: 'warning' }));
     }
@@ -71,11 +74,9 @@ export function exportChecks(records, documents, company) {
   return sortProblems(dedupe(problems));
 }
 
-// An advance is settled when a final invoice deducts it, directly or
-// through the proforma it was issued for.
+// An advance is settled when the final invoices that deduct it, directly or through the proforma it was issued for, take off all of it.
 function settled(advance, all) {
-  const proformas = (advance.links || []).filter(l => l.kind === 'FROM_PROFORMA').map(l => l.docId);
-  return all.some(d => d.kind === 'INVOICE' && d.status !== 'CANCELLED' && (d.links || []).some(l => l.kind === 'ADVANCE_DEDUCTION' && (l.docId === advance.id || proformas.includes(l.docId))));
+  return cmp(deductedOf(advance, new Map(all.map(d => [d.id, d]))), grossOf(advance)) >= 0;
 }
 
 function dedupe(problems) {
