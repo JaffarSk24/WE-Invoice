@@ -138,7 +138,7 @@ export default {
   "tax.preview.empty": "Žiadne údaje.",
   "tax.preview.xml": "Zobraziť XML",
   "tax.preview.noXml": "XML vznikne až po oprave chýb v zozname kontrol.",
-  "tax.kv.A1": "A.1 Vystavené faktúry platiteľom",
+  "tax.kv.A1": "A.1 Vystavené faktúry odberateľom s IČ DPH alebo IČO",
   "tax.kv.A2": "A.2 Vystavené faktúry s prenesením daňovej povinnosti",
   "tax.kv.B1": "B.1 Prijaté plnenia, pri ktorých daň platí príjemca",
   "tax.kv.B2": "B.2 Prijaté faktúry s odpočtom dane",

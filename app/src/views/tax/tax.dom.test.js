@@ -170,7 +170,7 @@ describe('report screens', () => {
     const { show, store, transport } = await setup('01-monthly-domestic');
     const root = await show('kv');
     expect(root.querySelectorAll('.tax-section')).toHaveLength(9);
-    expect(root.querySelector('.tax-section tbody').children).toHaveLength(4);
+    expect(root.querySelector('.tax-section tbody').children).toHaveLength(5);
     const download = buttonWithText(root, 'Stiahnuť XML');
     expect(download.disabled).toBe(false);
     download.click();

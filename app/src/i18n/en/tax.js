@@ -138,7 +138,7 @@ export default {
   "tax.preview.empty": "No data.",
   "tax.preview.xml": "Show XML",
   "tax.preview.noXml": "The XML is created once the errors in the list of checks are fixed.",
-  "tax.kv.A1": "A.1 Invoices issued to VAT payers",
+  "tax.kv.A1": "A.1 Invoices issued to buyers with a VAT ID or an IČO",
   "tax.kv.A2": "A.2 Invoices issued under reverse charge",
   "tax.kv.B1": "B.1 Received supplies where the recipient pays the VAT",
   "tax.kv.B2": "B.2 Received invoices with VAT deducted",

@@ -1,6 +1,7 @@
 // Kontrolný výkaz DPH (§ 78a zákona o DPH; 05-accounting-tax.md § 5.3.2)
 // from the VAT records of one period. Sections:
-//   A.1  issued invoices with VAT to a Slovak VAT payer, per invoice and rate
+//   A.1  issued invoices with VAT to a Slovak VAT payer or to a buyer with
+//        an IČO and no VAT id (Odb left out), per invoice and rate
 //   A.2  issued invoices under reverse charge (§ 69 ods. 12), per invoice;
 //        their corrections with a negative base
 //   B.1  received documents the company self-assesses (§ 69 ods. 2, 3, 12,
@@ -12,7 +13,7 @@
 //   C.1  issued credit and debit notes to VAT payers (corrections of A.1)
 //   C.2  received credit notes (corrections of B.2)
 //   D.1  sales through the cash register (eKasa), sums by rate
-//   D.2  other issued documents with VAT (buyers without a Slovak VAT id),
+//   D.2  other issued documents with VAT (consumers: no VAT id and no IČO),
 //        sums by rate
 // Kinds of filing: R riadny, O opravný (replaces one filed before the
 // deadline), D dodatočný (after the deadline). The XML is built by
@@ -27,7 +28,13 @@ import { kvXml } from './kv-xml.js';
 
 export const FILING_TYPES = Object.freeze(['R', 'O', 'D']);
 
-const isSkPayer = (partner) => Boolean(partner.icDph) && partner.icDph.startsWith('SK');
+// A buyer whose invoice and its corrections go to A.1 and C.1: a VAT payer
+// (a Slovak or a foreign VAT id, the schema takes either as Odb), or a taxable person or legal person without a VAT id but with
+// an IČO (a sole trader, a company that is not a payer): the invoice is
+// compulsory for him (§ 78a ods. 2 písm. a) and the column of his VAT id
+// stays empty (Odb is optional in the schema). A consumer without an IČO
+// has no invoice and stays in D.2.
+const isListedBuyer = (partner) => Boolean(partner.icDph) || Boolean(partner.ico);
 
 // Sums entries grouped by a key; amounts stay decimal strings.
 function groupBy(entries, keyOf, make) {
@@ -91,7 +98,7 @@ export function buildKv(records, ctx = {}) {
   const inn = entries.filter(e => e.direction === 'IN');
   const domesticOut = out.filter(e => e.treatment === 'DOMESTIC');
 
-  const a1 = groupBy(domesticOut.filter(e => !e.correction && !e.ekasa && isSkPayer(e.partner)), perDocument, e => docRow(e, 'buyer'));
+  const a1 = groupBy(domesticOut.filter(e => !e.correction && !e.ekasa && isListedBuyer(e.partner)), perDocument, e => docRow(e, 'buyer'));
   const a2 = groupBy(out.filter(e => e.treatment === 'DOMESTIC_RC'), perDocument, e => ({ ...docRow(e, 'buyer'), rate: null }));
   const b1 = groupBy(inn.filter(e => ['DOMESTIC_RC', 'EU_GOODS_ACQ', 'EU_SERVICES', 'THIRD_SERVICES'].includes(e.treatment)), perDocument, e => docRow(e, 'supplier'));
   const deducted = inn.filter(e => e.treatment === 'DOMESTIC' && !isZero(e.deductible));
@@ -105,10 +112,10 @@ export function buildKv(records, ctx = {}) {
     suppliers: perSupplier ? groupBy(simplified, e => e.partner.icDph || '', e => ({ supplier: e.partner.icDph || '' })).sort((a, b) => a.supplier.localeCompare(b.supplier)) : []
   };
   const correctionRow = (e, field) => ({ docId: e.docId, kind: e.kind, [field]: e.partner.icDph || '', number: e.number || '', original: e.originalNumber || '', rate: rateText(e.rate) });
-  const c1 = groupBy(domesticOut.filter(e => e.correction && isSkPayer(e.partner)), perDocument, e => correctionRow(e, 'buyer'));
+  const c1 = groupBy(domesticOut.filter(e => e.correction && isListedBuyer(e.partner)), perDocument, e => correctionRow(e, 'buyer'));
   const c2 = groupBy(deducted.filter(e => e.correction), perDocument, e => correctionRow(e, 'supplier'));
   const d1 = rateTotals(domesticOut.filter(e => e.ekasa));
-  const d2 = rateTotals(domesticOut.filter(e => !e.ekasa && !isSkPayer(e.partner)));
+  const d2 = rateTotals(domesticOut.filter(e => !e.ekasa && !isListedBuyer(e.partner)));
 
   for (const row of [...d1, ...d2]) {
     row.code = rateCodeOn(row.rate, records.from);

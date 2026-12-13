@@ -27,7 +27,7 @@ test('the KV of March: sections, checks and the XML', async ({ page }, testInfo)
   expect(file.suggestedFilename()).toBe(`KV_DPH_${input.company.icDph}_2026-03_R.xml`);
   const path = await file.path();
   expect(readFileSync(path, 'utf8')).toBe(golden);
-  expect(expected.kv.sections.A1).toBe(4);
+  expect(expected.kv.sections.A1).toBe(5);
 
   const check = checkXml(path, 'kv_dph_2025.xsd');
   expect(check.wellFormed, check.output).not.toBe(false);

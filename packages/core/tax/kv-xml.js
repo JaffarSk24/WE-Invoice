@@ -6,7 +6,8 @@
 //   Odb / Dod  VAT id of the buyer / supplier
 //   F          invoice number;  FO / FP  correcting and original invoice
 //   Den        tax point;  Z / D  base / VAT;  S  rate;  O  VAT deducted
-//   ZR / DR / OR  difference of base, VAT and deducted VAT (C.1, C.2)
+//   ZR / DR / OR  difference of base, VAT and deducted VAT (C.1, C.2); a
+//              correction under § 53b has OR only, FO "0" and ONP "x"
 //   D1, D2     Z / D at the standard rate, ZZn / DZn at the reduced rates,
 //              SumaObratov (D1) the turnover with VAT
 // An optional attribute without a value is left out, never written empty.
@@ -61,14 +62,14 @@ const optional = (value) => (value ? value : null);
 export function kvXml(kv, records, company, form) {
   const s = kv.sections;
   const rows = {
-    A1: s.A1.map(r => el('A1', { Odb: r.buyer, F: r.number, Den: r.date, Z: r.base, D: r.vat, S: r.rate })),
+    A1: s.A1.map(r => el('A1', { Odb: optional(r.buyer), F: r.number, Den: r.date, Z: r.base, D: r.vat, S: r.rate })),
     A2: s.A2.map(r => el('A2', { Odb: r.buyer, F: r.number, Den: r.date, Z: r.base })),
     B1: s.B1.map(r => el('B1', { Dod: optional(r.supplier), F: r.number, Den: r.date, Z: r.base, D: r.vat, S: r.rate, O: r.deductible })),
     B2: s.B2.map(r => el('B2', { Dod: r.supplier, F: r.number, Den: r.date, Z: r.base, D: r.vat, S: r.rate, O: r.deductible })),
     B31: s.B3.total && !s.B3.perSupplier ? [el('B31', { Z: s.B3.total.base, D: s.B3.total.vat, O: s.B3.total.deductible })] : [],
     B32: s.B3.perSupplier ? s.B3.suppliers.map(r => el('B32', { Dod: r.supplier, Z: r.base, D: r.vat, O: r.deductible })) : [],
-    C1: s.C1.map(r => el('C1', { Odb: r.buyer, FO: r.number, FP: r.original, ZR: r.base, DR: r.vat, S: r.rate })),
-    C2: s.C2.map(r => el('C2', { Dod: r.supplier, FO: r.number, FP: r.original, ZR: r.base, DR: r.vat, S: r.rate, OR: r.deductible })),
+    C1: s.C1.map(r => el('C1', { Odb: optional(r.buyer), FO: r.number, FP: r.original, ZR: r.base, DR: r.vat, S: r.rate })),
+    C2: s.C2.map(r => el('C2', { Dod: r.supplier, FO: r.number, FP: r.original, ZR: r.unpaid ? null : r.base, DR: r.unpaid ? null : r.vat, S: r.rate, OR: r.deductible, ONP: r.unpaid ? 'x' : null })),
     D1: [totalsRow('D1', s.D1, form, true)],
     D2: [totalsRow('D2', s.D2, form, false)]
   };
