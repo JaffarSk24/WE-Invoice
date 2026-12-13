@@ -115,6 +115,7 @@ export default {
   "peppol.col.issueDate": "Datum vystavení",
   "peppol.col.total": "Částka",
   "peppol.col.status": "Stav eFaktúra",
+  "peppol.col.docStatus": "Stav faktury",
   "peppol.col.deadline": "Lhůta",
   "peppol.col.receivedDate": "Přijato",
 

@@ -541,6 +541,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### eFaktúra through Peppol
 
+#### Added (14 December)
+
+- The list of sent e-invoices has an "Invoice status" column before the e-invoice status: the same status as in the list of invoices (issued, partly paid, paid, overdue), sortable and in the Columns dialog. A column set saved earlier gets the new column once; hidden afterwards, it stays hidden.
+
 #### Changed (29 October, open to everyone)
 
 - eFaktúra is open to everyone: there is no invite code and no waiting list any more. The user connects the certified provider of their choice with its key in Settings, eFaktúra, and sends and receives; the app only carries the data. The section keeps its Beta mark while it is new. The beta step of the wizard, the desktop beta switch, the invite code check of the send queue (PEPPOL_BETA_REQUIRED) and app/src/peppol/beta.js are gone, with their texts in six languages.

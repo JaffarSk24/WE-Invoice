@@ -115,6 +115,7 @@ export default {
   "peppol.col.issueDate": "Issue date",
   "peppol.col.total": "Amount",
   "peppol.col.status": "E-invoice status",
+  "peppol.col.docStatus": "Invoice status",
   "peppol.col.deadline": "Deadline",
   "peppol.col.receivedDate": "Received",
 

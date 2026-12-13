@@ -104,6 +104,7 @@ export default {
   "peppol.col.issueDate": "Ausstellungsdatum",
   "peppol.col.total": "Betrag",
   "peppol.col.status": "Status eFaktúra",
+  "peppol.col.docStatus": "Rechnungsstatus",
   "peppol.col.deadline": "Frist",
   "peppol.col.receivedDate": "Empfangen",
   "peppol.deadline.days": "{n, plural, one {# Tag} other {# Tage}}",

@@ -3,6 +3,7 @@
 // through Peppol (with the days left to the 15-day deadline for those that
 // must), the incoming list every document received through Peppol.
 import { computeTotals, peppolRequirement } from '@we-invoice/core';
+import { documentRow } from '../documents/rows.js';
 
 const OUT_KINDS = new Set(['INVOICE', 'CREDIT_NOTE', 'DEBIT_NOTE', 'ADVANCE_TAX_DOC', 'SELF_BILLING']);
 const SKIP_STATUSES = new Set(['DRAFT', 'CANCELLED']);
@@ -50,7 +51,7 @@ export function outRows(documents, company, contacts, today) {
     const status = sent ? d.peppol.status : 'NOT_SENT';
     rows.push({
       id: d.id, document: d, number: d.number || '', partner: d.buyer?.name || contact?.name || '', issueDate: d.issueDate || '',
-      total: gross(d), currency: d.currency || 'EUR', status, group: outGroup(status), busy: BUSY.has(status),
+      total: gross(d), currency: d.currency || 'EUR', status, docStatus: documentRow(d, { contacts, company, today }).status, group: outGroup(status), busy: BUSY.has(status),
       mandatory: requirement?.requirement === 'MANDATORY',
       daysLeft: !DONE.has(status) && requirement?.requirement === 'MANDATORY' ? requirement.daysLeft ?? null : null,
       sendable: !DONE.has(status) && !BUSY.has(status)

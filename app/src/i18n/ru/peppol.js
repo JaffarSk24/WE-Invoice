@@ -115,6 +115,7 @@ export default {
   "peppol.col.issueDate": "Дата выставления",
   "peppol.col.total": "Сумма",
   "peppol.col.status": "Статус eFaktúra",
+  "peppol.col.docStatus": "Статус счёта",
   "peppol.col.deadline": "Срок",
   "peppol.col.receivedDate": "Получена",
 

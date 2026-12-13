@@ -11,6 +11,9 @@ import { formatAmount } from '@we-invoice/core';
 import { createTable } from '../../components/table.js';
 import { emptyState } from '../../components/empty-state.js';
 import { formatDate, todayLocal } from '../../components/dates.js';
+import { statusBadge } from '../../components/status-badge.js';
+import { getPrefs, setPref } from '../../prefs.js';
+import { loadColumnChoice, saveColumnChoice } from '../../components/table-columns.js';
 import { navItem } from '../shell/nav.js';
 import { getPeppolService } from '../../peppol/runtime.js';
 import { createArchive } from '../../peppol/archive.js';
@@ -34,9 +37,22 @@ export function outColumns() {
     { id: 'partner', label: t('peppol.col.partner'), render: r => r.partner, sortValue: r => r.partner },
     { id: 'issueDate', label: t('peppol.col.issueDate'), render: r => (r.issueDate ? formatDate(r.issueDate) : ''), sortValue: r => r.issueDate },
     { id: 'total', label: t('peppol.col.total'), align: 'num', render: r => (r.total ? formatAmount(r.total, r.currency) : ''), sortValue: r => Number(r.total || 0) },
+    { id: 'docStatus', label: t('peppol.col.docStatus'), render: r => statusBadge(r.docStatus), sortValue: r => r.docStatus },
     { id: 'status', label: t('peppol.col.status'), render: r => peppolBadge(r.status), sortValue: r => r.status },
     { id: 'deadline', label: t('peppol.col.deadline'), render: deadlineCell, sortValue: r => (r.daysLeft ?? 9999) }
   ];
+}
+
+// A column set saved before the invoice status column existed lists only the
+// columns shown then; show the new one once, before the e-invoice status, and
+// let the user hide it afterwards.
+export function showDocStatusOnce(key = 'efaktury-out') {
+  if (getPrefs().efakturyOutDocStatusAdded) return;
+  setPref('efakturyOutDocStatusAdded', true);
+  const saved = loadColumnChoice(key);
+  if (!Array.isArray(saved) || saved.includes('docStatus')) return;
+  const at = saved.indexOf('status');
+  saveColumnChoice(key, at < 0 ? [...saved, 'docStatus'] : [...saved.slice(0, at), 'docStatus', ...saved.slice(at)]);
 }
 
 // Sends documents through the service and reports the outcome in one toast.
@@ -76,6 +92,7 @@ async function downloadXml(document, company, transport) {
 
 export function renderOut(root, { transport }) {
   let filter = 'all';
+  showDocStatusOnce();
   const item = navItem('efaktury-out');
   const tabs = h('div', { class: 'segmented peppol-filter', role: 'group', 'aria-label': t('peppol.col.status') });
   const listBox = h('div', { class: 'peppol-list' });
