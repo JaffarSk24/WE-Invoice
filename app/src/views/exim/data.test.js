@@ -122,6 +122,21 @@ describe('writing through the store', () => {
     expect(again.report.added).toEqual({ contacts: 0, items: 0, documents: 0 });
   });
 
+  it('lets an import change the new data root before the one write', async () => {
+    const { store } = await storeWith();
+    const rows = readCsv(readFileSync(new URL('../../../../tests/fixtures/imports/idoklad-vydane-faktury.csv', import.meta.url), 'utf8'));
+    const parsed = parseSources('idoklad', [{ name: 'f.csv', rows }], { company, direction: 'OUT' });
+    const plan = buildImportPlan(parsed, { contacts: store.list('contacts'), items: [], documents: store.list('documents') });
+    let seen = null;
+    const result = await applyImport(store, plan, '2026-10-01T10:00:00.000Z', (data) => {
+      seen = data.documents.length;
+      return { ...data, documents: data.documents.map(d => ({ ...d, note: 'touched' })) };
+    });
+    expect(seen).toBe(3);
+    expect(result.added.documents).toHaveLength(3);
+    expect(store.list('documents').map(d => d.note)).toEqual(['touched', 'touched', 'touched']);
+  });
+
   it('restores a backup over the open company', async () => {
     const { store } = await storeWith({ contacts });
     const backup = parseBackup(serializeBackup(buildBackup({ ...store.data, contacts: contacts.slice(0, 1), documents }, { now: 'T' })));

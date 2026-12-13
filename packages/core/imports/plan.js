@@ -170,6 +170,12 @@ export function applyImportPlan(data, plan, ctx) {
     record.totals = stored(computeTotals(record));
     return record;
   });
+  // A link written as batchRef points at a document of the same batch by its externalRef id; the ids exist only now.
+  const byRef = new Map(documents.filter(d => d.externalRef && d.externalRef.id).map(d => [d.externalRef.id, d.id]));
+  for (const record of documents) {
+    if (!(record.links || []).some(l => l.batchRef)) continue;
+    record.links = record.links.flatMap(({ batchRef, ...link }) => (!batchRef ? [link] : byRef.has(batchRef) ? [{ ...link, docId: byRef.get(batchRef) }] : []));
+  }
   return {
     data: {
       ...data,

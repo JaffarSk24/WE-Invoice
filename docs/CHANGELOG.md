@@ -413,6 +413,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Export, import, migration and backup
 
+#### Added (13 December)
+
+- The import plan resolves a link written as `batchRef` (the source id of another document in the same import) to that document once it has its id, and drops one whose target is not in the batch. `applyImport` takes an optional step that changes the new data before the one write. Neither changes existing imports; they keep the import code the same as in E-účtovník.
+
 #### Added (12 December)
 
 - "Export everything to move" under Backup: every live company of the installation in one .wemove file, to move the books to another application or another computer. It holds each company's data, the document attachments with their page text and the Peppol archive in clear, plus a manifest with the format and schema versions, counts and a SHA-256 of every entry. Company secrets, sync keys, tokens and device settings are never in it. A password (strongly suggested) seals the whole file with the backup's encryption. Files that cannot be taken from Google Drive are listed and the user decides whether to save without them. The core reads such a file back with every check (format, schema, collections, checksums, secrets), without writing anything.

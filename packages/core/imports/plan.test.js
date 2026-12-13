@@ -61,6 +61,23 @@ describe('import plan', () => {
     expect(data.documents).toEqual([]);
   });
 
+  it('points a batchRef link at the document of the same batch and drops one that has no match', () => {
+    const base = { ...documents[0], id: undefined, contactId: undefined };
+    const parsed = parsedOf({
+      documents: [
+        { ...base, number: 'FA2025901', externalRef: { source: 'test', id: 'src-1' } },
+        { ...base, number: 'DB2025902', externalRef: { source: 'test', id: 'src-2' }, links: [{ type: 'CORRECTS', batchRef: 'src-1' }, { type: 'CORRECTS', batchRef: 'src-9' }, { type: 'RELATED', docId: 'kept' }] }
+      ]
+    });
+    const plan = buildImportPlan(parsed, { contacts: [], documents: [] });
+    let n = 0;
+    const data = emptyCompanyData({ company, now: 'T0', schemaVersion: 1 });
+    const { data: next } = applyImportPlan(data, plan, { now: 'T1', newId: () => `id-${++n}` });
+    const [first, second] = next.documents;
+    expect(second.links).toEqual([{ type: 'CORRECTS', docId: first.id }, { type: 'RELATED', docId: 'kept' }]);
+    expect(first.links || []).toEqual([]);
+  });
+
   it('keys contacts without an IČO by name and country', () => {
     expect(contactKey({ name: ' Žltý  Kôň ', country: 'SK' })).toBe('name:zlty kon|SK');
     expect(contactKey({ ico: '123456' })).toBe('ico:00123456');
