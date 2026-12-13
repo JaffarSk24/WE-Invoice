@@ -38,6 +38,7 @@ export default {
   "document.kind.RECEIVED_INVOICE": "Prijatá faktúra",
   "document.kind.RECEIVED_CREDIT_NOTE": "Prijatý dobropis",
   "document.kind.RECEIVED_PROFORMA": "Prijatá zálohová faktúra",
+  "document.kind.RECEIVED_ADVANCE_TAX_DOC": "Prijatá faktúra k platbe",
   "document.kind.EXPENSE_RECEIPT": "Bloček",
   "document.kind.REMINDER": "Upomienka",
   "document.kind.SELF_BILLING": "Faktúra vyhotovená odberateľom",

@@ -7,7 +7,7 @@ import { getStore, hasStore } from '../../store/index.js';
 import { isDemo, demoData } from '../shell/demo-mode.js';
 import { todayLocal } from '../../components/dates.js';
 
-export const RECEIVED_KINDS = Object.freeze(['RECEIVED_INVOICE', 'RECEIVED_CREDIT_NOTE', 'RECEIVED_PROFORMA']);
+export const RECEIVED_KINDS = Object.freeze(['RECEIVED_INVOICE', 'RECEIVED_CREDIT_NOTE', 'RECEIVED_PROFORMA', 'RECEIVED_ADVANCE_TAX_DOC']);
 export const EXPENSE_KINDS = Object.freeze(['EXPENSE_RECEIPT']);
 export const PURCHASE_KINDS = Object.freeze([...RECEIVED_KINDS, ...EXPENSE_KINDS]);
 const STORED = new Set(['TO_PROCESS', 'CANCELLED', 'BOOKED']);

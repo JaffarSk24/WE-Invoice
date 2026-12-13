@@ -5,6 +5,8 @@
 //   ADVANCE_LINK_BROKEN      a final invoice deducts an advance that is gone
 //   ADVANCE_NOT_SETTLED      an advance tax document of the period has no
 //                            final invoice yet (information)
+//   ADVANCE_DOC_NOT_LINKED   a received final invoice follows an advance tax document of
+//                            its supplier without a link, so it deducts its whole tax again
 //   CHANGED_AFTER_EXPORT     a document changed after it was exported
 //   DRAFT_IN_PERIOD          drafts dated in the period are not counted
 //   PERIOD_CLOSED            the period is closed (information)
@@ -13,6 +15,7 @@ import { computeTotals } from '../vat/index.js';
 import { problem, sortProblems } from './problems.js';
 import { isPeriodClosed } from './closing.js';
 import { isRecordable } from './records.js';
+import { unlinkedAdvanceDocs } from './received-advance-links.js';
 
 const FIELDS = ['net', 'vat', 'gross'];
 
@@ -44,7 +47,8 @@ export function exportChecks(records, documents, company) {
       problems.push(problem('TOTALS_MISMATCH', document, { severity: 'error' }));
     }
     for (const link of document.links || []) {
-      if (link.kind === 'ADVANCE_DEDUCTION' && !byId.has(link.docId)) problems.push(problem('ADVANCE_LINK_BROKEN', document, { severity: 'error' }));
+      const target = byId.get(link.docId);
+      if (link.kind === 'ADVANCE_DEDUCTION' && (!target || (target.kind === 'RECEIVED_ADVANCE_TAX_DOC' && (target.status === 'CANCELLED' || target.status === 'DRAFT')))) problems.push(problem('ADVANCE_LINK_BROKEN', document, { severity: 'error' }));
     }
     if (document.exportedAt && document.updatedAt && document.updatedAt > document.exportedAt) {
       problems.push(problem('CHANGED_AFTER_EXPORT', document, { severity: 'warning' }));
@@ -52,6 +56,10 @@ export function exportChecks(records, documents, company) {
     if (document.kind === 'ADVANCE_TAX_DOC' && !settled(document, all)) {
       problems.push(problem('ADVANCE_NOT_SETTLED', document, { severity: 'warning' }));
     }
+  }
+  // A non-payer deducts no tax, so a final invoice it does not link costs it nothing.
+  for (const { invoice, advances } of company && company.vatMode === 'PAYER' ? unlinkedAdvanceDocs(all) : []) {
+    if (inPeriod.has(invoice.id)) problems.push(problem('ADVANCE_DOC_NOT_LINKED', invoice, { severity: 'warning', params: { advance: advances.map(a => a.number || '-').join(', ') } }));
   }
   for (const document of all) {
     if (document.status !== 'DRAFT') continue;

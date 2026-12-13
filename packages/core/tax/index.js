@@ -10,6 +10,7 @@ export { buildSv, splitVatId } from './sv.js';
 export { buildVatReturn } from './vat-return.js';
 export { registrationTurnover } from './threshold.js';
 export { exportChecks } from './checks.js';
+export { advanceDocsFor, deductedAdvanceDocsOf, withAdvanceDeduction, withoutAdvanceDeduction, unlinkedAdvanceDocs } from './received-advance-links.js';
 export { canExport, sortProblems, mergeProblems } from './problems.js';
 export { closePeriod, openPeriod, canChangeInPeriod, isPeriodClosed, closedPeriodOf, documentTaxPoint } from './closing.js';
 export { recordsDigest, filingEntry, filingsOf, filingStatus, suggestedFilingType, REPORTS as TAX_REPORTS } from './filings.js';

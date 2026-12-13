@@ -28,7 +28,9 @@ export const PAYABLE_KINDS = Object.freeze([
 
 // A received proforma (zálohová faktúra) is paid but is no tax document and
 // no expense of its own: the invoice that settles it is.
-const RECEIVED_KINDS = ['RECEIVED_INVOICE', 'RECEIVED_CREDIT_NOTE', 'EXPENSE_RECEIPT', 'RECEIVED_PROFORMA'];
+// A received advance tax document (faktúra k prijatej platbe) is the supplier's tax document to the payment made on the proforma: it carries the
+// right to deduct but no amount to pay, the money moved on the proforma.
+const RECEIVED_KINDS = ['RECEIVED_INVOICE', 'RECEIVED_CREDIT_NOTE', 'EXPENSE_RECEIPT', 'RECEIVED_PROFORMA', 'RECEIVED_ADVANCE_TAX_DOC'];
 
 const PAYABLE_FLOW = ['DRAFT', 'ISSUED', 'SENT', 'PARTIALLY_PAID', 'PAID', 'OVERPAID', 'OVERDUE', 'CANCELLED'];
 const OFFER_FLOW = ['DRAFT', 'ISSUED', 'SENT', 'ACCEPTED', 'REJECTED', 'EXPIRED', 'CANCELLED'];
@@ -43,7 +45,7 @@ const STATUSES = Object.freeze({
   QUOTE: OFFER_FLOW, ORDER_IN: ORDER_FLOW, ORDER_OUT: ORDER_FLOW, DELIVERY_NOTE: SIMPLE_FLOW, REMINDER: SIMPLE_FLOW,
   CASH_IN: CASH_FLOW, CASH_OUT: CASH_FLOW, INTERNAL: CASH_FLOW,
   RECEIVED_INVOICE: RECEIVED_FLOW, RECEIVED_CREDIT_NOTE: RECEIVED_FLOW, EXPENSE_RECEIPT: RECEIVED_FLOW,
-  RECEIVED_PROFORMA: RECEIVED_FLOW
+  RECEIVED_PROFORMA: RECEIVED_FLOW, RECEIVED_ADVANCE_TAX_DOC: RECEIVED_FLOW
 });
 
 // Explicit transitions a user may make. Payment statuses (PAID, OVERDUE...)

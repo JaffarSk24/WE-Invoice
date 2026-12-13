@@ -494,6 +494,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### VAT records and returns
 
+#### Fixed (13 December)
+
+- A VAT payer who received an advance tax document (faktúra k prijatej platbe) and then the final invoice deducted the advance's VAT twice: once on the advance document and again in full on the final invoice, in the VAT return and in KV DPH B.2 alike, without a warning. Received advance tax documents are now their own kind (also from UBL type 386 and ISDOC type 5), deducted in the period of the later of the payment and the day they are received (§ 49 ods. 1, § 51 ods. 1 písm. a)). A final invoice linked to them deducts only the rest. The review of a received invoice offers the supplier's open advance documents to link, and the tax screen warns about a final invoice that follows one without a link, a link to a cancelled advance document, and a final invoice whose amounts fit neither way suppliers show the advance.
+
 #### Added
 
 - VAT records (evidencia DPH, § 70) for a month or a quarter, built from issued and received documents: tax point by the date of supply, deduction period chosen by the user or the period of receipt, the § 20 date rule for intra-EU goods, the cash scheme (§ 68d) by the payments of the period, advance tax documents taken out of the final invoice, credit and debit notes with a negative sign, documents in other currencies converted by the rate on the document.

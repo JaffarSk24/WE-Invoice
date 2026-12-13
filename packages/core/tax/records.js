@@ -15,16 +15,18 @@
 //             of the next month)
 // Problems found on the way are returned with the records, never thrown,
 // so the screen can list them all (§ 5.3.4).
-import { add, sub, round, sum, isZero, cmp } from '../money/index.js';
+import { add, sub, round, sum, isZero } from '../money/index.js';
 import { CoreError } from '../errors.js';
 import { parsePeriod, periodOf, periodKindOf, periodContains, isPeriodKey } from './periods.js';
 import { documentDirection, partnerOf, partnerCountry, treatmentOf, isSelfAssessed } from './treatment.js';
 import { documentGroups, documentSign, toEur, withoutAdvances, selfAssessedVat, paymentShares, signed } from './amounts.js';
 import { problem } from './problems.js';
+import { advancesOf, withoutReceivedAdvances } from './advances.js';
 import { isTaxCashVoucher, isEkasaCoveredVoucher, isEkasaCoveredGroup, voucherEkasaProblems } from './vouchers.js';
 
 const OUT_KINDS = ['INVOICE', 'ADVANCE_TAX_DOC', 'CREDIT_NOTE', 'DEBIT_NOTE', 'SELF_BILLING', 'SALES_RECEIPT'];
-const IN_KINDS = ['RECEIVED_INVOICE', 'RECEIVED_CREDIT_NOTE', 'EXPENSE_RECEIPT', 'SELF_BILLING'];
+// RECEIVED_ADVANCE_TAX_DOC: the supplier's tax document to a payment made before the supply (§ 19 ods. 4): the right to deduct arises with it (§ 49 ods. 1).
+const IN_KINDS = ['RECEIVED_INVOICE', 'RECEIVED_CREDIT_NOTE', 'EXPENSE_RECEIPT', 'SELF_BILLING', 'RECEIVED_ADVANCE_TAX_DOC'];
 const CORRECTION_KINDS = ['CREDIT_NOTE', 'DEBIT_NOTE', 'RECEIVED_CREDIT_NOTE'];
 const SKIPPED_STATUSES = ['DRAFT', 'CANCELLED'];
 
@@ -80,6 +82,8 @@ function collect(document, ctx) {
   const partner = partnerOf(document, direction);
   let groups = documentGroups(document);
   if (direction === 'OUT' && document.kind === 'INVOICE') groups = withoutAdvances(groups, advancesOf(document, ctx.byId));
+  let shapeUnknown = false;
+  if (direction === 'IN' && document.kind === 'RECEIVED_INVOICE') ({ groups, unknown: shapeUnknown } = withoutReceivedAdvances(document, groups, ctx));
   const sign = documentSign(document, groups);
   const gross = sum(documentGroups(document).map(g => add(g.base, g.vat)));
   const base = baseEntry(document, direction, partner, ctx);
@@ -105,6 +109,7 @@ function collect(document, ctx) {
     if (!placed.inside && placed.undated) placed.problems.forEach(x => ctx.problems.push(x));
     if (!placed.inside) continue;
     placed.problems.forEach(x => ctx.problems.push(x));
+    if (shapeUnknown) { ctx.problems.push(problem('RECEIVED_ADVANCE_SHAPE_UNKNOWN', document, { severity: 'error' })); shapeUnknown = false; }
     push(ctx, document, { ...base, date: placed.date }, group, treatment, sign);
   }
 }
@@ -194,7 +199,13 @@ function placement(document, direction, treatment, ctx) {
   // An expense voucher is received on the day it is paid.
   const received = document.receivedDate || (document.kind === 'CASH_OUT' ? document.issueDate || null : null);
   if (!received) problems.push(problem('RECEIVED_DATE_MISSING', document, { severity: 'error' }));
-  const date = received || document.issueDate || document.taxDate;
+  let date = received || document.issueDate || document.taxDate;
+  // An advance tax document is deducted on the later of the day the supplier received the payment and the day it reached the payer (§ 49 ods. 1, § 51 ods. 1 písm. a)).
+  if (document.kind === 'RECEIVED_ADVANCE_TAX_DOC') {
+    if (!document.taxDate) problems.push(problem('TAX_DATE_MISSING', document, { severity: 'error' }));
+    else if (received && received < document.taxDate) problems.push(problem('ADVANCE_DOC_RECEIVED_BEFORE_PAYMENT', document, { severity: 'warning' }));
+    if (document.taxDate && (!date || date < document.taxDate)) date = document.taxDate;
+  }
   if (!date) return { inside: false, undated: true, problems };
   const chosen = document.vatDeductionPeriod;
   if (chosen) {
@@ -225,27 +236,6 @@ function intraEuGoodsDate(document) {
   const limit = m === 12 ? `${y + 1}-01-15` : `${y}-${String(m + 1).padStart(2, '0')}-15`;
   const issued = document.issueDate || limit;
   return issued < limit ? (issued < delivery ? delivery : issued) : limit;
-}
-
-// Advance tax documents deducted on a final invoice: linked directly, or
-// through the proforma they were issued for.
-function advancesOf(invoice, byId) {
-  const out = [];
-  for (const link of invoice.links || []) {
-    if (link.kind !== 'ADVANCE_DEDUCTION') continue;
-    const target = byId.get(link.docId);
-    if (!target) continue;
-    const advances = target.kind === 'ADVANCE_TAX_DOC'
-      ? [target]
-      : [...byId.values()].filter(d => d.kind === 'ADVANCE_TAX_DOC' && !d.deleted && d.status !== 'CANCELLED' && d.status !== 'DRAFT' && (d.links || []).some(l => l.kind === 'FROM_PROFORMA' && l.docId === target.id));
-    for (const advance of advances) {
-      const groups = documentGroups(advance);
-      const gross = round(sum(groups.map(g => add(g.base, g.vat))), 2);
-      const amount = target.kind === 'ADVANCE_TAX_DOC' && link.amount && cmp(link.amount, gross) < 0 ? link.amount : null;
-      out.push({ groups, gross, amount });
-    }
-  }
-  return out;
 }
 
 function correctedDocument(document, byId) {

@@ -84,7 +84,7 @@ export function readUbl(root) {
   const qtyName = root.name === 'CreditNote' ? 'CreditedQuantity' : 'InvoicedQuantity';
   const taxTotals = children(root, 'TaxTotal').filter(t => child(t, 'TaxSubtotal'));
   return {
-    kind: credit ? 'RECEIVED_CREDIT_NOTE' : 'RECEIVED_INVOICE',
+    kind: credit ? 'RECEIVED_CREDIT_NOTE' : textAt(root, 'InvoiceTypeCode') === '386' ? 'RECEIVED_ADVANCE_TAX_DOC' : 'RECEIVED_INVOICE',
     number: textAt(root, 'ID'),
     issueDate: date(root, 'IssueDate'),
     taxDate: date(root, 'TaxPointDate') || date(root, 'Delivery/ActualDeliveryDate'),
@@ -118,7 +118,7 @@ const zeroRate = (rate) => rate === null || !/[1-9]/.test(rate);
 
 // ISDOC document types: 1 invoice, 2 credit note, 3 debit note, 4 advance.
 // ISDOC 4 is the zálohová faktúra (no tax document), 5 the tax document to an advance.
-const ISDOC_KINDS = { 1: 'RECEIVED_INVOICE', 2: 'RECEIVED_CREDIT_NOTE', 3: 'RECEIVED_INVOICE', 4: 'RECEIVED_PROFORMA' };
+const ISDOC_KINDS = { 1: 'RECEIVED_INVOICE', 2: 'RECEIVED_CREDIT_NOTE', 3: 'RECEIVED_INVOICE', 4: 'RECEIVED_PROFORMA', 5: 'RECEIVED_ADVANCE_TAX_DOC' };
 
 function isdocParty(party) {
   const out = { supplierName: textAt(party, 'PartyName/Name'), supplierAddress: address(child(party, 'PostalAddress')) };

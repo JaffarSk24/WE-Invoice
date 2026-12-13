@@ -12,6 +12,7 @@ import { selectField } from '../../components/fields.js';
 import { formatAmount } from '../../components/decimal.js';
 import { formatDate } from '../../components/dates.js';
 import { advancesOf, invoicesOf, linkAdvance, unlinkAdvance } from './advances.js';
+import { advanceDocPanel } from './advance-doc-panel.js';
 
 const docLink = (doc, route) => h('a', { href: `#/${route}/${doc.id}`, class: 'advance-doc' }, `${t(`document.kind.${doc.kind}`)} ${doc.number || ''}`.trim());
 
@@ -86,7 +87,11 @@ function proformaPart(doc, { store, route }) {
 /** The advance block of a received document's review, or null. */
 export function advancePanel(doc, ctx) {
   if (!ctx.store || !ctx.store.company()) return null;
-  if (doc.kind === 'RECEIVED_INVOICE') return invoicePart(doc, ctx);
+  if (doc.kind === 'RECEIVED_INVOICE') {
+    const paid = invoicePart(doc, ctx);
+    const taxDocs = advanceDocPanel(doc, ctx);
+    return paid && taxDocs ? h('div', {}, paid, taxDocs) : paid || taxDocs;
+  }
   if (doc.kind === 'RECEIVED_PROFORMA') return proformaPart(doc, ctx);
   return null;
 }
