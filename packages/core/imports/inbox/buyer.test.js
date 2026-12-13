@@ -81,6 +81,21 @@ describe('buyer of an issued invoice from its e-invoice XML', () => {
   });
 });
 
+const cii = (buyer) => `<?xml version="1.0"?><rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100" xmlns:ram="urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100"><rsm:ExchangedDocument><ram:ID>R-7</ram:ID><ram:TypeCode>380</ram:TypeCode></rsm:ExchangedDocument><rsm:SupplyChainTradeTransaction><ram:ApplicableHeaderTradeAgreement><ram:SellerTradeParty><ram:Name>Musterbau GmbH</ram:Name><ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">DE123456789</ram:ID></ram:SpecifiedTaxRegistration></ram:SellerTradeParty>${buyer}</ram:ApplicableHeaderTradeAgreement><ram:ApplicableHeaderTradeSettlement><ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode></ram:ApplicableHeaderTradeSettlement></rsm:SupplyChainTradeTransaction></rsm:CrossIndustryInvoice>`;
+
+describe('buyer of a CII invoice (German and French suppliers)', () => {
+  it('reads the buyer trade party the way the UBL reader reads the customer party', () => {
+    const r = recognizeXml(cii(`<ram:BuyerTradeParty><ram:Name>Vzorová dielňa, s.r.o.</ram:Name><ram:SpecifiedLegalOrganization><ram:ID>45551235</ram:ID></ram:SpecifiedLegalOrganization><ram:PostalTradeAddress><ram:PostcodeCode>01001</ram:PostcodeCode><ram:LineOne>Lipová 12</ram:LineOne><ram:CityName>Žilina</ram:CityName><ram:CountryID>SK</ram:CountryID></ram:PostalTradeAddress><ram:SpecifiedTaxRegistration><ram:ID schemeID="FC">2021111114</ram:ID></ram:SpecifiedTaxRegistration></ram:BuyerTradeParty>`), ctx);
+    expect(r.fields).toMatchObject({ supplierName: 'Musterbau GmbH', buyerName: 'Vzorová dielňa, s.r.o.', buyerIco: '45551235', buyerDic: '2021111114' });
+    expect(r.fields.buyerAddress).toEqual({ street: 'Lipová 12', city: 'Žilina', zip: '01001', country: 'SK' });
+    expect(r.fields.ico).toBeUndefined();
+  });
+
+  it('has no buyer fields when the invoice names no buyer', () => {
+    expect(recognizeXml(cii(''), ctx).fields.buyerName).toBeUndefined();
+  });
+});
+
 describe('buyer snapshot', () => {
   it('is made from the buyer fields, and is null without a name so the caller asks', () => {
     const f = buyer(STACKED);

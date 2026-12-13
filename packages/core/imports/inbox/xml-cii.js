@@ -25,14 +25,39 @@ const date = (node, path) => {
   return m ? `${m[1]}-${m[2]}-${m[3]}` : null;
 };
 
+// A trade party: its name, postal address and ids, in the keys of the supplier fields.
+function partyOf(party) {
+  if (!party) return null;
+  const addr = child(party, 'PostalTradeAddress');
+  const out = {
+    supplierName: textAt(party, 'Name'),
+    supplierAddress: addr ? {
+      street: textAt(addr, 'LineOne') || '', city: textAt(addr, 'CityName') || '', zip: textAt(addr, 'PostcodeCode') || '',
+      country: textAt(addr, 'CountryID') || 'SK'
+    } : null
+  };
+  const ids = [textAt(party, 'SpecifiedLegalOrganization/ID'), ...children(party, 'SpecifiedTaxRegistration').map(r => textAt(r, 'ID'))];
+  for (const value of ids.filter(Boolean)) {
+    const kind = classifyId(value);
+    if (kind && !out[kind]) out[kind] = normalizeId(kind, value);
+  }
+  return out;
+}
+
+// The buyer in the keys a recognition keeps it under, as the UBL reader gives it.
+function buyerOf(party) {
+  const p = partyOf(party);
+  return p ? { buyerName: p.supplierName, buyerAddress: p.supplierAddress, buyerIco: p.ico, buyerDic: p.dic, buyerIcDph: p.icDph } : {};
+}
+
 /** Fields of a CrossIndustryInvoice. */
 export function readCii(root) {
   const tx = child(root, 'SupplyChainTradeTransaction');
   const seller = at(tx, 'ApplicableHeaderTradeAgreement/SellerTradeParty');
+  const sellerFields = partyOf(seller) || { supplierName: null, supplierAddress: null };
   const settlement = child(tx, 'ApplicableHeaderTradeSettlement');
   const sums = child(settlement, 'SpecifiedTradeSettlementHeaderMonetarySummation');
   const means = child(settlement, 'SpecifiedTradeSettlementPaymentMeans');
-  const addr = child(seller, 'PostalTradeAddress');
   const out = {
     kind: textAt(root, 'ExchangedDocument/TypeCode') === '381' ? 'RECEIVED_CREDIT_NOTE' : 'RECEIVED_INVOICE',
     number: textAt(root, 'ExchangedDocument/ID'),
@@ -40,11 +65,7 @@ export function readCii(root) {
     taxDate: date(tx, 'ApplicableHeaderTradeDelivery/ActualDeliverySupplyChainEvent/OccurrenceDateTime/DateTimeString'),
     dueDate: date(settlement, 'SpecifiedTradePaymentTerms/DueDateDateTime/DateTimeString'),
     currency: textAt(settlement, 'InvoiceCurrencyCode'),
-    supplierName: textAt(seller, 'Name'),
-    supplierAddress: addr ? {
-      street: textAt(addr, 'LineOne') || '', city: textAt(addr, 'CityName') || '', zip: textAt(addr, 'PostcodeCode') || '',
-      country: textAt(addr, 'CountryID') || 'SK'
-    } : null,
+    ...sellerFields,
     iban: normalizeIban(textAt(means, 'PayeePartyCreditorFinancialAccount/IBANID')),
     bic: textAt(means, 'PayeeSpecifiedCreditorFinancialInstitution/BICID'),
     vs: symbolFrom(textAt(settlement, 'PaymentReference')),
@@ -66,12 +87,8 @@ export function readCii(root) {
       vatCategory: textAt(line, 'SpecifiedLineTradeSettlement/ApplicableTradeTax/CategoryCode') || 'S',
       vatRate: number(line, 'SpecifiedLineTradeSettlement/ApplicableTradeTax/RateApplicablePercent')
     })),
-    attachments: []
+    attachments: [],
+    ...buyerOf(at(tx, 'ApplicableHeaderTradeAgreement/BuyerTradeParty'))
   };
-  const ids = [textAt(seller, 'SpecifiedLegalOrganization/ID'), ...children(seller, 'SpecifiedTaxRegistration').map(r => textAt(r, 'ID'))];
-  for (const value of ids.filter(Boolean)) {
-    const kind = classifyId(value);
-    if (kind && !out[kind]) out[kind] = normalizeId(kind, value);
-  }
   return out;
 }
