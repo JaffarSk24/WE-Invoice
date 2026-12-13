@@ -477,6 +477,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Bookkeeping for sole traders
 
+#### Changed (13 December)
+
+- Travel meal allowances from 1 December 2026 follow notice No. 255/2026 Z. z.: 9.80, 14.60 and 21.70 for 5 to 12, 12 to 18 and over 18 hours; the kilometre rate stays 0.313. Trips up to 30 November 2026 keep the earlier amounts.
+
 #### Added
 
 - Bookkeeping core for sole traders in `packages/core/ledger`: automatic cash book entries from document payments (split by line category, VAT kept apart for payers, foreign currency by the document rate, stable ids so two devices create the same record), the peňažný denník with every column of the MF SR form, month totals and cash and bank balances carried between years, books of receivables and payables at a day, tax depreciation (straight and accelerated, every group, months of use, disposal, rounding up to whole euros) and an accounting plan, travel compensation (km rate, fuel, meal allowance), the Výkaz o príjmoch a výdavkoch and the Výkaz o majetku a záväzkoch, the year closing checklist, the tax records with flat-rate expenses and the DPFO typ B table 1 summary, and a CSV writer.
