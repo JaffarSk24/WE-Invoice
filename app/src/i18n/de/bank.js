@@ -72,6 +72,7 @@ export default {
   "bank.match.reason.VS_IN_TEXT": "VS des Belegs steht im Verwendungszweck",
   "bank.match.reason.REFS": "Verwendungszweck nennt mehrere Belege",
   "bank.match.reason.AMOUNT_SUM": "Summe der Belege passt",
+  "bank.match.reason.EARLIER_DUE_OPEN": "ein früher fälliger Beleg dieses Partners bleibt offen: hat der Zahler keine Belege bestimmt, tilgt die Zahlung nach § 330 des slowakischen Handelsgesetzbuchs zuerst die am frühesten fällige Schuld",
   "bank.match.reason.MANUAL": "manuell gewählt",
   "bank.match.reason.CARD": "Kartenzahlung an denselben Tagen",
   "bank.match.reason.DATE": "nahes Datum",

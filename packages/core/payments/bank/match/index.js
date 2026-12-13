@@ -9,7 +9,7 @@
 // instead of paying the document twice.
 import { candidatesFor, recordedFor, partyIban, partyOf } from './candidates.js';
 import { scoreCandidate, PRESELECT_FROM, CONFIDENCE } from './rules.js';
-import { multiProposals } from './combine.js';
+import { multiProposals, partyGroup, earlierDueOpen } from './combine.js';
 import { cashTransferProposal } from '../cash-transfer.js';
 import { add } from '../../../money/index.js';
 
@@ -40,7 +40,8 @@ export function matchBankTx(tx, documents, contacts = [], options = {}) {
   if (transfer) return [transfer];
   const candidates = candidatesFor(tx, documents, contacts, options.pending);
   const perParty = openPerParty(candidates);
-  const single = candidates.map(c => scoreCandidate(tx, c, perParty(c))).filter(Boolean);
+  const party = partyGroup(tx, candidates);
+  const single = candidates.map(c => unnamed(scoreCandidate(tx, c, perParty(c)), c, party)).filter(Boolean);
   const recorded = recordedFor(tx, documents, contacts, options.taken).map(c => recordedProposal(tx, c)).filter(Boolean);
   const all = [...single, ...multiProposals(tx, candidates), ...recorded];
   const seen = new Set();
@@ -56,6 +57,15 @@ export function matchBankTx(tx, documents, contacts = [], options = {}) {
     .slice(0, MAX_PROPOSALS);
 }
 
+// One document picked by the amount (IBAN, name or card, no symbol or
+// number) while the party has one due earlier open: under 513/1991 § 330
+// ods. 1 the payment pays the earlier debt, so this is said and not ticked.
+const NAMED = new Set(['VS', 'VS_IN_TEXT', 'NUMBER']);
+function unnamed(p, candidate, party) {
+  if (!p || p.reasons.some(r => NAMED.has(r)) || !earlierDueOpen([candidate], party)) return p;
+  return { ...p, reasons: [...p.reasons, 'EARLIER_DUE_OPEN'] };
+}
+
 // A payment recorded by hand counts only for an exact amount and with
 // something more that ties it to the movement (VS, IBAN, number, name).
 function recordedProposal(tx, candidate) {
@@ -69,7 +79,8 @@ function recordedProposal(tx, candidate) {
 
 /**
  * Proposals for every unconfirmed transaction of a statement. A proposal
- * of PRESELECT_FROM or more is preselected and reserves its allocations.
+ * of PRESELECT_FROM or more is preselected and reserves its allocations,
+ * unless it leaves a document of the party due earlier open.
  * @returns {Array<{tx: object, proposals: object[], preselected: object|null}>}
  */
 export function matchStatement(transactions, documents, contacts = []) {
@@ -82,7 +93,8 @@ export function matchStatement(transactions, documents, contacts = []) {
   for (const { tx, index } of ordered) {
     if (tx.matched && tx.matched.confirmed) { results[index] = { tx, proposals: [], preselected: null }; continue; }
     const proposals = matchBankTx(tx, documents, contacts, { pending, taken });
-    const best = proposals[0] && proposals[0].confidence >= PRESELECT_FROM ? proposals[0] : null;
+    const top = proposals[0];
+    const best = top && top.confidence >= PRESELECT_FROM && !top.reasons.includes('EARLIER_DUE_OPEN') ? top : null;
     if (best) {
       best.allocations.forEach(a => {
         if (a.paymentId) taken.add(a.paymentId);

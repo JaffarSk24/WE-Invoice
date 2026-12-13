@@ -125,6 +125,33 @@ describe('several documents and several transactions', () => {
     expect(best.allocations.map(a => a.amount)).toEqual(['25.50', '64.50']);
   });
 
+  it('15a. a sum that leaves an earlier due invoice of the party open says so (513/1991 § 330 ods. 1)', () => {
+    const a = doc({ contactId: ALFA.id, vs: null, dueDate: '2026-09-01', payable: '100.00' });
+    const b = doc({ contactId: ALFA.id, vs: null, dueDate: '2026-09-10', payable: '50.00' });
+    const c = doc({ contactId: ALFA.id, vs: null, dueDate: '2026-09-20', payable: '70.00' });
+    const [best] = matchBankTx(tx({ counterpartyIban: ALFA.iban, amount: '120.00' }), [a, b, c], [ALFA]);
+    expect(best).toMatchObject({ reason: 'IBAN_SUM', reasons: ['IBAN', 'AMOUNT_SUM', 'EARLIER_DUE_OPEN'] });
+    expect(best.allocations.map(x => x.docId)).toEqual([b.id, c.id]);
+    const [first] = matchBankTx(tx({ counterpartyIban: ALFA.iban, amount: '150.00' }), [a, b, c], [ALFA]);
+    expect(first.reasons).toEqual(['IBAN', 'AMOUNT_SUM']);
+  });
+
+  it('15b. one document of the amount while one due earlier stays open is said and not ticked (513/1991 § 330 ods. 1)', () => {
+    const a = doc({ contactId: ALFA.id, vs: null, dueDate: '2026-09-01', payable: '100.00' });
+    const b = doc({ contactId: ALFA.id, vs: null, dueDate: '2026-09-10', payable: '50.00' });
+    const [result] = matchStatement([tx({ counterpartyIban: ALFA.iban, amount: '50.00' })], [a, b], [ALFA]);
+    expect(result).toMatchObject({ preselected: null, proposals: [{ reason: 'IBAN_AMOUNT', docId: b.id, reasons: ['IBAN', 'AMOUNT', 'EARLIER_DUE_OPEN'] }] });
+    const [named] = matchStatement([tx({ counterpartyIban: ALFA.iban, amount: '100.00' })], [a, b], [ALFA]);
+    expect(named.preselected).toMatchObject({ docId: a.id, reasons: ['IBAN', 'AMOUNT'] });
+  });
+
+  it('15c. an earlier due document found by the name alone counts too', () => {
+    const a = doc({ contactId: null, buyer: { name: 'Alfa s.r.o.' }, vs: null, dueDate: '2026-09-01', payable: '100.00' });
+    const [b, c] = [['2026-09-10', '50.00'], ['2026-09-20', '70.00']].map(([dueDate, payable]) => doc({ contactId: ALFA.id, vs: null, dueDate, payable }));
+    const [best] = matchBankTx(tx({ counterpartyIban: ALFA.iban, counterpartyName: 'Alfa s.r.o.', amount: '120.00' }), [a, b, c], [ALFA]);
+    expect(best).toMatchObject({ reason: 'IBAN_SUM', reasons: ['IBAN', 'AMOUNT_SUM', 'EARLIER_DUE_OPEN'] });
+  });
+
   it('16. two named invoices and too little money: the older one is paid in full', () => {
     const a = doc({ vs: '30001', dueDate: '2026-09-01', payable: '50.00' });
     const b = doc({ vs: '30002', dueDate: '2026-09-20', payable: '50.00' });

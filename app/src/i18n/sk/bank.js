@@ -72,6 +72,7 @@ export default {
   'bank.match.reason.VS_IN_TEXT': 'VS dokladu je v správe',
   'bank.match.reason.REFS': 'správa uvádza viac dokladov',
   'bank.match.reason.AMOUNT_SUM': 'sedí súčet dokladov',
+  'bank.match.reason.EARLIER_DUE_OPEN': 'skôr splatný doklad tohto partnera zostáva otvorený: ak platiteľ doklady neurčil, platba sa podľa § 330 Obchodného zákonníka týka najprv záväzku najskôr splatného',
   'bank.match.reason.MANUAL': 'vybrané ručne',
   'bank.match.reason.CARD': 'platba kartou v tých istých dňoch',
   'bank.match.reason.DATE': 'blízky dátum',

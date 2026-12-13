@@ -72,6 +72,7 @@ export default {
   'bank.match.reason.VS_IN_TEXT': 'document VS is in the message',
   'bank.match.reason.REFS': 'the message names several documents',
   'bank.match.reason.AMOUNT_SUM': 'the documents add up to the amount',
+  'bank.match.reason.EARLIER_DUE_OPEN': 'a document of this party due earlier stays open: if the payer named no documents, the payment pays the debt due earliest first (Commercial Code § 330)',
   'bank.match.reason.MANUAL': 'chosen by hand',
   'bank.match.reason.CARD': 'card payment on the same days',
   'bank.match.reason.DATE': 'a near date',
