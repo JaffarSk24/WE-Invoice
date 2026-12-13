@@ -18,7 +18,7 @@ export const SECTIONS = Object.freeze([
   { id: 'supplier', fields: ['supplierName', 'ico', 'dic', 'icDph', 'iban'] },
   { id: 'document', fields: ['kind', 'number', 'vs', 'ks', 'ss', 'issueDate', 'taxDate', 'dueDate', 'receivedDate'] },
   { id: 'amounts', fields: ['currency', 'net', 'vat', 'total'] },
-  { id: 'booking', fields: ['category', 'paymentMethod', 'vatDeductionPeriod', 'note'] }
+  { id: 'booking', fields: ['category', 'paymentMethod', 'vatDeductionPeriod', 'supplierCashBasis', 'note'] }
 ]);
 
 function control(name, value) {
@@ -29,6 +29,9 @@ function control(name, value) {
   }
   if (name === 'paymentMethod') {
     return selectField({ label, value, options: [{ value: '', label: t('purchase.paymentMethod.none') }, ...schema.PAYMENT_METHODS.map(m => ({ value: m, label: t(`purchase.paymentMethod.${m}`) }))] });
+  }
+  if (name === 'supplierCashBasis') {
+    return selectField({ label, value, hint: t('purchase.field.supplierCashBasis.hint'), options: [{ value: '', label: t('purchase.supplierCashBasis.no') }, { value: 'yes', label: t('purchase.supplierCashBasis.yes') }] });
   }
   if (name.endsWith('Date')) return dateField({ label, value });
   if (name === 'note') return textArea({ label, value, rows: 2 });
@@ -51,7 +54,7 @@ export function createReviewForm(doc, { onPick = null, pickEnabled = false, vatP
   for (const section of SECTIONS) {
     const box = h('fieldset', { class: 'review-section', dataset: { section: section.id } }, h('legend', {}, t(`purchase.section.${section.id}`)));
     for (const name of section.fields) {
-      if (name === 'vatDeductionPeriod' && !vatPayer) continue;
+      if ((name === 'vatDeductionPeriod' || name === 'supplierCashBasis') && !vatPayer) continue;
       const field = control(name, initial[name]);
       field.input.dataset.field = name;
       field.el.dataset.field = name;

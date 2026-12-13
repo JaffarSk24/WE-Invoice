@@ -29,6 +29,7 @@ export function valuesOf(doc) {
     category: expenseCategoryOf(doc) || '',
     paymentMethod: doc.paymentMethod || '',
     vatDeductionPeriod: orEmpty(doc.vatDeductionPeriod),
+    supplierCashBasis: doc.supplierCashBasis === true ? 'yes' : '',
     note: orEmpty(doc.noteInternal)
   };
 }
@@ -98,5 +99,8 @@ export function applyValues(doc, v, { company = null } = {}) {
   }
   next = withExpenseCategory(next, orNull(v.category));
   next.vatDeductionPeriod = orNull(v.vatDeductionPeriod) || vatDeductionPeriodOf(next, company);
+  // A supplier under the cash scheme (222/2004 § 68d ods. 4): its tax is deducted payment by payment.
+  if (v.supplierCashBasis === 'yes') next.supplierCashBasis = true;
+  else delete next.supplierCashBasis;
   return next;
 }

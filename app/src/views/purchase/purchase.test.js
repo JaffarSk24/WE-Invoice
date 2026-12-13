@@ -81,6 +81,15 @@ describe('review values', () => {
     expect(validateValues({ ...bad, kind: 'EXPENSE_RECEIPT', total: '123' })).toMatchObject({ paymentMethod: 'purchase.error.paymentMethod' });
   });
 
+  it('carries the supplier cash scheme mark of an invoice (222/2004 § 68d ods. 4) from the form to the document and back', () => {
+    const values = { ...valuesOf(base()), supplierName: 'Alfa', icDph: 'SK2030556605', issueDate: today, net: '100,00', vat: '23,00', total: '123,00' };
+    expect(valuesOf(base()).supplierCashBasis).toBe('');
+    const on = applyValues(base(), { ...values, supplierCashBasis: 'yes' }, { company: store.company() });
+    expect(on.supplierCashBasis).toBe(true);
+    expect(valuesOf(on).supplierCashBasis).toBe('yes');
+    expect(applyValues(on, { ...values, supplierCashBasis: '' }, { company: store.company() }).supplierCashBasis).toBeUndefined();
+  });
+
   it('rebuilds lines and totals from edited amounts at the implied rate', () => {
     const doc = applyValues(base(), { ...valuesOf(base()), supplierName: 'Alfa', icDph: 'sk2030556605', issueDate: today, net: '100,00', vat: '23,00', total: '123,00', category: 'SERVICES' }, { company: store.company() });
     expect(doc.seller).toMatchObject({ name: 'Alfa', icDph: 'SK2030556605', vatPayer: true });

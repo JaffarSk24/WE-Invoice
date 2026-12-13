@@ -15,12 +15,15 @@
 //             of the next month)
 // Problems found on the way are returned with the records, never thrown,
 // so the screen can list them all (§ 5.3.4).
-import { add, sub, round, sum, isZero } from '../money/index.js';
+import { add, sum, isZero } from '../money/index.js';
 import { CoreError } from '../errors.js';
 import { parsePeriod, periodOf, periodKindOf, periodContains, isPeriodKey } from './periods.js';
 import { documentDirection, partnerOf, partnerCountry, treatmentOf, isSelfAssessed } from './treatment.js';
 import { documentGroups, documentSign, toEur, withoutAdvances, selfAssessedVat, paymentShares, signed } from './amounts.js';
 import { problem } from './problems.js';
+import { supplierCashPlacements, supplierCashBasis } from './supplier-cash.js';
+import { recordTotals } from './record-totals.js';
+export { supplierCashBasis, recordTotals };
 import { advancesOf, withoutReceivedAdvances } from './advances.js';
 import { isTaxCashVoucher, isEkasaCoveredVoucher, isEkasaCoveredGroup, voucherEkasaProblems } from './vouchers.js';
 
@@ -59,7 +62,7 @@ export function vatRecords(documents, period, company) {
     for (const document of all) {
       if (!isRecordable(document)) continue;
       try {
-        collect(document, { p, company, mode, byId, entries, covered, problems });
+        collect(document, { p, company, mode, byId, entries, covered, problems, all });
       } catch (e) {
         if (!(e instanceof CoreError)) throw e;
         problems.push(problem(e.code, document, { severity: 'error' }));
@@ -88,6 +91,7 @@ function collect(document, ctx) {
   const gross = sum(documentGroups(document).map(g => add(g.base, g.vat)));
   const base = baseEntry(document, direction, partner, ctx);
 
+  let supplierDone = false;
   for (const group of groups) {
     const treatment = treatmentOf(group, direction, partner, company);
     if (treatment === 'INVALID') {
@@ -95,9 +99,13 @@ function collect(document, ctx) {
       continue;
     }
     const cash = company.cashBasis && company.vatMode === 'PAYER' && treatment === 'DOMESTIC' && !CORRECTION_KINDS.includes(document.kind);
+    // § 68d supplier: deducted as paid, once received, and lowered by its credit notes the day they are received (supplier-cash.js).
+    if (!cash && !(company.cashBasis && company.vatMode === 'PAYER') && supplierCashBasis(document, direction, treatment, ctx.byId)) {
+      if (document.kind === 'RECEIVED_INVOICE' && !supplierDone) { supplierDone = true; placeSupplierCash(document, groups, direction, partner, base, ctx); }
+      continue;
+    }
     if (cash) {
-      const payments = [...(document.payments || [])].filter(x => !x.deleted && (!x.currency || x.currency === document.currency))
-        .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+      const payments = [...(document.payments || [])].filter(x => !x.deleted && (!x.currency || x.currency === document.currency)).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
       for (const share of paymentShares([group], gross, payments, (date) => date >= ctx.p.from && date <= ctx.p.to)) {
         for (const g of share.groups) push(ctx, document, { ...base, date: share.payment.date, paymentId: share.payment.id }, g, treatment, sign);
       }
@@ -111,6 +119,16 @@ function collect(document, ctx) {
     placed.problems.forEach(x => ctx.problems.push(x));
     if (shapeUnknown) { ctx.problems.push(problem('RECEIVED_ADVANCE_SHAPE_UNKNOWN', document, { severity: 'error' })); shapeUnknown = false; }
     push(ctx, document, { ...base, date: placed.date }, group, treatment, sign);
+  }
+}
+
+function placeSupplierCash(document, groups, direction, partner, base, ctx) {
+  const domestic = groups.filter(g => treatmentOf(g, direction, partner, ctx.company) === 'DOMESTIC');
+  const notes = ctx.all.filter(n => n.kind === 'RECEIVED_CREDIT_NOTE' && isRecordable(n) && correctedDocument(n, ctx.byId)?.id === document.id);
+  for (const x of supplierCashPlacements(document, domestic, notes)) {
+    if (x.date < ctx.p.from || x.date > ctx.p.to) continue;
+    const entry = x.document === document ? base : baseEntry(x.document, direction, partnerOf(x.document, direction), ctx);
+    push(ctx, x.document, { ...entry, date: x.date, paymentId: x.paymentId }, x.group, 'DOMESTIC', 1);
   }
 }
 
@@ -255,21 +273,4 @@ function dedupe(problems) {
     seen.add(key);
     return true;
   });
-}
-
-/** Output VAT, deductible VAT and the bases of the records. */
-export function recordTotals(entries) {
-  const of = (list, field) => round(sum(list.map(e => e[field])), 2);
-  const out = entries.filter(e => e.direction === 'OUT');
-  const selfAssessed = entries.filter(e => isSelfAssessed(e.treatment, e.direction));
-  const outputVat = round(add(of(out.filter(e => e.treatment === 'DOMESTIC'), 'vat'), of(selfAssessed, 'vat')), 2);
-  const deductibleVat = of(entries.filter(e => e.direction === 'IN'), 'deductible');
-  return {
-    outputVat,
-    deductibleVat,
-    balance: round(sub(outputVat, deductibleVat), 2),
-    outBase: of(out, 'base'),
-    inBase: of(entries.filter(e => e.direction === 'IN'), 'base'),
-    count: new Set(entries.map(e => e.docId)).size
-  };
 }
