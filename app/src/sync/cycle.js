@@ -33,7 +33,7 @@ export function syncAction({ remoteExists, known, remoteChanged, localChanged, l
 // meantime, nothing is written and null is returned (try again).
 async function writeOver(remote, spec, seenVersion, data) {
   if (seenVersion) {
-    const { entry } = await remote.stat(spec.path);
+    const { entry } = await remote.stat(spec.path, { fresh: true });
     if (!entry || entry.version !== seenVersion) return null;
   }
   const saved = await spec.write(data);

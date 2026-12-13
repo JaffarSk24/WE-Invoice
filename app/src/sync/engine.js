@@ -23,7 +23,7 @@ import { Vault } from './vault.js';
 import { workspaceSpec, companySpec } from './roots.js';
 import { KEYS } from '../store/local.js';
 import { isEncrypted } from './keys.js';
-import { AttachmentFiles, memoryFiles } from './attachments/files.js';
+import { AttachmentFiles, memoryFiles, attachmentsFolder } from './attachments/files.js';
 import { companiesToUpload } from './companies.js';
 
 export const SYNC_STATUSES = ['unavailable', 'off', 'checking', 'setup', 'locked', 'idle', 'syncing', 'offline', 'renew', 'error'];
@@ -203,6 +203,7 @@ export class SyncEngine {
 
   async cycle(reason, { upload }) {
     this.setState({ status: 'syncing' });
+    this.remote.beginPass();
     try {
       const outcome = await this.step({ upload });
       if (outcome === 'setup') {
@@ -222,6 +223,8 @@ export class SyncEngine {
       if (status === 'error') console.error('Sync failed', e);
       this.setState({ status, error: code, locked: code === 'LOCKED', encrypted: code === 'LOCKED' || this.state.encrypted });
       return { ok: false, error: code, reason };
+    } finally {
+      this.remote.endPass();
     }
   }
 
@@ -232,6 +235,11 @@ export class SyncEngine {
     // uploaded: this build may not keep everything such a file holds.
     const upload = wanted && !this.store.readOnly;
     const outcomes = [];
+    // The folders this pass lists, asked for side by side rather than one
+    // round trip after another: the root, the open company and its
+    // attachments.
+    const open = this.store.workspace.activeCompanyId || (this.store.companies()[0] || {}).id || null;
+    this.remote.prefetch(open ? ['', open, attachmentsFolder(open)] : ['']);
     if (!isEncrypted(this.store.workspace)) {
       const cloud = await this.remote.readWorkspace();
       if (!cloud) return 'setup';

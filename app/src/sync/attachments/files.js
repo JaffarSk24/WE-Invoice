@@ -147,7 +147,8 @@ export class AttachmentFiles {
   // ---------- Drive ----------
 
   async list(companyId) {
-    const entries = await this.remote.drive.list(attachmentsFolder(companyId));
+    const folder = attachmentsFolder(companyId);
+    const entries = await (this.remote.list ? this.remote.list(folder) : this.remote.drive.list(folder));
     const ids = new Map();
     entries.filter(e => !e.isFolder).forEach(e => {
       const parsed = parseAttachmentName(e.name);

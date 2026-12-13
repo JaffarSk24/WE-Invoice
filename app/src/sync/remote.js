@@ -48,6 +48,63 @@ export class Remote {
     this.drive = drive;
     this.vault = vault;
     this.now = now;
+    this.lists = null; // folder -> Promise of its listing, during one sync pass
+  }
+
+  // ---------- listings of one sync pass ----------
+  //
+  // Every request to Drive is a round trip that can take a second on a
+  // slow line, and one pass used to list the same folder several times
+  // (the README check and the workspace both list the root). During a pass
+  // a folder is listed once; a write or a removal in it drops its listing,
+  // and a write asks Drive afresh (stat with fresh) so a version written by
+  // another device in the meantime is never missed. Outside a pass every
+  // listing goes to Drive.
+
+  beginPass() {
+    this.lists = new Map();
+  }
+
+  endPass() {
+    this.lists = null;
+  }
+
+  // Starts the listings a pass will need at once, so they run side by side.
+  prefetch(folders) {
+    if (!this.lists) return;
+    for (const folder of folders) if (!this.lists.has(folder)) this.list(folder);
+  }
+
+  list(folder, { fresh = false } = {}) {
+    if (!this.lists) return this.drive.list(folder);
+    if (!fresh && this.lists.has(folder)) return this.lists.get(folder);
+    const lists = this.lists;
+    const job = Promise.resolve().then(() => this.drive.list(folder));
+    lists.set(folder, job);
+    // A failed listing is not kept (the next call asks again); a prefetch
+    // nobody awaited must not end as an unhandled rejection.
+    job.catch(() => { if (lists.get(folder) === job) lists.delete(folder); });
+    return job;
+  }
+
+  forget(path) {
+    if (this.lists) this.lists.delete(folderOf(path));
+  }
+
+  async put(path, data) {
+    try {
+      return await this.drive.put(path, data);
+    } finally {
+      this.forget(path);
+    }
+  }
+
+  async remove(path) {
+    try {
+      return await this.drive.delete(path);
+    } finally {
+      this.forget(path);
+    }
   }
 
   key() {
@@ -57,9 +114,9 @@ export class Remote {
 
   // The newest file of that name in its folder, and any duplicates (two
   // devices creating it at the same moment).
-  async stat(path) {
+  async stat(path, { fresh = false } = {}) {
     const name = nameOf(path);
-    const entries = (await this.drive.list(folderOf(path))).filter(e => e.name === name && !e.isFolder)
+    const entries = (await this.list(folderOf(path), { fresh })).filter(e => e.name === name && !e.isFolder)
       .sort((a, b) => String(b.modifiedTime || '').localeCompare(String(a.modifiedTime || '')));
     return { entry: entries[0] || null, duplicates: entries.slice(1) };
   }
@@ -79,7 +136,7 @@ export class Remote {
   }
 
   async writeWorkspace(workspace) {
-    return this.drive.put(PATHS.workspace, await encodeWorkspaceFile(this.key(), workspace));
+    return this.put(PATHS.workspace, await encodeWorkspaceFile(this.key(), workspace));
   }
 
   // ---------- company data ----------
@@ -95,17 +152,17 @@ export class Remote {
   }
 
   async writeCompany(data) {
-    return this.drive.put(PATHS.company(data.companyId), await encodeJsonFile(this.key(), data));
+    return this.put(PATHS.company(data.companyId), await encodeJsonFile(this.key(), data));
   }
 
   // One more copy in backups/, the oldest ones beyond the limit removed.
   // A failure here never stops a sync: it is logged and the sync goes on.
   async keepBackup(companyId, data, tag) {
     try {
-      await this.drive.put(PATHS.backup(companyId, this.now(), tag), await encodeJsonFile(this.key(), data));
+      await this.put(PATHS.backup(companyId, this.now(), tag), await encodeJsonFile(this.key(), data));
       const list = (await this.drive.list(PATHS.backups(companyId))).filter(e => !e.isFolder && e.name.startsWith('data-'))
         .sort((a, b) => a.name.localeCompare(b.name));
-      for (const old of list.slice(0, Math.max(0, list.length - BACKUPS_KEPT))) await this.drive.delete(old.path);
+      for (const old of list.slice(0, Math.max(0, list.length - BACKUPS_KEPT))) await this.remove(old.path);
     } catch (e) {
       if (TRANSPORT_CODES.includes(e && e.code)) throw e;
       console.error('A backup copy could not be kept', e);
@@ -115,7 +172,7 @@ export class Remote {
   // ---------- other sealed files ----------
 
   async putSealed(path, bytes) {
-    return this.drive.put(path, await sealBytes(this.key(), bytes));
+    return this.put(path, await sealBytes(this.key(), bytes));
   }
 
   async getSealed(path) {
@@ -124,7 +181,7 @@ export class Remote {
   }
 
   async removeAt(path) {
-    return this.drive.delete(path);
+    return this.remove(path);
   }
 
   // The human-readable note in the folder, written once. A transport
@@ -132,7 +189,7 @@ export class Remote {
   async ensureReadme(text) {
     try {
       const { entry } = await this.stat(PATHS.readme);
-      if (!entry) await this.drive.put(PATHS.readme, utf8.encode(text));
+      if (!entry) await this.put(PATHS.readme, utf8.encode(text));
     } catch (e) {
       if (TRANSPORT_CODES.includes(e && e.code)) throw e;
       console.warn('README.txt could not be written', e);

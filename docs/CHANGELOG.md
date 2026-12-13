@@ -25,6 +25,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Data, encryption and Google Drive
 
+#### Changed (13 December)
+
+- The start of a device signed in to Google Drive waits for fewer round trips to Drive. One sync pass lists each folder once instead of listing the WE Invoice folder twice (for the README and for the workspace), and it asks for the listings of the WE Invoice folder, the open company and its attachments side by side instead of one after another. On a slow line, where one answer from Drive takes a second or more, the start screen goes away that much sooner. A write still looks at Drive afresh right before it writes, so a version another device wrote during the pass is merged and never overwritten.
+
 #### Fixed (9 December)
 
 - An upload to Google Drive now takes along every company this device changed and left before the upload, and every company it has never synced (made before signing in), not only the open one. Before, such a company stayed on this device until it was opened again, and another device saw it in the list without its data.
