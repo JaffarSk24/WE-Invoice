@@ -153,6 +153,16 @@ describe('confirming, paying and deleting', () => {
     expect(receivedStatus({ ...saved, status: 'BOOKED' }, today)).toBe('BOOKED');
   });
 
+  it('keeps a payment saved in the panel when the form opened before it is saved', async () => {
+    const opened = await confirmed();
+    await recordPayment(store, opened, { date: today, amount: '100', method: 'TRANSFER' }, today);
+    const saved = await saveDocument(store, opened, { ...valuesOf(opened), note: 'checked' }, { today });
+    expect(saved.payments).toHaveLength(1);
+    expect(saved.payments[0].amount).toBe('100.00');
+    expect(saved.noteInternal).toBe('checked');
+    expect(store.get('documents', opened.id).payments).toHaveLength(1);
+  });
+
   it('deletes a received document to the bin and keeps its file for the archive', async () => {
     const saved = await confirmed();
     await deleteDocument(store, saved);

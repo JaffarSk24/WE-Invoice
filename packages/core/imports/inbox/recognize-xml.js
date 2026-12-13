@@ -9,6 +9,7 @@ import { parseXml } from './xml.js';
 import { readUbl, readIsdoc } from './xml-ubl.js';
 import { readCii } from './xml-cii.js';
 import { emptyRecognition, setField, finish } from './result.js';
+import { xmlNotesMentionCashBasis } from './cash-basis.js';
 
 const parsers = new Map();
 
@@ -97,6 +98,7 @@ export function recognizeXml(xml, ctx = {}) {
   const { attachments, ...rest } = fields;
   Object.entries(rest).forEach(([name, value]) => setField(result, name, value, 'xml', 1));
   if (attachments && attachments.length) result.attachments = attachments;
+  if (xmlNotesMentionCashBasis(xml)) setField(result, 'supplierCashBasis', true, 'xml', 1);
   if (ctx.company && result.fields.ico && ctx.company.ico === result.fields.ico) result.warnings.push('SUPPLIER_IS_OWN_COMPANY');
   return finish(result);
 }

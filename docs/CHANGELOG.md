@@ -502,7 +502,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Added
 
-- A received invoice from a supplier under the VAT cash scheme (§ 68d). The review of a received invoice of a VAT payer has the choice "Supplier under the VAT cash scheme"; with Yes the VAT is deducted payment by payment in proportion to what was paid and not before the invoice is received (§ 49 ods. 1, § 51 ods. 1 písm. a)). Its credit notes count together with it: the deduction is the VAT share of the smaller of the net money paid and the corrected gross, and it falls the day a credit note is received (§ 53 ods. 1 and 2). A returned payment takes its share back the day it is returned. KV DPH B.2 follows the return.
+- A received invoice from a supplier under the VAT cash scheme (§ 68d). The review of a received invoice of a VAT payer has the choice "Supplier under the VAT cash scheme"; with Yes the VAT is deducted payment by payment in proportion to what was paid and not before the invoice is received (§ 49 ods. 1, § 51 ods. 1 písm. a)). Its credit notes count together with it: the deduction is the VAT share of the smaller of the net money paid and the corrected gross, and it falls the day a credit note is received (§ 53 ods. 1 and 2). A returned payment takes its share back the day it is returned. KV DPH B.2 follows the return. On import the mark is set for a VAT payer when the text of the invoice or a note of a UBL, ISDOC or CII e-invoice carries the wording of the scheme ("uplatňovanie DPH na základe prijatia platby" and its usual variants); a bare "§ 68d" is not enough.
 - VAT records (evidencia DPH, § 70) for a month or a quarter, built from issued and received documents: tax point by the date of supply, deduction period chosen by the user or the period of receipt, the § 20 date rule for intra-EU goods, the cash scheme (§ 68d) by the payments of the period, advance tax documents taken out of the final invoice, credit and debit notes with a negative sign, documents in other currencies converted by the rate on the document.
 - Treatment of every VAT group: domestic supply, domestic reverse charge (§ 69 ods. 12), intra-EU goods and services, export, exempt, outside the scope, OSS, acquisitions from the EU, services from abroad (§ 69 ods. 3), import and foreign VAT.
 - Kontrolný výkaz DPH with sections A.1, A.2, B.1, B.2, B.3.1 or B.3.2 (threshold of 3000 EUR deducted from simplified invoices), C.1, C.2, D.1 and D.2, filing types R, O and D, and its XML.
@@ -736,6 +736,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - Opening a PDF or an attachment in a new tab no longer downloads it as well: window.open answers null when "noopener" is asked for, which was taken for a blocked tab.
 
 ### Purchases, Inbox and expenses
+
+#### Fixed (13 December)
+
+- Saving a received invoice could wipe out a payment recorded in the panel beside the form after the screen was opened: the save started from the copy loaded with the screen, so its older list of payments replaced the new one. The save now starts from the stored invoice.
 
 #### Fixed (10 December)
 

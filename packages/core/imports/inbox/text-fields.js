@@ -9,6 +9,7 @@ import { scanOf, findAll, labeled, toDate, toAmount, amountValue, amountsIn, lin
 import { LABELS, KIND_HINTS, CURRENCIES } from './text-labels.js';
 import { findIds, findIbans, findSupplierName } from './text-party.js';
 import { emptyRecognition, setField, finish } from './result.js';
+import { mentionsCashBasis } from './cash-basis.js';
 import euRates from '../../legislation/eu-vat-rates.json' with { type: 'json' };
 
 const NUMBER_VALUE = '(?:(?:c|cislo|no|nr)\\.?[ \\t]*:?[ \\t]*)?([a-z0-9][a-z0-9/.-]*\\d[a-z0-9/-]*)';
@@ -192,6 +193,7 @@ export function extractInvoiceFields(text, ctx = {}) {
   const scan = scanOf(text);
   const result = emptyRecognition(c.source === 'ocr' ? 'OCR' : 'TEXT');
   findKind(scan, result, c);
+  if (mentionsCashBasis(scan.text)) setField(result, 'supplierCashBasis', true, c.source, 0.85);
   findIds(scan, result, c);
   findIbans(scan, result, c);
   findSupplierName(scan, result, c);

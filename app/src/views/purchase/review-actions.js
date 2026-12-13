@@ -22,8 +22,11 @@ export function blankDocument(kind, { company, today }) {
 }
 
 /** Saves the form values; a document leaving the Inbox becomes PROCESSED and its supplier is remembered. */
-export async function saveDocument(store, doc, values, { regions = {}, isNew = false, today }) {
+export async function saveDocument(store, opened, values, { regions = {}, isNew = false, today }) {
   const company = store.company();
+  // The panels beside the form (payments, the supplier's correcting document) save to the store on their own,
+  // so the stored bill, not the copy from the time the screen opened, is the base of the save.
+  const doc = (!isNew && store.get('documents', opened.id)) || opened;
   let next = applyValues(doc, values, { company });
   if (next.status === 'TO_PROCESS' || isNew) next.status = 'PROCESSED';
   if (next.inbox) next.inbox = { ...next.inbox, needsConfirmation: false, confirmedAt: new Date().toISOString() };

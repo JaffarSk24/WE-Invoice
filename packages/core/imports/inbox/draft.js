@@ -145,6 +145,8 @@ export function draftFromRecognition(recognition, ctx) {
   };
   const method = template.paymentMethod || (kind !== 'EXPENSE_RECEIPT' && (f.iban || f.vs) ? 'TRANSFER' : null);
   if (method) doc.paymentMethod = method;
+  // A supplier under the cash scheme (§ 68d) matters to a VAT payer only.
+  if (f.supplierCashBasis === true && (!ctx.company || ctx.company.vatMode === 'PAYER')) doc.supplierCashBasis = true;
   doc.totals = receivedTotals(doc, f);
   doc.vatDeductionPeriod = deductionPeriod(doc, ctx.company);
   return template.category ? withCategory(doc, template.category) : doc;
