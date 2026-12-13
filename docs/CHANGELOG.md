@@ -579,6 +579,7 @@ All notable changes to this project are documented here. The format follows [Kee
 #### Fixed (13 December)
 
 - A bank payment that names no document (no variable symbol, no invoice number) was matched by its IBAN, name or amount to an invoice of the same amount and pre-ticked, while an invoice of the same party due earlier stayed open: a payment of 50 ticked the 50 invoice and left the 100 invoice due before it unpaid, and a sum proposal (50 + 70 against 120) did the same. Under § 330 ods. 1 and 3 of the Commercial Code such a payment pays the debt due earliest first. A proposal found that way that leaves an earlier-due document of the party open now says so and is not pre-ticked; the party is recognised by its IBAN and its name together. Proposals by variable symbol or document number are unchanged.
+- The Slovak column of money paid out in the bank statement import and in the cash book read "Výdaj", a Czech word; it is now "Výdavok".
 
 #### Added (2 December, cash desk)
 
