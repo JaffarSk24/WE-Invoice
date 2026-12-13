@@ -59,6 +59,13 @@ function ublParty(party) {
   return out;
 }
 
+// The buyer of an invoice read from its customer party, in the keys a recognition keeps it under.
+function buyerOf(party, read) {
+  if (!party) return {};
+  const p = read(party);
+  return { buyerName: p.supplierName, buyerAddress: p.supplierAddress, buyerIco: p.ico, buyerDic: p.dic, buyerIcDph: p.icDph };
+}
+
 function breakdownOf(taxTotals, subName) {
   const rows = [];
   for (const total of taxTotals) {
@@ -91,6 +98,7 @@ export function readUbl(root) {
     dueDate: date(root, 'DueDate') || date(means, 'PaymentDueDate'),
     currency: textAt(root, 'DocumentCurrencyCode'),
     ...(supplier ? ublParty(supplier) : {}),
+    ...buyerOf(at(root, 'AccountingCustomerParty/Party'), ublParty),
     iban: normalizeIban(textAt(means, 'PayeeFinancialAccount/ID')),
     bic: textAt(means, 'PayeeFinancialAccount/FinancialInstitutionBranch/ID'),
     vs: symbolFrom(textAt(means, 'PaymentID')),
@@ -132,12 +140,14 @@ export function readIsdoc(root) {
   const foreign = textAt(root, 'ForeignCurrencyCode');
   return {
     kind: ISDOC_KINDS[textAt(root, 'DocumentType')] || 'RECEIVED_INVOICE',
-    number: textAt(root, 'ID'),
+    // An invoice without its own ID is still known by the variable symbol, else by the UUID of the document.
+    number: textAt(root, 'ID') || symbolFrom(textAt(details, 'VariableSymbol')) || textAt(root, 'UUID'),
     issueDate: date(root, 'IssueDate'),
     taxDate: date(root, 'TaxPointDate'),
     dueDate: date(details, 'PaymentDueDate'),
     currency: foreign || textAt(root, 'LocalCurrencyCode'),
     ...isdocParty(at(root, 'AccountingSupplierParty/Party')),
+    ...buyerOf(at(root, 'AccountingCustomerParty/Party'), isdocParty),
     iban: normalizeIban(textAt(details, 'IBAN')),
     bic: textAt(details, 'BIC'),
     vs: symbolFrom(textAt(details, 'VariableSymbol')),

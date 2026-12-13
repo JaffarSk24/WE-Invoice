@@ -8,6 +8,7 @@ import { bicFromIban } from '../../ids/index.js';
 import { scanOf, findAll, labeled, toDate, toAmount, amountValue, amountsIn, lineAt, DATE_VALUE, AMOUNT } from './text-scan.js';
 import { LABELS, KIND_HINTS, CURRENCIES } from './text-labels.js';
 import { findIds, findIbans, findSupplierName } from './text-party.js';
+import { findBuyer } from './text-buyer.js';
 import { emptyRecognition, setField, finish } from './result.js';
 import { mentionsCashBasis } from './cash-basis.js';
 import euRates from '../../legislation/eu-vat-rates.json' with { type: 'json' };
@@ -47,6 +48,11 @@ function findSymbols(scan, result, ctx) {
   });
   const number = labeled(scan, LABELS.number, NUMBER_VALUE);
   if (number) setField(result, 'number', number.raw.replace(/[.]$/, ''), ctx.source, number.label < LABELS.number.length - 2 ? 0.85 : 0.6);
+  // A register receipt names no number of its own but its receipt id.
+  const receiptId = labeled(scan, ['id dokladu'], '([a-z]-[0-9a-f]{16,})');
+  if (!result.fields.number && receiptId) setField(result, 'number', receiptId.raw.toUpperCase(), ctx.source, 0.7);
+  // Nothing else prints a number: the variable symbol is the reference the payer quotes, so it stands in, unsure, for the user to check.
+  if (!result.fields.number && result.fields.vs) setField(result, 'number', result.fields.vs, ctx.source, 0.5);
   if (!result.fields.vs && result.fields.number && /^\d{1,10}$/.test(result.fields.number.replace(/\D/g, ''))) {
     setField(result, 'vs', result.fields.number.replace(/\D/g, ''), ctx.source, 0.5);
   }
@@ -168,6 +174,26 @@ function findAmounts(scan, result, ctx) {
   }
 }
 
+// The names in the item table of an invoice: the rows under a header such as "Označenie dodávky  Počet  Cena",
+// up to the totals. They tell the kind of supply when the draft has one line per rate, not per item.
+const ITEM_HEADER = /^(oznacenie|popis|polozka|nazov|nazev|predmet|description|item|bezeichnung)\b.*(spolu|cena|mnozstvo|pocet|suma|amount|qty|price|preis|menge)/;
+const ITEM_END = /^(spolu|celkom|celkem|sucet|zaklad|rekapitul|total|dovolujeme|pecat|pecia|elektronick|vytlacil|poznamka|sposob|dph\b|zaokruhlenie|k uhrade)/;
+
+export function findItemNames(scan, result, ctx) {
+  const folded = scan.folded.split('\n');
+  const text = scan.text.split('\n');
+  const header = folded.findIndex(l => ITEM_HEADER.test(l.trim()));
+  if (header < 0) return;
+  const names = [];
+  for (let i = header + 1; i < Math.min(text.length, header + 13); i++) {
+    if (!folded[i].trim() || ITEM_END.test(folded[i].trim())) break;
+    const cells = text[i].split(/ {2,}/).map(c => c.trim()).filter(Boolean);
+    const name = /^\d{1,3}\.?$/.test(cells[0] || '') ? cells[1] : cells[0];
+    if (name && /[A-Za-z\u00c0-\u024f]{3}/.test(name)) names.push(name.slice(0, 200));
+  }
+  if (names.length) setField(result, 'itemNames', names, ctx.source, 0.6);
+}
+
 function findCurrency(scan, result, ctx) {
   const counts = CURRENCIES.map(c => ({ code: c.code, n: findAll(scan.folded, c.pattern).length })).sort((a, b) => b.n - a.n);
   if (counts[0].n) setField(result, 'currency', counts[0].code, ctx.source, 0.85);
@@ -197,9 +223,11 @@ export function extractInvoiceFields(text, ctx = {}) {
   findIds(scan, result, c);
   findIbans(scan, result, c);
   findSupplierName(scan, result, c);
+  findBuyer(scan, result, c);
   findSymbols(scan, result, c);
   findDates(scan, result, c);
   findAmounts(scan, result, c);
+  findItemNames(scan, result, c);
   findCurrency(scan, result, c);
   if (result.fields.iban && !result.fields.bic) setField(result, 'bic', bicFromIban(result.fields.iban), c.source, 0.9);
   if (c.source === 'ocr') Object.keys(result.fieldConfidence).forEach(k => { result.fieldConfidence[k] = Math.round(result.fieldConfidence[k] * 85) / 100; });

@@ -6,7 +6,7 @@ export const LABELS = Object.freeze({
   number: [
     'cislo faktury', 'faktura cislo', 'faktura c\\.', 'cislo dokladu', 'doklad cislo', 'doklad c\\.', 'danovy doklad c\\.',
     'dobropis c\\.', 'dobropis', 'opravny danovy doklad c\\.', 'credit note no\\.?', 'credit note', 'gutschrift nr\\.?',
-    'invoice number', 'invoice no\\.?', 'invoice #', 'rechnungsnummer', 'rechnung nr\\.?', 'faktura -? ?danovy doklad', 'faktura', 'invoice'
+    'invoice number', 'invoice no\\.?', 'invoice #', 'rechnungsnummer', 'rechnung nr\\.?', 'faktura -? ?danovy doklad', 'vyber c\\.', 'vklad c\\.', 'faktura', 'invoice'
   ],
   issueDate: [
     'datum vyhotovenia', 'datum vystavenia', 'datum vystaveni', 'vystavene dna', 'vystaveno', 'issue date', 'date of issue', 'invoice date',

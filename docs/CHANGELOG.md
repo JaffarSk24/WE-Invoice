@@ -740,6 +740,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 #### Fixed (13 December)
 
+- A cash register receipt (eKasa) of an invoice already in the Inbox or the books was read as a second invoice of the same number and amount. It is now offered as that invoice's payment, in cash or by card, in full or in part of what is still open: on Record payment the payment is added with the receipt id and OKP, the receipt file is kept as the invoice's attachment, and a cash payment goes into the cash book; on Cancel the file is saved as a document of its own as before. A receipt of the company's own register (its IČO or DIČ read or printed) pays only an invoice the company issued, a supplier's receipt only a received document of that supplier.
+- A document that prints no number of its own got none, and the review did not point at the empty field. The receipt id of a register receipt, else the variable symbol, stands in now, marked as unsure for the user to check; an ISDOC file without its ID takes the variable symbol or the document UUID. A number nothing could read is marked for the review.
+- The buyer block of an invoice (name, IČO, DIČ, IČ DPH, address) is now read from its text and from UBL and ISDOC files, like the supplier of a received invoice.
 - Saving a received invoice could wipe out a payment recorded in the panel beside the form after the screen was opened: the save started from the copy loaded with the screen, so its older list of payments replaced the new one. The save now starts from the stored invoice.
 
 #### Fixed (10 December)

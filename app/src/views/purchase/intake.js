@@ -8,12 +8,13 @@
 // Dependencies come in as parameters so the flow is testable.
 import {
   recognizeFound, recognizeEkasaReceipt, mergeRecognitions, draftFromRecognition, findSupplierContact,
-  applyTemplateRegions, uuidv7, CoreError, isOwnReceipt, paymentForReceipt, paymentsForReceipt
+  applyTemplateRegions, uuidv7, CoreError, isOwnReceipt, paymentForReceipt, paymentsForReceipt, receiptOfInvoice, makePayment, addPayment
 } from '@we-invoice/core';
 import { textInRegion } from '../../ocr/text-layout.js';
 import { putFile } from './file-store.js';
 import { fetchEkasaReceipt } from './ekasa.js';
 import { readReceiptFile, saveReceipt } from '../money/payments/ekasa-receipt-file.js';
+import { cashVoucherForPayment } from '../money/cash/payment-cash.js';
 
 export const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
@@ -54,15 +55,33 @@ async function ownReceipt(file, read, data, store) {
   return { doc: null, warnings: [], receipt: { linked: { doc, paymentId: hit.payment.id }, candidates: 1, data: full } };
 }
 
+// A register receipt of an invoice already read is offered as that invoice's payment; the user agrees, or the file stays a document of its own.
+async function receiptPayment(file, bytes, found, today, store) {
+  const doc = store.get('documents', found.documentId);
+  const fileId = uuidv7();
+  const payment = makePayment(doc, { ...found.payment, date: found.payment.date || today });
+  const patch = addPayment(doc, payment);
+  // A document still waiting in the Inbox stays there for its review; the payment shows its status once it is confirmed.
+  if (doc.status === 'TO_PROCESS') patch.status = doc.status;
+  const attachment = { id: fileId, name: file.name, mime: file.type || 'application/octet-stream', size: file.size };
+  await putFile(fileId, { name: file.name, type: file.type, bytes, pages: [] });
+  await store.update('documents', doc.id, { ...patch, attachments: [...(doc.attachments || []), attachment] });
+  // A cash payment goes into the cash book like one entered by hand.
+  await cashVoucherForPayment(store, doc.id, payment.id);
+  return { doc: null, warnings: [], invoicePayment: { doc: store.get('documents', doc.id), payment: found.payment } };
+}
+
 /**
  * @param {{name: string, type: string, size: number, arrayBuffer: () => Promise<ArrayBuffer>}} file
  * @param {{store: object, transport?: object, today: string, lineName?: string,
- *   readFile?: Function, onProgress?: Function}} deps
- * @returns {Promise<{doc: object|null, warnings: string[], receipt?: {linked: object|null, candidates: number, data: object}}>}
- *   receipt: the file was a receipt of the company itself (doc is null then)
+ *   readFile?: Function, onProgress?: Function, offerReceiptPayment?: (found: object, invoice: object) => Promise<boolean>}} deps
+ *   offerReceiptPayment: asked when the file is the register receipt of an invoice already in the books; true records it as that payment
+ * @returns {Promise<{doc: object|null, warnings: string[], receipt?: {linked: object|null, candidates: number, data: object},
+ *   invoicePayment?: {doc: object, payment: object}}>}
+ *   receipt: the file was a receipt of the company itself (doc is null then); invoicePayment: it was the receipt of an invoice and became its payment
  */
 export async function intakeFile(file, deps) {
-  const { store, transport = null, today, lineName = '', readFile = defaultReader, onProgress = () => {} } = deps;
+  const { store, transport = null, today, lineName = '', readFile = defaultReader, onProgress = () => {}, offerReceiptPayment = null } = deps;
   if (file.size > MAX_FILE_BYTES) throw new CoreError('INBOX_FILE_TOO_LARGE', `${file.name} has ${file.size} bytes`);
   const bytes = new Uint8Array(await file.arrayBuffer());
   const read = await readFile({ name: file.name, type: file.type, bytes }, { onProgress });
@@ -76,6 +95,9 @@ export async function intakeFile(file, deps) {
   if (template && template.regions && read.pages && read.pages.length) {
     recognition = applyTemplateRegions(recognition, template, (region) => textInRegion(read.pages[(region.page || 1) - 1] || [], region));
   }
+  const open = offerReceiptPayment ? store.list('documents').filter(d => d.status !== 'DRAFT' && d.status !== 'CANCELLED') : [];
+  const found = open.length ? receiptOfInvoice(recognition, read.found.text || read.found.ocrText || '', open, company) : null;
+  if (found && await offerReceiptPayment(found, open.find(d => d.id === found.documentId))) return receiptPayment(file, bytes, found, today, store);
   const fileId = uuidv7();
   const draft = draftFromRecognition(recognition, {
     company, today, contact, template, lineName, file: { id: fileId, name: file.name, mime: file.type || 'application/octet-stream', size: file.size }

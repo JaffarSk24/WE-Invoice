@@ -36,6 +36,31 @@ export function supplierSnapshot(fields, contact = null) {
   };
 }
 
+/**
+ * The buyer snapshot of an invoice the company issued, from the buyer fields
+ * of a recognition (text or e-invoice XML) and, when known, the contact; null
+ * when the recognition has no buyer name, so the caller asks the user.
+ */
+export function buyerSnapshot(fields, contact = null) {
+  const name = fields.buyerName || (contact && contact.name) || '';
+  if (!name) return null;
+  const icDph = fields.buyerIcDph || (contact && contact.icDph) || null;
+  const address = fields.buyerAddress || (contact && contact.billingAddress) || emptyAddress(icDph ? icDph.slice(0, 2) : 'SK');
+  return {
+    contactId: contact ? contact.id : null,
+    name,
+    ico: fields.buyerIco || (contact && contact.ico) || null,
+    dic: fields.buyerDic || (contact && contact.dic) || null,
+    icDph,
+    address: { ...emptyAddress(), ...address },
+    registerEntry: null,
+    email: null,
+    phone: null,
+    peppolId: null,
+    vatPayer: Boolean(icDph)
+  };
+}
+
 function itemLine(base) {
   return {
     id: uuidv7(), kind: 'ITEM', itemId: null, description: '', baseQty: null, discountPct: null,
@@ -136,7 +161,8 @@ export function draftFromRecognition(recognition, ctx) {
     inbox: {
       format: recognition.format,
       confidence: recognition.confidence,
-      fieldConfidence: { ...recognition.fieldConfidence },
+      // A number nothing could read is marked for the review like an unsure one: the user types it.
+      fieldConfidence: { ...recognition.fieldConfidence, ...(f.number ? {} : { number: 0 }) },
       sources: { ...recognition.sources },
       needsConfirmation: recognition.needsConfirmation,
       receiptId: recognition.receipt ? recognition.receipt.receiptId || null : null,

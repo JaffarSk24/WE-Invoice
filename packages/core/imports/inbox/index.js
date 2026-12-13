@@ -8,7 +8,8 @@ export { parseEkasaQr, detectQrFormat, recognizeQr, recognizeEkasaReceipt } from
 export { recognizeXml, detectXmlFormat, registerInboxParser, fieldsFromDocument } from './recognize-xml.js';
 export { recognizeFound, detectInboxFile } from './recognize.js';
 export { mergeRecognitions, emptyRecognition, FIELDS as INBOX_FIELDS, KEY_FIELDS as INBOX_KEY_FIELDS } from './result.js';
-export { draftFromRecognition, draftLines, receivedTotals, supplierSnapshot } from './draft.js';
+export { draftFromRecognition, draftLines, receivedTotals, supplierSnapshot, buyerSnapshot } from './draft.js';
 export { pickFieldValue, applyUserValue, learnTemplate, applyTemplateRegions, findSupplierContact } from './templates.js';
 export { PURCHASE_CATEGORIES, expenseCategory, documentCategory as expenseCategoryOf, withCategory as withExpenseCategory } from './categories.js';
 export { periodOf as vatPeriodKey, deductionPeriod as vatDeductionPeriodOf, deductibleVat, kvSections as receivedKvSections } from './vat-deduction.js';
+export { receiptOfInvoice, isReceiptText } from './receipt-link.js';

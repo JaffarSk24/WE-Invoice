@@ -17,6 +17,7 @@ import { inboxColumns } from './columns.js';
 import { listRows, canWrite, storeOrNull, RECEIVED_KINDS, EXPENSE_KINDS } from './data.js';
 import { intakeFile } from './intake.js';
 import { docHash } from './routes.js';
+import { confirmDialog } from '../../ui/modal.js';
 
 function progressRow(file) {
   const bar = h('progress', { max: '100', value: '0', 'aria-label': file.name });
@@ -40,6 +41,12 @@ function ownReceiptToast(receipt) {
   showToast(t(receipt.candidates > 1 ? 'purchase.inbox.ownReceiptChoose' : 'purchase.inbox.ownReceiptNoPayment'), { type: 'info', duration: 12000 });
 }
 
+// The file is the register receipt of an invoice already read: the user decides whether it is that invoice's payment.
+function offerReceiptPayment(found, invoice) {
+  const amount = `${found.payment.amount} ${invoice.currency || 'EUR'}`;
+  return confirmDialog(t('purchase.inbox.receiptOfInvoice', { number: invoice.number || '', amount }), { okLabel: t('purchase.inbox.receiptAsPayment') });
+}
+
 export async function handleFiles(files, { transport, progressList }) {
   if (isDemo() || !canWrite()) {
     showToast(t(isDemo() ? 'purchase.demo.readOnly' : 'purchase.noCompany'), { type: 'info' });
@@ -57,9 +64,13 @@ export async function handleFiles(files, { transport, progressList }) {
     progressList.append(row.el);
     refreshIcons(row.el);
     try {
-      const { doc, warnings, receipt } = await intakeFile(file, {
-        store, transport, today: todayLocal(), lineName, onProgress: (stage, f) => row.update(stage, f)
+      const { doc, warnings, receipt, invoicePayment } = await intakeFile(file, {
+        store, transport, today: todayLocal(), lineName, onProgress: (stage, f) => row.update(stage, f), offerReceiptPayment
       });
+      if (invoicePayment) {
+        showToast(t('purchase.inbox.receiptPaid', { number: invoicePayment.doc?.number || '', amount: invoicePayment.payment.amount }), { type: 'success' });
+        continue;
+      }
       if (receipt) {
         ownReceiptToast(receipt);
         continue;
