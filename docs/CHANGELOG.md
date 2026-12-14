@@ -752,6 +752,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Purchases, Inbox and expenses
 
+#### Added (14 December, self-billed invoices)
+
+- A self-billed invoice the customer made out for the company (SELF_BILLING) can be typed in from the received document form: the company is the supplier, the customer is the buyer, the number is copied from the invoice and no number of the company's series is taken. The Inbox keeps the recognised buyer and the e-invoice type code of an invoice the company itself is named on as supplier, and offers the self-billed kind for code 389 or a file with no code; a copy of the company's own e-invoice is not offered. Lines the Inbox guessed without tax get the VAT category of the customer (E, AE, O); categories the e-invoice states (K, G, AE, Z, E) stay. A foreign currency invoice takes the ECB rate, a cash payment can get its eKasa record.
+- Such an invoice counts as a sale in the lists, bank matching, payments, the dashboard, the reports and the VAT registration threshold. It is never sent through Peppol and has no Send or Copy; the bulk copy and send of the Invoices list leave it out and say so.
+
 #### Fixed (13 December)
 
 - A cash register receipt (eKasa) of an invoice already in the Inbox or the books was read as a second invoice of the same number and amount. It is now offered as that invoice's payment, in cash or by card, in full or in part of what is still open: on Record payment the payment is added with the receipt id and OKP, the receipt file is kept as the invoice's attachment, and a cash payment goes into the cash book; on Cancel the file is saved as a document of its own as before. A receipt of the company's own register (its IČO or DIČ read or printed) pays only an invoice the company issued, a supplier's receipt only a received document of that supplier.
