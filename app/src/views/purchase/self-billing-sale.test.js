@@ -52,6 +52,14 @@ describe('a self-billed invoice is a sale of the company', () => {
     expect(slovak.totals.breakdown.map(b => b.category)).toEqual(['E']);
     const taxed = drafted({ total: '123.00', net: '100.00', vat: '23.00', breakdown: [{ category: 'S', rate: '23', base: '100.00', vat: '23.00' }] });
     expect(sale(taxed).lines.map(l => [l.vatCategory, l.vatRate])).toEqual([['S', '23']]);
+    // A category the e-invoice states on its lines stays, also when it differs from the one of the customer.
+    for (const [category, icDph] of [['K', 'IE1234567T'], ['G', 'IE1234567T'], ['AE', 'SK2020000002']]) {
+      const stated = { ...blank, status: 'TO_PROCESS', seller: { name: payer.name, ico: payer.ico }, buyer: { name: 'Customer Ltd' }, lines: [{ kind: 'ITEM', name: 'Goods', quantity: '1', unitPrice: '250.00', vatCategory: category, vatRate: null }] };
+      const withTotals = { ...stated, totals: receivedTotals(stated, { total: '250.00', net: '250.00', vat: '0.00', breakdown: [{ category, rate: null, base: '250.00', vat: '0.00' }] }) };
+      const out = applyValues(withTotals, { ...valuesOf(withTotals, { company: payer }), kind: 'SELF_BILLING', supplierName: 'Customer Ltd', icDph, number: 'SB-3', issueDate: '2026-11-30' }, { company: payer });
+      expect(out.lines.map(l => l.vatCategory)).toEqual([category]);
+      expect(out.totals.breakdown.map(b => b.category)).toEqual([category]);
+    }
   });
 
   it('is offered from the Inbox only for an invoice that is not a copy of the company own one', () => {

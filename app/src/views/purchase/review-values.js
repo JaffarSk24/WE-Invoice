@@ -122,17 +122,20 @@ export function selfBilledZeroCategory(buyer, vatPayer) {
 }
 
 const zeroAmount = (v) => !/[1-9]/.test(String(v ?? ''));
+// The categories the Inbox drafts on a line it could not classify.
+const GUESSED = ['', 'O', 'S'];
+const guessedZero = (l) => !l.vatCategory || l.vatCategory === 'O' || (l.vatCategory === 'S' && zeroAmount(l.vatRate));
 
-// A self-billed invoice without tax: its lines without tax (another category than S, or S without a rate, as the
-// Inbox drafts them from a total or a zero VAT) take the category of its customer even when the amounts stay, and
-// the breakdown is built again from them.
+// A self-billed invoice without tax: the lines the Inbox only guessed (no category, O, or S without a rate, as it
+// drafts them from a total or a zero VAT) take the category of its customer even when the amounts stay, and the
+// breakdown is built again from them. A category the document itself states (AE, K, G, Z, E) is left as it is.
 function withSelfBilledZeroLines(doc, { total, net, vat }, zero) {
   const lines = doc.lines || [];
   if (!zero || (vat !== null && !zeroAmount(vat)) || !lines.length) return doc;
   let rewritten = false;
   let zeroLines = 0;
   const next = lines.map(l => {
-    if ((l.kind && l.kind !== 'ITEM') || (l.vatCategory === 'S' && !zeroAmount(l.vatRate))) return l;
+    if ((l.kind && l.kind !== 'ITEM') || !guessedZero(l)) return l;
     zeroLines += 1;
     if (l.vatCategory === zero && (l.vatRate === null || l.vatRate === undefined)) return l;
     rewritten = true;
@@ -141,7 +144,7 @@ function withSelfBilledZeroLines(doc, { total, net, vat }, zero) {
   });
   if (!zeroLines) return doc;
   const breakdown = (doc.totals && doc.totals.breakdown) || [];
-  const stale = !breakdown.length || breakdown.some(b => b.category !== zero && zeroAmount(b.vat));
+  const stale = !breakdown.length || breakdown.some(b => b.category !== zero && GUESSED.includes(b.category || '') && zeroAmount(b.vat));
   if (!rewritten && !stale) return doc;
   const out = { ...doc, lines: next };
   out.totals = receivedTotals(out, { total, net, vat });
