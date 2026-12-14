@@ -1,6 +1,8 @@
 // Bulk actions of a sales list: download the PDFs, send (the e-mail
 // package listens to document:send), mark as paid, and copy one selected
 // document into a new draft opened for editing. Drafts are skipped,
+// a self-billed invoice the customer made out for the company is neither
+// sent back to it nor copied into a draft of the company's own series,
 // and so are cash and card documents when marking paid: each of those
 // payments needs its own eKasa receipt, so they are recorded one by one.
 import { isPayable, cmp } from '@we-invoice/core';
@@ -13,6 +15,7 @@ import { duplicateDocument } from '../editor/draft.js';
 import { companyNow, allDocuments, allContacts, salesStore, guardWrite } from './source.js';
 import { salesHash, routeForKind } from './kinds.js';
 import { pdfOptions } from './pdf-options.js';
+import { selfBilledForCompany } from './self-billed.js';
 
 const EKASA_METHODS = new Set(['CASH', 'CARD', 'QR_ON_SITE']);
 const issued = (row) => row.status !== 'DRAFT' && row.status !== 'CANCELLED';
@@ -29,9 +32,11 @@ export async function bulkPdf(rows) {
   for (const doc of docs) await downloadPdf(doc);
 }
 
-export function bulkSend(rows) {
-  const docs = rows.filter(issued);
-  if (!docs.length) { showToast(t('documents.bulk.nothingIssued'), { type: 'info' }); return; }
+export function bulkSend(rows, { company = companyNow() } = {}) {
+  const mine = rows.filter(issued);
+  const docs = mine.filter(r => !selfBilledForCompany(r.doc, company));
+  if (docs.length < mine.length) showToast(t('documents.bulk.customerSelfBilledNotSent', { n: mine.length - docs.length }), { type: 'info' });
+  if (!docs.length) { if (!mine.length) showToast(t('documents.bulk.nothingIssued'), { type: 'info' }); return; }
   docs.forEach(r => emit('document:send', { documentId: r.id }));
   showToast(t('documents.bulk.sendRequested', { n: docs.length }), { type: 'info' });
 }
@@ -66,7 +71,9 @@ export async function bulkMarkPaid(rows) {
 /** Copies the one selected document into a draft (number given at issue) and opens it for editing. */
 export async function copySelected(rows) {
   const doc = rows[0] && (rows[0].doc || rows[0]);
-  if (!doc || !guardWrite()) return null;
+  if (!doc) return null;
+  if (selfBilledForCompany(doc, companyNow())) { showToast(t('documents.bulk.customerSelfBilledNoCopy'), { type: 'error' }); return null; }
+  if (!guardWrite()) return null;
   try {
     const contact = allContacts().find(c => c.id === doc.contactId) || null;
     const stored = await createDraft(salesStore(), duplicateDocument(doc, { today: todayLocal(), company: companyNow(), contact }));

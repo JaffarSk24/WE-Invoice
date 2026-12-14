@@ -50,6 +50,8 @@ export default {
   "documents.bulk.markPaid": "Mark as paid",
   "documents.bulk.nothingIssued": "The selection holds no issued document.",
   "documents.bulk.sendRequested": "Documents prepared for sending: {n}.",
+  "documents.bulk.customerSelfBilledNotSent": "Self-billed invoices the customer made out for the company are not sent back to the customer ({n}).",
+  "documents.bulk.customerSelfBilledNoCopy": "A self-billed invoice the customer made out for the company is not copied: the copy would get a number from a number series of the company.",
   "documents.bulk.markedPaid": "Marked as paid: {n}.",
   "documents.bulk.cashOneByOne": "Record cash or card payments ({n}) one by one, so you can issue their eKasa receipts.",
   "documents.demo.readOnly": "Nothing is saved in demo mode. Turn the demo off in Settings.",

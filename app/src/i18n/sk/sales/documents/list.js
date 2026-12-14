@@ -50,6 +50,8 @@ export default {
   "documents.bulk.markPaid": "Označiť ako uhradené",
   "documents.bulk.nothingIssued": "Vo výbere nie je žiadny vystavený doklad.",
   "documents.bulk.sendRequested": "Na odoslanie pripravené doklady: {n}.",
+  "documents.bulk.customerSelfBilledNotSent": "Faktúry vyhotovené odberateľom za firmu sa odberateľovi späť neposielajú ({n}).",
+  "documents.bulk.customerSelfBilledNoCopy": "Faktúra vyhotovená odberateľom za firmu sa nekopíruje: kópia by dostala číslo z číselného radu firmy.",
   "documents.bulk.markedPaid": "Označené ako uhradené: {n}.",
   "documents.bulk.cashOneByOne": "Úhrady v hotovosti alebo kartou ({n}) zadajte po jednej, aby ste k nim vystavili doklad eKasa.",
   "documents.demo.readOnly": "V ukážkovom režime sa nič neukladá. Ukážku vypnete v Nastaveniach.",

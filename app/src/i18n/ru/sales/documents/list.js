@@ -50,6 +50,8 @@ export default {
   "documents.bulk.markPaid": "Отметить как оплаченные",
   "documents.bulk.nothingIssued": "Среди выбранных нет ни одного выставленного документа.",
   "documents.bulk.sendRequested": "Документов подготовлено к отправке: {n}.",
+  "documents.bulk.customerSelfBilledNotSent": "Счета, выставленные покупателем за фирму, ему обратно не отправляются ({n}).",
+  "documents.bulk.customerSelfBilledNoCopy": "Счёт, выставленный покупателем за фирму, не копируется: копия получила бы номер из серии нумерации фирмы.",
   "documents.bulk.markedPaid": "Отмечено как оплаченные: {n}.",
   "documents.bulk.cashOneByOne": "Оплаты наличными или картой ({n}) вводите по одной, чтобы выставить по ним чеки eKasa.",
   "documents.demo.readOnly": "В режиме демоданных ничего не сохраняется. Выключить демоданные можно в настройках.",

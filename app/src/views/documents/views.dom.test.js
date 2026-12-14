@@ -15,6 +15,7 @@ import { boot, openNew } from '../../boot/sales-documents.js';
 import { addAttachments } from '../editor/attachments.js';
 import { setPref } from '../../prefs.js';
 import { COMPANY, CONTACT } from './fixtures.js';
+import { bulkSend } from './bulk.js';
 
 const tick = (ms = 0) => new Promise(r => setTimeout(r, ms));
 let store;
@@ -67,6 +68,33 @@ describe('sales list', () => {
     expect(copy.id).not.toBe(first.id);
     expect(window.location.hash).toContain(copy.id);
     expect(window.location.hash).toContain('edit');
+  });
+
+  it('neither copies nor sends a self-billed invoice the customer made out for the company', async () => {
+    const contact = await store.insert('contacts', structuredClone(CONTACT));
+    const company = store.company();
+    const customers = await store.insert('documents', { ...filledDraft(contact), kind: 'SELF_BILLING', status: 'ISSUED', number: 'ZF-77',
+      seller: { name: company.name, ico: company.ico, icDph: company.icDph }, buyer: { name: contact.name, ico: contact.ico } });
+    const own = await store.insert('documents', { ...filledDraft(contact), status: 'ISSUED', number: 'FA20260001' });
+    const root = document.createElement('main');
+    document.body.append(root);
+    renderDocumentList(root, 'invoices');
+    const rowOf = (number) => [...root.querySelectorAll('.data-table tbody tr.row')].find(r => r.textContent.includes(number));
+    rowOf('ZF-77').querySelector('.col-select input').click();
+    [...root.querySelectorAll('.bulk-bar button')].find(b => b.textContent.includes(t('documents.action.copy'))).click();
+    await tick(10);
+    expect(store.list('documents')).toHaveLength(2);
+    expect(document.body.textContent).toContain(t('documents.bulk.customerSelfBilledNoCopy'));
+
+    const sent = [];
+    const off = on('document:send', (e) => sent.push(e.documentId));
+    bulkSend([{ id: customers.id, status: 'ISSUED', doc: customers }, { id: own.id, status: 'ISSUED', doc: own }], { company });
+    expect(sent).toEqual([own.id]);
+    expect(document.body.textContent).toContain(t('documents.bulk.customerSelfBilledNotSent', { n: 1 }));
+    sent.length = 0;
+    bulkSend([{ id: customers.id, status: 'ISSUED', doc: customers }], { company });
+    expect(sent).toEqual([]);
+    off();
   });
 
   it('shows one main action when empty and the rows with totals otherwise', async () => {

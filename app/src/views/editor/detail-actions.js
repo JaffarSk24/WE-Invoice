@@ -17,6 +17,7 @@ import { salesHash, routeForKind } from '../documents/kinds.js';
 import { salesStore, guardWrite, allContacts } from '../documents/source.js';
 import { downloadPdf } from '../documents/bulk.js';
 import { blockingPeriod } from '../documents/period-guard.js';
+import { selfBilledForCompany } from '../documents/self-billed.js';
 import { pdfOptions } from '../documents/pdf-options.js';
 import { buildPdf, pdfFileNameFor } from '../../pdf/index.js';
 import { canFrameBlobs, openPdf } from '../documents/pdf-frame.js';
@@ -57,17 +58,7 @@ async function printPdf(doc, company, documents) {
   }
 }
 
-const sameId = (a, b) => Boolean(a) && Boolean(b) && String(a).replace(/\s/g, '').toUpperCase() === String(b).replace(/\s/g, '').toUpperCase();
-
-/**
- * Whether a document is a self-billed invoice the customer made out for the company: its document, typed in from
- * the received document form. It is not sent, copied or edited as an invoice of the company, and it is corrected
- * in the form it was typed in.
- */
-export function selfBilledForCompany(doc, company) {
-  if (!doc || doc.kind !== 'SELF_BILLING' || !company) return false;
-  return sameId(doc.seller?.ico, company.ico) || sameId(doc.seller?.icDph, company.icDph);
-}
+export { selfBilledForCompany };
 
 export function detailActions({ doc, row, company, route, documents }) {
   const store = () => salesStore();
