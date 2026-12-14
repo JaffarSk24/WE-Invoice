@@ -80,6 +80,7 @@
       "oauth-credentials.json",
       "icon.png"
     ],
+    "beforePack": "./desktop/scripts/check-oauth-client.cjs",
     "afterPack": "./desktop/scripts/adhoc-sign.cjs",
     "mac": {
       "icon": "icon.png",

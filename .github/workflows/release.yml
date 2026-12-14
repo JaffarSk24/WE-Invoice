@@ -77,7 +77,7 @@ jobs:
         run: |
           if [ -z "$OAUTH_DESKTOP" ]; then echo "::error::No GOOGLE_OAUTH_DESKTOP secret: a release needs the Google sign-in client"; exit 1; fi
           printf '%s' "$OAUTH_DESKTOP" > oauth-credentials.json
-          node -e "const c=require('./oauth-credentials.json'); if(!c.clientId||!c.clientSecret) { console.error('oauth-credentials.json needs clientId and clientSecret'); process.exit(1); }"
+          node desktop/scripts/check-oauth-client.cjs
       - run: npm run build
       - name: Build the installers
         shell: bash

@@ -247,6 +247,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Desktop app
 
+#### Fixed (15 December)
+
+- A desktop build could pack another Google sign-in client than the earlier releases if a different oauth-credentials.json was at hand, and Google would then sign every user out and the new client would not see the Drive files of the old one. electron-builder now runs desktop/scripts/check-oauth-client.cjs before it packs, on every way of building (npm scripts, a direct call, the release workflow), which compares a SHA-256 of the client id with the released client and stops the build on another client or a missing file. The Windows install check in CI builds without Google sign-in on purpose and says so with WE_BUILD_WITHOUT_GOOGLE=1.
+
 #### Fixed (13 December)
 
 - The in-app update could install a downloaded file without checking it: when the release listed its checksum file (latest-mac.yml or latest.yml) but that file could not be read, a network error was taken as "no checksum" and the file was installed unverified. The checksum file is now read before the download, and a release that lists one is never installed without a matching sha512.
