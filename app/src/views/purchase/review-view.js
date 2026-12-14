@@ -5,7 +5,10 @@
 // document paid in cash is recorded as paid from the cash book on its day.
 // After a save or a payment an invoice and its paid proforma are linked
 // (advances.js), so a bill paid in advance is not offered for payment again.
-import { amountDue, cmp } from '@we-invoice/core';
+import { withSelfBilledRate } from './review-fx.js';
+import { fetchEcbRate } from '../editor/fx.js';
+import { amountDue, cmp, ekasaNeeded } from '@we-invoice/core';
+import { openEkasaDialog } from '../money/payments/ekasa-dialog.js';
 import { h, icon, append } from '../../ui/dom.js';
 import { refreshIcons } from '../../ui/icons.js';
 import { t } from '../../i18n/index.js';
@@ -20,14 +23,17 @@ import { isDemo } from '../shell/demo-mode.js';
 import { storeOrNull, canWrite, receivedStatus } from './data.js';
 import { createReviewForm } from './review-form.js';
 import { createPreview } from './preview.js';
-import { validateValues } from './review-values.js';
+import { validateValues, valuesOf, isOwnParty } from './review-values.js';
 import { blankDocument, saveDocument, recordPayment, deleteDocument, pickedValue } from './review-actions.js';
 import { openPaymentDialog } from './payment-dialog.js';
 import { confidenceChip } from './columns.js';
 import { settleAdvances } from './advances.js';
 import { advancePanel } from './advance-panel.js';
 
-const listOf = (kind) => (kind === 'EXPENSE_RECEIPT' ? 'expenses' : 'received');
+// A received document whose supplier is the company itself (a copy of its own document, or a credit note its
+// customer made out for it) that the review did not offer as a self-billed invoice: the user is told so.
+const ownSupplier = (doc, company) => doc.kind !== 'SELF_BILLING' && valuesOf(doc, { company }).kind !== 'SELF_BILLING' && isOwnParty(doc.seller, company);
+const listOf = (kind) => (kind === 'EXPENSE_RECEIPT' ? 'expenses' : kind === 'SELF_BILLING' ? 'invoices' : 'received');
 const pastDue = (doc, today) => Boolean(doc.dueDate && doc.dueDate < today && doc.totals && cmp(amountDue(doc), '0') > 0);
 
 function paymentInfo(doc) {
@@ -60,7 +66,7 @@ export function renderReview(root, { id, route, ctx, newKind = null }) {
   const regions = {};
   let preview = null;
   const vatPayer = store.company().vatMode === 'PAYER';
-  const form = createReviewForm(doc, { vatPayer, pickEnabled: !isNew, onPick: (field) => { if (!preview.startPick(field)) showToast(t('purchase.preview.noText'), { type: 'info' }); } });
+  const form = createReviewForm(doc, { vatPayer, company: store.company(), pickEnabled: !isNew, onPick: (field) => { if (!preview.startPick(field)) showToast(t('purchase.preview.noText'), { type: 'info' }); } });
   if (!isNew) {
     preview = createPreview(doc, {
       company: store.company(),
@@ -75,18 +81,23 @@ export function renderReview(root, { id, route, ctx, newKind = null }) {
 
   async function save() {
     if (!writable) { showToast(t('purchase.demo.readOnly'), { type: 'info' }); return; }
-    const values = form.values();
-    if (form.showErrors(validateValues(values))) return;
+    const typed = form.values();
+    if (form.showErrors(validateValues(typed, { company: store.company() }))) return;
     try {
+      // A self-billed sale in another currency takes the ECB rate of its tax point; without it the save stops.
+      const values = await withSelfBilledRate(doc, typed, (currency, date) => fetchEcbRate(ctx && ctx.transport, currency, date));
       const stored = await saveDocument(store, doc, values, { regions, isNew, today });
       const saved = (await settled(stored.id)) || stored;
       showToast(t(inbox ? 'purchase.review.confirmed' : 'purchase.review.saved'), { type: 'success' });
       const next = inbox || isNew ? listOf(saved.kind) : `${route}/${saved.id}`;
       // Paid in cash: the money left the cash book on the document's day.
       if ((inbox || isNew) && saved.paymentMethod === 'CASH' && saved.totals && cmp(amountDue(saved), '0') > 0) {
-        await recordPayment(store, saved, { date: saved.issueDate || today, amount: amountDue(saved), method: 'CASH' }, today);
+        const paid = await recordPayment(store, saved, { date: saved.issueDate || today, amount: amountDue(saved), method: 'CASH' }, today);
         showToast(t('purchase.payment.cashBooked'), { type: 'success' });
         navigate(next);
+        // A self-billed invoice paid in cash is a sale paid in cash: its receipt is issued by hand in eKasa.
+        const payment = paid && (paid.payments || []).at(-1);
+        if (payment && ekasaNeeded(paid, payment, store.company())) openEkasaDialog(paid.id, payment.id);
       } else if ((inbox || isNew) && pastDue(saved, today)) askPaid(saved, next);
       else navigate(next);
     } catch (e) {
@@ -171,6 +182,7 @@ export function renderReview(root, { id, route, ctx, newKind = null }) {
         h('h1', {}, title), status ? statusBadge(status) : null,
         doc.inbox ? confidenceChip(doc.inbox.confidence, doc.inbox.needsConfirmation) : null)),
     inbox && doc.inbox && doc.inbox.needsConfirmation ? h('p', { class: 'review-notice', role: 'note' }, icon('info'), t('purchase.review.notice')) : null,
+    ownSupplier(doc, store.company()) ? h('p', { class: 'review-notice', role: 'note', dataset: { notice: 'own-supplier' } }, icon('triangle-alert'), t('purchase.review.ownSupplier')) : null,
     h('div', { class: `review-grid ${preview ? '' : 'no-preview'}`.trim() }, preview ? preview.el : null,
       h('div', { class: 'review-side' }, isNew ? null : paymentInfo(doc), isNew ? null : advancePanel(doc, { store, today, writable, route }), form.el, actions))]);
   refreshIcons(root);

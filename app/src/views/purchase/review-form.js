@@ -10,7 +10,9 @@ import { PURCHASE_CATEGORIES, schema } from '@we-invoice/core';
 import { valuesOf, AMOUNT_FIELDS } from './review-values.js';
 
 const LOW = 0.7;
-const KINDS = ['RECEIVED_INVOICE', 'RECEIVED_PROFORMA', 'RECEIVED_ADVANCE_TAX_DOC', 'RECEIVED_CREDIT_NOTE', 'EXPENSE_RECEIPT'];
+const KINDS = ['RECEIVED_INVOICE', 'RECEIVED_PROFORMA', 'RECEIVED_ADVANCE_TAX_DOC', 'RECEIVED_CREDIT_NOTE', 'EXPENSE_RECEIPT', 'SELF_BILLING'];
+// Fields of a purchase that a self-billed invoice (a sale the customer made out) does not have.
+const PURCHASE_ONLY = ['iban', 'category', 'vatDeductionPeriod', 'supplierCashBasis'];
 const PICKABLE = new Set(['supplierName', 'ico', 'dic', 'icDph', 'number', 'vs', 'ks', 'ss', 'issueDate', 'taxDate', 'dueDate', 'net', 'vat', 'total', 'iban']);
 
 // Sections of the form and their fields, in order.
@@ -40,12 +42,32 @@ function control(name, value) {
   return textField({ label, value, hint, attrs: name === 'currency' ? { maxlength: '3', class: 'input-currency' } : {} });
 }
 
+// With "Faktúra vyhotovená odberateľom" chosen the party of the form is the
+// customer: the section and the name say so, a hint explains it, and the
+// fields of a purchase are hidden.
+function bindSelfBilling(el, fields) {
+  const legend = el.querySelector('[data-section="supplier"] legend');
+  const label = fields.supplierName.el.querySelector('label');
+  const hint = h('p', { class: 'field-hint', dataset: { selfBilling: '' } }, t('purchase.selfBilling.hint'));
+  fields.kind.el.append(hint);
+  const show = () => {
+    const sale = fields.kind.input.value === 'SELF_BILLING';
+    legend.textContent = t(sale ? 'purchase.section.customer' : 'purchase.section.supplier');
+    label.firstChild.nodeValue = t(sale ? 'purchase.field.customerName' : 'purchase.field.supplierName');
+    hint.hidden = !sale;
+    PURCHASE_ONLY.forEach(name => { if (fields[name]) fields[name].el.hidden = sale; });
+  };
+  fields.kind.input.addEventListener('change', show);
+  show();
+}
+
 /**
  * @param {object} doc
- * @param {{onPick?: (field: string) => void, pickEnabled?: boolean, vatPayer?: boolean}} options
+ * @param {{onPick?: (field: string) => void, pickEnabled?: boolean, vatPayer?: boolean, company?: object}} options
+ *   company: the company, so an Inbox document it issued itself opens as a self-billed invoice
  */
-export function createReviewForm(doc, { onPick = null, pickEnabled = false, vatPayer = true } = {}) {
-  const initial = valuesOf(doc);
+export function createReviewForm(doc, { onPick = null, pickEnabled = false, vatPayer = true, company = null } = {}) {
+  const initial = valuesOf(doc, { company });
   const conf = (doc.status === 'TO_PROCESS' && doc.inbox && doc.inbox.fieldConfidence) || {};
   const sources = (doc.inbox && doc.inbox.sources) || {};
   const fields = {};
@@ -78,6 +100,8 @@ export function createReviewForm(doc, { onPick = null, pickEnabled = false, vatP
     }
     el.append(box);
   }
+
+  bindSelfBilling(el, fields);
 
   return {
     el,

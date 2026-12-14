@@ -10,10 +10,11 @@ import { isPayable } from '../../../documents/kinds.js';
 import { abs, sub, round, cmp, isNegative, isZero } from '../../../money/index.js';
 import { normalizeText, symbolDigits, compactIban } from '../text.js';
 
-const INCOMING = new Set(['INVOICE', 'PROFORMA', 'ADVANCE_TAX_DOC', 'DEBIT_NOTE', 'SALES_RECEIPT', 'RECEIVED_CREDIT_NOTE']);
-const OUTGOING = new Set(['RECEIVED_INVOICE', 'EXPENSE_RECEIPT', 'CREDIT_NOTE', 'SELF_BILLING', 'RECEIVED_PROFORMA']);
+// A self-billed invoice is one the customer made out for the company: a sale, paid by the customer.
+const INCOMING = new Set(['INVOICE', 'PROFORMA', 'ADVANCE_TAX_DOC', 'DEBIT_NOTE', 'SALES_RECEIPT', 'SELF_BILLING', 'RECEIVED_CREDIT_NOTE']);
+const OUTGOING = new Set(['RECEIVED_INVOICE', 'EXPENSE_RECEIPT', 'CREDIT_NOTE', 'RECEIVED_PROFORMA']);
 const CLOSED = new Set(['DRAFT', 'CANCELLED']);
-const FROM_SUPPLIER = new Set(['RECEIVED_INVOICE', 'RECEIVED_CREDIT_NOTE', 'EXPENSE_RECEIPT', 'SELF_BILLING', 'RECEIVED_PROFORMA']);
+const FROM_SUPPLIER = new Set(['RECEIVED_INVOICE', 'RECEIVED_CREDIT_NOTE', 'EXPENSE_RECEIPT', 'RECEIVED_PROFORMA']);
 
 /** 'IN' for money received, 'OUT' for money paid. */
 export function directionOf(tx) {

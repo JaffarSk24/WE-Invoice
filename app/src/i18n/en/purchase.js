@@ -44,6 +44,9 @@ export default {
   "purchase.section.booking": "Booking",
   "purchase.field.kind": "Document kind",
   "purchase.field.supplierName": "Supplier name",
+  "purchase.section.customer": "Customer",
+  "purchase.field.customerName": "Customer name",
+  "purchase.selfBilling.hint": "The customer made out this invoice for you: your company is the supplier, enter the customer above and copy the number from the invoice. It is kept with the issued invoices and takes no number from your series.",
   "purchase.field.ico": "Company ID",
   "purchase.field.dic": "Tax ID",
   "purchase.field.icDph": "VAT ID",
@@ -78,6 +81,7 @@ export default {
   "purchase.source.user": "Picked by you",
   "purchase.review.check": "Please check",
   "purchase.review.notice": "These details were recognised automatically. Please check them before saving, especially the marked fields.",
+  "purchase.review.ownSupplier": "The company itself is named as the supplier of this document. If it is a copy of a document the company issued, delete it; a credit note the customer made out for the company is corrected in the sales.",
   "purchase.review.pick": "Pick from the preview",
   "purchase.review.pickField": "Pick {field} from the preview",
   "purchase.review.pickInvalid": "\"{text}\" is not a valid value for this field.",
@@ -140,6 +144,7 @@ export default {
   "purchase.paymentMethod.QR_ON_SITE": "QR payment on site",
   "purchase.error.required": "This field is required.",
   "purchase.error.kind": "Choose the document kind.",
+  "purchase.error.ownCustomer": "The customer cannot be your company.",
   "purchase.error.ico": "The company ID has a wrong check digit.",
   "purchase.error.dic": "The tax ID is not in the right format.",
   "purchase.error.icDph": "The VAT ID is not in the right format.",
@@ -193,5 +198,6 @@ export default {
   "errors.OCR_LOAD_FAILED": "Text recognition could not be started.",
   "errors.OCR_FAILED": "The text in the picture could not be recognised.",
   "errors.EKASA_RECEIPT_NOT_FOUND": "The receipt was not found in eKasa.",
-  "errors.PURCHASE_SAVE_FAILED": "The document could not be saved."
+  "errors.PURCHASE_SAVE_FAILED": "The document could not be saved.",
+  "errors.SELF_BILLED_SWITCH_PAID": "The document has payments or linked advances. Remove them first, then change the document kind."
 };

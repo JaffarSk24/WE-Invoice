@@ -16,7 +16,7 @@ import { openEkasaDialog } from './ekasa-dialog.js';
 import { openEditDialog } from './edit-dialog.js';
 import { printOffset } from './offset-print.js';
 
-const SALES = new Set(['INVOICE', 'PROFORMA', 'ADVANCE_TAX_DOC', 'DEBIT_NOTE', 'SALES_RECEIPT']);
+const SALES = new Set(['INVOICE', 'PROFORMA', 'ADVANCE_TAX_DOC', 'DEBIT_NOTE', 'SELF_BILLING', 'SALES_RECEIPT']);
 
 export async function removeManualPayment(store, docId, paymentId) {
   const doc = store.get('documents', docId);

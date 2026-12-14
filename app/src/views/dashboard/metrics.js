@@ -7,7 +7,7 @@
 import { add, sum, cmp } from '../../components/decimal.js';
 import { daysBetween } from '../../components/dates.js';
 
-const SALES = new Set(['INVOICE', 'ADVANCE_TAX_DOC', 'SALES_RECEIPT']);
+const SALES = new Set(['INVOICE', 'ADVANCE_TAX_DOC', 'SELF_BILLING', 'SALES_RECEIPT']);
 const PURCHASE = new Set(['RECEIVED_INVOICE', 'EXPENSE_RECEIPT']);
 const COUNTS = (d) => d.status !== 'DRAFT' && d.status !== 'CANCELLED';
 

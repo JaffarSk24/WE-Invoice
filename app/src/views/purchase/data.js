@@ -119,6 +119,8 @@ export function listRows(kinds, { inbox = false } = {}) {
 export function withPayment(doc, { date, amount, method, note = null }, today = todayLocal()) {
   const payment = makePayment(doc, { date, amount, currency: doc.currency || 'EUR', method, source: method === 'CASH' ? 'CASH' : 'MANUAL', note });
   const next = { ...doc, payments: [...(doc.payments || []), payment] };
+  // A self-billed invoice keeps the status of an issued one; its payments tell whether it is paid.
+  if (doc.kind === 'SELF_BILLING') return next;
   const status = doc.status === 'TO_PROCESS' ? 'PROCESSED' : doc.status;
   return { ...next, status: STORED.has(status) && status !== 'TO_PROCESS' ? status : receivedStatus({ ...next, status: 'PROCESSED' }, today) };
 }

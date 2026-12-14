@@ -44,6 +44,9 @@ export default {
   "purchase.section.booking": "Zaúčtovanie",
   "purchase.field.kind": "Druh dokladu",
   "purchase.field.supplierName": "Názov dodávateľa",
+  "purchase.section.customer": "Odberateľ",
+  "purchase.field.customerName": "Názov odberateľa",
+  "purchase.selfBilling.hint": "Faktúru vyhotovil odberateľ za vás: dodávateľom je vaša firma, odberateľa zadajte vyššie a číslo prepíšte z faktúry. Uloží sa medzi vydané faktúry a nečísluje sa vaším radom.",
   "purchase.field.ico": "IČO",
   "purchase.field.dic": "DIČ",
   "purchase.field.icDph": "IČ DPH",
@@ -78,6 +81,7 @@ export default {
   "purchase.source.user": "Vybrané vami",
   "purchase.review.check": "Skontrolujte",
   "purchase.review.notice": "Údaje sme rozpoznali automaticky. Skontrolujte ich pred uložením, najmä označené polia.",
+  "purchase.review.ownSupplier": "Ako dodávateľ tohto dokladu je uvedená samotná firma. Ak ide o kópiu dokladu, ktorý firma vystavila, vymažte ho; dobropis, ktorý pre firmu vyhotovil odberateľ, sa opravuje v predaji.",
   "purchase.review.pick": "Vybrať z náhľadu",
   "purchase.review.pickField": "Vybrať pole {field} z náhľadu",
   "purchase.review.pickInvalid": "Text „{text}“ nie je platná hodnota pre toto pole.",
@@ -140,6 +144,7 @@ export default {
   "purchase.paymentMethod.QR_ON_SITE": "QR platbou na mieste",
   "purchase.error.required": "Toto pole je povinné.",
   "purchase.error.kind": "Vyberte druh dokladu.",
+  "purchase.error.ownCustomer": "Odberateľom nemôže byť vaša firma.",
   "purchase.error.ico": "IČO nemá správny kontrolný súčet.",
   "purchase.error.dic": "DIČ nemá správny tvar.",
   "purchase.error.icDph": "IČ DPH nemá správny tvar.",
@@ -193,5 +198,6 @@ export default {
   "errors.OCR_LOAD_FAILED": "Rozpoznávanie textu sa nepodarilo spustiť.",
   "errors.OCR_FAILED": "Text v obrázku sa nepodarilo rozpoznať.",
   "errors.EKASA_RECEIPT_NOT_FOUND": "Bloček sme v eKase nenašli.",
-  "errors.PURCHASE_SAVE_FAILED": "Doklad sa nepodarilo uložiť."
+  "errors.PURCHASE_SAVE_FAILED": "Doklad sa nepodarilo uložiť.",
+  "errors.SELF_BILLED_SWITCH_PAID": "Doklad má úhrady alebo prepojené zálohy. Najprv ich odstráňte, potom zmeňte druh dokladu."
 };

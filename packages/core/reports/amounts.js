@@ -12,11 +12,11 @@ import { paymentAmountOf } from '../payments/sign.js';
 // Sales: the tax documents and receipts the company issues. A proforma is
 // a request for payment and an order is a promise, so neither is revenue.
 // The advance tax document counts: the final invoice deducts it.
-const SALES = new Set(['INVOICE', 'ADVANCE_TAX_DOC', 'DEBIT_NOTE', 'CREDIT_NOTE', 'SALES_RECEIPT']);
+const SALES = new Set(['INVOICE', 'ADVANCE_TAX_DOC', 'DEBIT_NOTE', 'CREDIT_NOTE', 'SELF_BILLING', 'SALES_RECEIPT']);
 const PURCHASES = new Set(['RECEIVED_INVOICE', 'RECEIVED_CREDIT_NOTE', 'EXPENSE_RECEIPT']);
 const NEGATIVE = new Set(['CREDIT_NOTE', 'RECEIVED_CREDIT_NOTE']);
 // Documents that are claims to collect or to pay (aging, cash flow).
-const RECEIVABLE = new Set(['INVOICE', 'DEBIT_NOTE', 'SALES_RECEIPT']);
+const RECEIVABLE = new Set(['INVOICE', 'DEBIT_NOTE', 'SELF_BILLING', 'SALES_RECEIPT']);
 const PAYABLE = new Set(['RECEIVED_INVOICE', 'EXPENSE_RECEIPT', 'RECEIVED_PROFORMA']);
 const NOT_COUNTED = new Set(['DRAFT', 'CANCELLED']);
 

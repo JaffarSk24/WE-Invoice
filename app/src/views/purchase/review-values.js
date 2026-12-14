@@ -4,21 +4,50 @@
 // document rebuilt from the values. Pure functions over plain objects.
 import {
   isValidIco, isValidDic, isValidVatId, isValidIban, parseAmount, add, sub, abs, cmp, div, mul, round, sum,
-  draftLines, receivedTotals, withExpenseCategory, expenseCategoryOf, vatDeductionPeriodOf
+  draftLines, receivedTotals, withExpenseCategory, expenseCategoryOf, vatDeductionPeriodOf, companySnapshot, EU_COUNTRIES
 } from '@we-invoice/core';
 
 export const AMOUNT_FIELDS = Object.freeze(['net', 'vat', 'total']);
-const RECEIVED = ['RECEIVED_INVOICE', 'RECEIVED_CREDIT_NOTE', 'EXPENSE_RECEIPT', 'RECEIVED_PROFORMA'];
+// A self-billed invoice (faktúra vyhotovená odberateľom): the customer made
+// it out for the company, so the party of the form is the buyer, the
+// company the seller, and it is a sale with the customer's own number.
+export const SELF_BILLED = 'SELF_BILLING';
+const RECEIVED = ['RECEIVED_INVOICE', 'RECEIVED_CREDIT_NOTE', 'EXPENSE_RECEIPT', 'RECEIVED_PROFORMA', SELF_BILLED];
 
 const orEmpty = (v) => (v === null || v === undefined ? '' : String(v));
 const orNull = (v) => (v === null || v === undefined || String(v).trim() === '' ? null : String(v).trim());
+const idOf = (v) => (orNull(v) ? String(v).replace(/\s/g, '').toUpperCase() : null);
 
-export function valuesOf(doc) {
-  const s = doc.seller || {};
+/** Whether a party (or typed IČO and IČ DPH) is the company itself. */
+export function isOwnParty(party, company) {
+  if (!party || !company) return false;
+  const ico = idOf(party.ico);
+  const icDph = idOf(party.icDph);
+  return Boolean((ico && ico === idOf(company.ico)) || (icDph && icDph === idOf(company.icDph)));
+}
+
+// An invoice of the Inbox whose recognised seller is the company itself is
+// most likely one the customer made out for it: its buyer is the party. A
+// credit note stays a credit note, and an e-invoice that names its type
+// offers it only for a self-billed invoice (UBL 389): a copy of the
+// company's own invoice (380) is not offered as a sale again.
+const SELF_BILLED_TYPE = '389';
+const selfBilledInInbox = (doc, company) => doc.status === 'TO_PROCESS' && doc.kind === 'RECEIVED_INVOICE'
+  && (!doc.inbox?.invoiceTypeCode || doc.inbox.invoiceTypeCode === SELF_BILLED_TYPE)
+  && isOwnParty(doc.seller, company) && Boolean(doc.buyer?.name) && !isOwnParty(doc.buyer, company);
+
+/**
+ * The form values of a document. With the company given, an Inbox document
+ * the company itself issued opens as a self-billed invoice with its buyer as
+ * the party (a suggestion; the user confirms it by saving).
+ */
+export function valuesOf(doc, { company = null } = {}) {
+  const suggested = selfBilledInInbox(doc, company);
+  const s = (doc.kind === SELF_BILLED || suggested ? doc.buyer : doc.seller) || {};
   // A blank document (no lines yet) shows empty amounts, not zeros.
   const totals = (doc.lines || []).length ? (doc.totals || {}) : {};
   return {
-    kind: doc.kind || 'RECEIVED_INVOICE',
+    kind: suggested ? SELF_BILLED : doc.kind || 'RECEIVED_INVOICE',
     supplierName: orEmpty(s.name), ico: orEmpty(s.ico), dic: orEmpty(s.dic), icDph: orEmpty(s.icDph),
     number: orEmpty(doc.number), vs: orEmpty(doc.vs), ks: orEmpty(doc.ks), ss: orEmpty(doc.ss),
     issueDate: orEmpty(doc.issueDate), taxDate: orEmpty(doc.taxDate), dueDate: orEmpty(doc.dueDate), receivedDate: orEmpty(doc.receivedDate),
@@ -34,8 +63,12 @@ export function valuesOf(doc) {
   };
 }
 
-/** Errors by field, as dictionary keys; an empty object when all is well. */
-export function validateValues(v) {
+/**
+ * Errors by field, as dictionary keys; an empty object when all is well.
+ * With the company given, a self-billed invoice whose customer is the
+ * company itself is refused.
+ */
+export function validateValues(v, { company = null } = {}) {
   const errors = {};
   if (!RECEIVED.includes(v.kind)) errors.kind = 'purchase.error.kind';
   if (!orNull(v.supplierName)) errors.supplierName = 'purchase.error.required';
@@ -56,18 +89,36 @@ export function validateValues(v) {
   const total = parseAmount(v.total);
   if (!errors.total && net !== null && vat !== null && total !== null && cmp(abs(sub(add(net, vat), total)), '0.05') > 0) errors.total = 'purchase.error.sum';
   if (v.kind === 'EXPENSE_RECEIPT' && !v.paymentMethod) errors.paymentMethod = 'purchase.error.paymentMethod';
+  if (v.kind === SELF_BILLED && isOwnParty({ ico: v.ico, icDph: v.icDph }, company)) {
+    errors[isOwnParty({ ico: v.ico }, company) ? 'ico' : 'icDph'] = 'purchase.error.ownCustomer';
+  }
   return errors;
 }
 
 // The VAT breakdown behind edited amounts: the old one when it still adds
-// up, otherwise one row at the rate the amounts imply.
-export function breakdownFor(old, net, vat, vatPayer) {
+// up, otherwise one row at the rate the amounts imply. Without tax the row
+// takes zeroCategory when given, else E for a payer and O otherwise.
+export function breakdownFor(old, net, vat, vatPayer, zeroCategory = null) {
   if (old && old.length && cmp(abs(sub(sum(old.map(b => b.base)), net)), '0.01') <= 0 && cmp(abs(sub(sum(old.map(b => b.vat)), vat)), '0.01') <= 0) return old;
-  if (!/[1-9]/.test(vat)) return [{ category: vatPayer ? 'E' : 'O', rate: '0', base: net, vat: '0.00' }];
+  if (!/[1-9]/.test(vat)) return [{ category: zeroCategory || (vatPayer ? 'E' : 'O'), rate: '0', base: net, vat: '0.00' }];
   const exact = div(mul(vat, '100'), net, 4);
   const whole = round(exact, 0);
   const rate = cmp(abs(sub(round(div(mul(net, whole), '100', 6), 2), vat)), '0.05') <= 0 ? String(Number(whole)) : round(exact, 2);
   return [{ category: 'S', rate, base: net, vat }];
+}
+
+/**
+ * The VAT category of a self-billed invoice without tax, from its customer: a customer in another member state
+ * reverse charges it (AE), one outside the EU buys outside the scope of Slovak VAT (O); a Slovak customer keeps
+ * the exempt supply (E). A company that is no VAT payer charges no tax at all (O).
+ */
+export function selfBilledZeroCategory(buyer, vatPayer) {
+  if (!vatPayer) return 'O';
+  // The country of the address, else of the IČ DPH (EL is Greece), else Slovakia.
+  const prefix = String(buyer?.icDph || '').replace(/\s+/g, '').slice(0, 2).toUpperCase();
+  const country = String(buyer?.address?.country || (/^[A-Z]{2}$/.test(prefix) ? (prefix === 'EL' ? 'GR' : prefix) : 'SK')).toUpperCase();
+  if (country === 'SK') return 'E';
+  return EU_COUNTRIES.includes(country) || country === 'XI' ? 'AE' : 'O';
 }
 
 function amountsChanged(doc, net, vat, total) {
@@ -76,26 +127,62 @@ function amountsChanged(doc, net, vat, total) {
   return !(same(net, t.net ?? null) && same(vat, t.vat ?? null) && same(total, t.payable ?? null));
 }
 
+// The stored party the typed one builds on. Without a switch of the side it
+// is the party of the form. On a switch between a received kind and a
+// self-billed invoice the party of the form was the other side, so its
+// address, contact, e-mail, phone and Peppol id are left out; the other
+// side of the document is kept only when it is the party typed (same IČO or
+// IČ DPH) and not the company, as the buyer of a self-billed invoice that
+// came to the Inbox.
+function baseParty(doc, typed, { switched, wasSelfBilled, company }) {
+  if (!switched) return (wasSelfBilled ? doc.buyer : doc.seller) || {};
+  const other = wasSelfBilled ? doc.seller : doc.buyer;
+  const same = other && ((typed.ico && idOf(other.ico) === idOf(typed.ico)) || (typed.icDph && idOf(other.icDph) === typed.icDph));
+  if (!same || isOwnParty(other, company)) return {};
+  const { contactId, ...rest } = other;
+  void contactId;
+  return rest;
+}
+
 /** The document with the form values applied (lines and totals rebuilt when the amounts changed). */
 export function applyValues(doc, v, { company = null } = {}) {
-  const icDph = orNull(v.icDph) ? v.icDph.replace(/\s/g, '').toUpperCase() : null;
-  const seller = { ...(doc.seller || {}), name: v.supplierName.trim(), ico: orNull(v.ico), dic: orNull(v.dic), icDph, vatPayer: Boolean(icDph) };
+  const icDph = idOf(v.icDph);
+  const selfBilled = v.kind === SELF_BILLED;
+  const wasSelfBilled = doc.kind === SELF_BILLED;
+  const switched = selfBilled !== wasSelfBilled;
+  const own = company ? companySnapshot(company) : null;
+  const fields = { name: v.supplierName.trim(), ico: orNull(v.ico), dic: orNull(v.dic), icDph, vatPayer: Boolean(icDph) };
+  const typed = { ...baseParty(doc, fields, { switched, wasSelfBilled, company }), ...fields };
+  // An issued tax document keeps the seller it was made out with; the company is taken on the switch only.
+  const seller = selfBilled ? ((wasSelfBilled && doc.seller) || own || doc.seller || {}) : typed;
+  const buyer = selfBilled ? typed : (wasSelfBilled && own ? own : doc.buyer);
   const total = round(parseAmount(v.total), 2);
   const vat = orNull(v.vat) ? round(parseAmount(v.vat), 2) : null;
   const net = orNull(v.net) ? round(parseAmount(v.net), 2) : (vat !== null ? round(sub(total, vat), 2) : null);
   let next = {
-    ...doc, kind: v.kind, seller, number: orNull(v.number), vs: orNull(v.vs), ks: orNull(v.ks), ss: orNull(v.ss),
+    ...doc, kind: v.kind, seller, buyer, contactId: switched ? typed.contactId ?? null : typed.contactId ?? doc.contactId ?? null, number: orNull(v.number), vs: orNull(v.vs), ks: orNull(v.ks), ss: orNull(v.ss),
     issueDate: orNull(v.issueDate), taxDate: orNull(v.taxDate) || orNull(v.issueDate), dueDate: orNull(v.dueDate), receivedDate: orNull(v.receivedDate),
-    currency: v.currency, payee: orNull(v.iban) ? { ...(doc.payee || {}), iban: v.iban.replace(/\s/g, '').toUpperCase() } : null,
+    currency: v.currency, payee: !selfBilled && orNull(v.iban) ? { ...(doc.payee || {}), iban: v.iban.replace(/\s/g, '').toUpperCase() } : null,
     noteInternal: orNull(v.note)
   };
   if (v.paymentMethod) next.paymentMethod = v.paymentMethod;
   else delete next.paymentMethod;
   if (amountsChanged(doc, net, vat, total) || !(doc.lines || []).length) {
-    const fields = { total, net, vat, breakdown: net !== null && vat !== null ? breakdownFor(doc.totals && doc.totals.breakdown, net, vat, seller.vatPayer) : [] };
-    const lineName = ((doc.lines || []).find(l => l.name) || {}).name || seller.name;
-    next.lines = draftLines(fields, { lineName, vatPayer: seller.vatPayer });
-    next.totals = receivedTotals(next, fields);
+    const zero = selfBilled ? selfBilledZeroCategory(typed, seller.vatPayer) : null;
+    const amounts = { total, net, vat, breakdown: net !== null && vat !== null ? breakdownFor(doc.totals && doc.totals.breakdown, net, vat, seller.vatPayer, zero) : [] };
+    const lineName = ((doc.lines || []).find(l => l.name) || {}).name || typed.name;
+    next.lines = draftLines(amounts, { lineName, vatPayer: seller.vatPayer });
+    next.totals = receivedTotals(next, amounts);
+  }
+  if (selfBilled) {
+    // A sale in another currency keeps the ECB rate the review fetched (review-fx.js), as an issued invoice does.
+    if (v.currency === 'EUR') Object.assign(next, { fxRate: null, fxRateDate: null, fxSource: null });
+    else if (v.fxRate) Object.assign(next, { fxRate: v.fxRate, fxRateDate: v.fxRateDate || null, fxSource: v.fxSource || 'ECB' });
+    // A sale: no expense category, deduction or supplier's cash scheme.
+    next = withExpenseCategory(next, null);
+    next.vatDeductionPeriod = null;
+    delete next.supplierCashBasis;
+    return next;
   }
   next = withExpenseCategory(next, orNull(v.category));
   next.vatDeductionPeriod = orNull(v.vatDeductionPeriod) || vatDeductionPeriodOf(next, company);

@@ -12,7 +12,8 @@ import { computeTotals } from '../../vat/index.js';
 import { cashLimitCheck, isBusinessParty } from './cash-rules.js';
 
 export const EKASA_METHODS = Object.freeze(['CASH', 'CARD', 'QR_ON_SITE']);
-const INVOICE_KINDS = new Set(['INVOICE', 'PROFORMA', 'ADVANCE_TAX_DOC', 'DEBIT_NOTE']);
+// A self-billed invoice is an invoice of the company made out by its customer: paid as an invoice.
+const INVOICE_KINDS = new Set(['INVOICE', 'PROFORMA', 'ADVANCE_TAX_DOC', 'DEBIT_NOTE', 'SELF_BILLING']);
 const SALE_KINDS = new Set([...INVOICE_KINDS, 'SALES_RECEIPT']);
 
 /**

@@ -4,7 +4,7 @@
 // and received documents do not count, nor documents in other currencies.
 import { amountDue, documentStatus, add, cmp, round, localDate } from '@we-invoice/core';
 
-const RECEIVABLE = ['INVOICE', 'PROFORMA', 'DEBIT_NOTE'];
+const RECEIVABLE = ['INVOICE', 'PROFORMA', 'DEBIT_NOTE', 'SELF_BILLING'];
 const OPEN = ['ISSUED', 'SENT', 'PARTIALLY_PAID', 'OVERDUE'];
 
 export function traySummary(documents, company, today = localDate()) {

@@ -57,13 +57,27 @@ async function printPdf(doc, company, documents) {
   }
 }
 
+const sameId = (a, b) => Boolean(a) && Boolean(b) && String(a).replace(/\s/g, '').toUpperCase() === String(b).replace(/\s/g, '').toUpperCase();
+
+/**
+ * Whether a document is a self-billed invoice the customer made out for the company: its document, typed in from
+ * the received document form. It is not sent, copied or edited as an invoice of the company, and it is corrected
+ * in the form it was typed in.
+ */
+export function selfBilledForCompany(doc, company) {
+  if (!doc || doc.kind !== 'SELF_BILLING' || !company) return false;
+  return sameId(doc.seller?.ico, company.ico) || sameId(doc.seller?.icDph, company.icDph);
+}
+
 export function detailActions({ doc, row, company, route, documents }) {
   const store = () => salesStore();
   const contact = () => allContacts().find(c => c.id === doc.contactId) || null;
   const open = (target, mode = 'view') => { window.location.hash = salesHash(routeForKind(target.kind) || route, { id: target.id, mode }); };
   const canWrite = () => !isDemo() && Boolean(store()) && !store().readOnly;
+  const customers = selfBilledForCompany(doc, company);
 
   async function edit() {
+    if (customers) { window.location.hash = `#/received/${encodeURIComponent(doc.id)}`; return; }
     if (blockingPeriod(doc, doc, company)) { showToast(t('errors.TAX_PERIOD_CLOSED'), { type: 'error' }); return; }
     const check = canEdit(doc);
     if (check.editable) {
@@ -160,8 +174,8 @@ export function detailActions({ doc, row, company, route, documents }) {
     const btn = (label, iconName, onclick, attrs = {}) => h('button', { type: 'button', class: 'btn', onclick, ...attrs }, icon(iconName), label);
     const more = [
       btn(t('documents.action.print'), 'printer', () => printPdf(doc, company, documents)),
-      isTaxDocument(doc.kind) ? btn(t('documents.action.peppol'), 'send', () => emit('peppol:send', { documentId: doc.id }), { id: 'detail-peppol' }) : null,
-      btn(t('documents.action.copy'), 'copy', copy, { id: 'detail-copy' }),
+      isTaxDocument(doc.kind) && !customers ? btn(t('documents.action.peppol'), 'send', () => emit('peppol:send', { documentId: doc.id }), { id: 'detail-peppol' }) : null,
+      customers ? null : btn(t('documents.action.copy'), 'copy', copy, { id: 'detail-copy' }),
       doc.kind === 'INVOICE' ? btn(t('documents.action.recurring'), 'repeat', () => emit('recurring:from-document', { documentId: doc.id }), { id: 'detail-recurring' }) : null,
       ...availableConversions(doc, documents).map(target => btn(t(`documents.convert.${target}`), 'file-plus-2', () => convert(target), { dataset: { convert: target } })),
       ...manual.map(s => btn(t(`documents.status.set.${s}`), 'check', () => status(s), { dataset: { setStatus: s } })),
@@ -169,7 +183,7 @@ export function detailActions({ doc, row, company, route, documents }) {
     ].filter(Boolean);
     return [
       btn(t('documents.action.pdf'), 'download', () => downloadPdf(doc, { company, documents }), { id: 'detail-pdf' }),
-      btn(t('documents.action.send'), 'mail', () => emit('document:send', { documentId: doc.id }), { id: 'detail-send' }),
+      customers ? null : btn(t('documents.action.send'), 'mail', () => emit('document:send', { documentId: doc.id }), { id: 'detail-send' }),
       isPayable(doc.kind) && row.status !== 'CANCELLED' ? btn(t('documents.action.addPayment'), 'banknote', pay, { id: 'detail-add-payment', class: 'btn btn-primary' }) : null,
       btn(t('documents.action.edit'), 'pencil-line', edit, { id: 'detail-edit' }),
       h('details', { class: 'more-actions' }, h('summary', { class: 'btn btn-ghost' }, icon('ellipsis'), t('documents.action.more')), h('div', { class: 'more-menu' }, more))

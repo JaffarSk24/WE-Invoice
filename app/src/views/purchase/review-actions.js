@@ -3,9 +3,12 @@
 // delete. Each returns the saved document; errors go to the caller. A
 // change that touches a closed VAT period is refused (TAX_PERIOD_CLOSED);
 // a document still waiting in the Inbox does not count as booked yet.
-import { draftFromRecognition, emptyRecognition, pickFieldValue } from '@we-invoice/core';
-import { applyValues } from './review-values.js';
-import { rememberSupplier } from './supplier.js';
+// A stored document with payments or advances linked does not switch
+// between a received kind and a self-billed invoice: the money went the
+// other way (SELF_BILLED_SWITCH_PAID).
+import { CoreError, draftFromRecognition, emptyRecognition, pickFieldValue } from '@we-invoice/core';
+import { applyValues, SELF_BILLED } from './review-values.js';
+import { rememberSupplier, rememberCustomer } from './supplier.js';
 import { withPayment, receivedStatus } from './data.js';
 import { deleteFile } from './file-store.js';
 import { cashVoucherForPayment } from '../money/cash/payment-cash.js';
@@ -27,10 +30,15 @@ export async function saveDocument(store, opened, values, { regions = {}, isNew 
   // The panels beside the form (payments, the supplier's correcting document) save to the store on their own,
   // so the stored bill, not the copy from the time the screen opened, is the base of the save.
   const doc = (!isNew && store.get('documents', opened.id)) || opened;
+  const switched = (doc.kind === SELF_BILLED) !== (values.kind === SELF_BILLED);
+  const advance = (d) => (d.links || []).some(l => l.kind === 'ADVANCE_PAID' && (d === doc || l.docId === doc.id));
+  const linked = (doc.payments || []).length || advance(doc) || store.list('documents').some(d => !d.deleted && d.id !== doc.id && advance(d));
+  if (!isNew && switched && linked) throw new CoreError('SELF_BILLED_SWITCH_PAID', 'remove the payments and advances before the kind changes sides');
   let next = applyValues(doc, values, { company });
   if (next.status === 'TO_PROCESS' || isNew) next.status = 'PROCESSED';
   if (next.inbox) next.inbox = { ...next.inbox, needsConfirmation: false, confirmedAt: new Date().toISOString() };
   assertPeriodOpen(isNew || doc.status === 'TO_PROCESS' ? null : doc, next, company);
+  if (next.kind === SELF_BILLED) return saveSelfBilled(store, next, isNew);
   const contact = await rememberSupplier(store, next, {
     category: values.category || undefined, paymentMethod: values.paymentMethod || undefined, regions
   });
@@ -44,6 +52,18 @@ export async function saveDocument(store, opened, values, { regions = {}, isNew 
   const { id, createdAt, updatedAt, ...patch } = next;
   void createdAt; void updatedAt;
   return store.update('documents', id, patch);
+}
+
+// A self-billed invoice is a sale made out by the customer: its status is
+// the one of an issued invoice (paid or overdue follow from its payments),
+// its number the customer's, and the customer is remembered as a contact.
+async function saveSelfBilled(store, next, isNew) {
+  const contact = await rememberCustomer(store, next);
+  const doc = { ...next, seriesId: null, status: next.status === 'CANCELLED' ? 'CANCELLED' : 'ISSUED',
+    ...(contact ? { contactId: contact.id, buyer: { ...next.buyer, contactId: contact.id } } : {}) };
+  const { id, createdAt, updatedAt, ...fields } = doc;
+  void createdAt; void updatedAt;
+  return isNew ? store.insert('documents', fields) : store.update('documents', id, fields);
 }
 
 /** Records a payment; one in cash also gets its expense voucher in the cash book. */

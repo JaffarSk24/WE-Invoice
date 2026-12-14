@@ -16,7 +16,7 @@ import { partnerCountry } from './treatment.js';
 
 // An advance tax document is left out: its final invoice carries the whole
 // supply, so counting both would count the advance twice.
-const KINDS = ['INVOICE', 'CREDIT_NOTE', 'DEBIT_NOTE', 'SALES_RECEIPT'];
+const KINDS = ['INVOICE', 'CREDIT_NOTE', 'DEBIT_NOTE', 'SELF_BILLING', 'SALES_RECEIPT'];
 const COUNTED = ['S', 'Z', 'O'];
 export const WARNING_SHARE = '0.8';
 

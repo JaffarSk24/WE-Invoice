@@ -4,7 +4,7 @@
 // opens under the list it is shown in.
 
 export const LIST_ROUTES = Object.freeze({
-  invoices: { kinds: ['INVOICE', 'ADVANCE_TAX_DOC'], newKinds: ['INVOICE'], title: 'nav.invoices', icon: 'file-text' },
+  invoices: { kinds: ['INVOICE', 'ADVANCE_TAX_DOC', 'SELF_BILLING'], newKinds: ['INVOICE'], title: 'nav.invoices', icon: 'file-text' },
   proformas: { kinds: ['PROFORMA'], newKinds: ['PROFORMA'], title: 'nav.proformas', icon: 'file-plus-2' },
   'credit-notes': { kinds: ['CREDIT_NOTE', 'DEBIT_NOTE'], newKinds: ['CREDIT_NOTE', 'DEBIT_NOTE'], title: 'nav.creditNotes', icon: 'file-minus' },
   quotes: { kinds: ['QUOTE'], newKinds: ['QUOTE'], title: 'nav.quotes', icon: 'clipboard-list' },

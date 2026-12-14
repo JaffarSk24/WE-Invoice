@@ -44,6 +44,9 @@ export default {
   "purchase.section.booking": "Проводка",
   "purchase.field.kind": "Вид документа",
   "purchase.field.supplierName": "Название поставщика",
+  "purchase.section.customer": "Покупатель",
+  "purchase.field.customerName": "Название покупателя",
+  "purchase.selfBilling.hint": "Счёт за вас выставил покупатель: поставщик здесь ваша фирма, покупателя укажите выше, а номер перепишите со счёта. Документ попадёт в выставленные счета и не получит номер из вашей нумерации.",
   "purchase.field.ico": "IČO",
   "purchase.field.dic": "DIČ",
   "purchase.field.icDph": "IČ DPH",
@@ -78,6 +81,7 @@ export default {
   "purchase.source.user": "Выбрано вами",
   "purchase.review.check": "Проверьте",
   "purchase.review.notice": "Мы распознали данные автоматически. Проверьте их перед сохранением, особенно отмеченные поля.",
+  "purchase.review.ownSupplier": "Поставщиком этого документа указана сама фирма. Если это копия документа, выставленного фирмой, удалите его; кредитная нота, которую для фирмы составил клиент, исправляется в продажах.",
   "purchase.review.pick": "Выбрать на превью",
   "purchase.review.pickField": "Выбрать поле {field} на превью",
   "purchase.review.pickInvalid": "Текст «{text}» не подходит для этого поля.",
@@ -140,6 +144,7 @@ export default {
   "purchase.paymentMethod.QR_ON_SITE": "По QR-коду на месте",
   "purchase.error.required": "Это поле обязательно.",
   "purchase.error.kind": "Выберите вид документа.",
+  "purchase.error.ownCustomer": "Покупателем не может быть ваша фирма.",
   "purchase.error.ico": "У IČO неверная контрольная сумма.",
   "purchase.error.dic": "DIČ указан в неверном формате.",
   "purchase.error.icDph": "IČ DPH указан в неверном формате.",
@@ -193,5 +198,6 @@ export default {
   "errors.OCR_LOAD_FAILED": "Не удалось запустить распознавание текста.",
   "errors.OCR_FAILED": "Не удалось распознать текст на изображении.",
   "errors.EKASA_RECEIPT_NOT_FOUND": "Чек в eKasa не найден.",
-  "errors.PURCHASE_SAVE_FAILED": "Не удалось сохранить документ."
+  "errors.PURCHASE_SAVE_FAILED": "Не удалось сохранить документ.",
+  "errors.SELF_BILLED_SWITCH_PAID": "У документа есть оплаты или связанные авансы. Сначала удалите их, затем измените вид документа."
 };

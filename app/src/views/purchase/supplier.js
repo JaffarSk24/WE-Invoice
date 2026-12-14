@@ -35,6 +35,20 @@ function newContact(doc, template) {
 }
 
 /**
+ * The customer contact of a self-billed invoice (the buyer made it out for
+ * the company): found like a supplier, created when missing.
+ */
+export async function rememberCustomer(store, doc) {
+  const b = doc.buyer || {};
+  if (!b.name) return null;
+  const existing = (b.contactId && store.get('contacts', b.contactId)) || supplierContactOf(store, { ico: b.ico, icDph: b.icDph, iban: null, supplierName: b.name });
+  if (existing) return existing;
+  const { purchaseTemplate, ...fields } = newContact({ seller: b, payee: null }, null);
+  void purchaseTemplate;
+  return store.insert('contacts', { ...fields, tags: ['customer'] });
+}
+
+/**
  * Creates or updates the supplier contact of a confirmed document and
  * teaches it the user's choices. Returns the contact. A document without
  * a supplier name gets no contact.
