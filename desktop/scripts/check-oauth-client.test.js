@@ -5,12 +5,14 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const hook = require('./check-oauth-client.cjs');
 const { checkOauthClient, EXPECTED_CLIENT_SHA256 } = hook;
 const sha = (s) => createHash('sha256').update(s).digest('hex');
-const SCRIPT = new URL('./check-oauth-client.cjs', import.meta.url).pathname;
+// fileURLToPath, not URL.pathname: a folder name with a space would stay %20.
+const SCRIPT = fileURLToPath(new URL('./check-oauth-client.cjs', import.meta.url));
 
 function dirWith(content) {
   const dir = mkdtempSync(join(tmpdir(), 'oauth-'));
