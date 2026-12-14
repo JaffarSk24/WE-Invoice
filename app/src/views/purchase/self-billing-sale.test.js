@@ -5,6 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import { applyValues, valuesOf, selfBilledZeroCategory } from './review-values.js';
 import { withSelfBilledRate } from './review-fx.js';
+import { draftLines, receivedTotals } from '@we-invoice/core';
 import { selfBilledForCompany } from '../editor/detail-actions.js';
 import { traySummary } from '../documents/tray-summary.js';
 import { isSale } from '../dashboard/metrics.js';
@@ -25,6 +26,32 @@ describe('a self-billed invoice is a sale of the company', () => {
     expect(category({ icDph: 'SK2020000002' })).toBe('E');
     expect(category({ icDph: 'IE6388047V' }, { ...payer, vatMode: 'NONE', icDph: null })).toBe('O');
     expect(selfBilledZeroCategory({ name: 'Customer Inc', address: { country: 'US' } }, true)).toBe('O');
+  });
+
+  it('takes the category of its customer on the lines the Inbox drafted, also when the amounts stay', () => {
+    const drafted = (fields) => {
+      const doc = { ...blank, status: 'TO_PROCESS', seller: { name: payer.name, ico: payer.ico }, buyer: { name: 'Customer Ltd' }, lines: draftLines(fields, { lineName: 'Services' }) };
+      return { ...doc, totals: receivedTotals(doc, fields) };
+    };
+    const sale = (doc) => applyValues(doc, { ...valuesOf(doc, { company: payer }), kind: 'SELF_BILLING', supplierName: 'Customer Ltd', icDph: 'IE1234567T', number: 'SB-1', issueDate: '2026-11-30' }, { company: payer });
+    // Only the total recognised: one line O, breakdown O.
+    const onlyTotal = drafted({ total: '250.00' });
+    expect(onlyTotal.lines[0].vatCategory).toBe('O');
+    const first = sale(onlyTotal);
+    expect(first.lines.map(l => [l.vatCategory, l.vatRate])).toEqual([['AE', null]]);
+    expect(first.totals.breakdown.map(b => [b.category, b.base, b.vat])).toEqual([['AE', '250.00', '0.00']]);
+    expect(first.totals).toMatchObject({ net: '250.00', vat: '0.00', payable: '250.00' });
+    // Net and a zero VAT recognised: one line S without a rate, no breakdown.
+    const zeroVat = drafted({ total: '250.00', net: '250.00', vat: '0.00' });
+    expect(zeroVat.lines[0]).toMatchObject({ vatCategory: 'S', vatRate: null });
+    const second = sale(zeroVat);
+    expect(second.lines.map(l => [l.vatCategory, l.vatRate])).toEqual([['AE', null]]);
+    expect(second.totals.breakdown.map(b => [b.category, b.base, b.vat])).toEqual([['AE', '250.00', '0.00']]);
+    // A Slovak customer keeps the exempt supply; a line with its rate is left as it is.
+    const slovak = applyValues(zeroVat, { ...valuesOf(zeroVat, { company: payer }), kind: 'SELF_BILLING', supplierName: 'Odberatel s. r. o.', icDph: 'SK2020000002', number: 'SB-2', issueDate: '2026-11-30' }, { company: payer });
+    expect(slovak.totals.breakdown.map(b => b.category)).toEqual(['E']);
+    const taxed = drafted({ total: '123.00', net: '100.00', vat: '23.00', breakdown: [{ category: 'S', rate: '23', base: '100.00', vat: '23.00' }] });
+    expect(sale(taxed).lines.map(l => [l.vatCategory, l.vatRate])).toEqual([['S', '23']]);
   });
 
   it('is offered from the Inbox only for an invoice that is not a copy of the company own one', () => {

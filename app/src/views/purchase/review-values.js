@@ -121,6 +121,33 @@ export function selfBilledZeroCategory(buyer, vatPayer) {
   return EU_COUNTRIES.includes(country) || country === 'XI' ? 'AE' : 'O';
 }
 
+const zeroAmount = (v) => !/[1-9]/.test(String(v ?? ''));
+
+// A self-billed invoice without tax: its lines without tax (another category than S, or S without a rate, as the
+// Inbox drafts them from a total or a zero VAT) take the category of its customer even when the amounts stay, and
+// the breakdown is built again from them.
+function withSelfBilledZeroLines(doc, { total, net, vat }, zero) {
+  const lines = doc.lines || [];
+  if (!zero || (vat !== null && !zeroAmount(vat)) || !lines.length) return doc;
+  let rewritten = false;
+  let zeroLines = 0;
+  const next = lines.map(l => {
+    if ((l.kind && l.kind !== 'ITEM') || (l.vatCategory === 'S' && !zeroAmount(l.vatRate))) return l;
+    zeroLines += 1;
+    if (l.vatCategory === zero && (l.vatRate === null || l.vatRate === undefined)) return l;
+    rewritten = true;
+    const kept = l.vatCategory === zero;
+    return { ...l, vatCategory: zero, vatRate: null, exemptionReasonCode: kept ? l.exemptionReasonCode ?? null : null, exemptionReasonText: kept ? l.exemptionReasonText ?? null : null };
+  });
+  if (!zeroLines) return doc;
+  const breakdown = (doc.totals && doc.totals.breakdown) || [];
+  const stale = !breakdown.length || breakdown.some(b => b.category !== zero && zeroAmount(b.vat));
+  if (!rewritten && !stale) return doc;
+  const out = { ...doc, lines: next };
+  out.totals = receivedTotals(out, { total, net, vat });
+  return out;
+}
+
 function amountsChanged(doc, net, vat, total) {
   const t = doc.totals || {};
   const same = (a, b) => (a === null && (b === null || b === undefined)) || (a !== null && b !== undefined && b !== null && cmp(a, b) === 0);
@@ -174,6 +201,7 @@ export function applyValues(doc, v, { company = null } = {}) {
     next.lines = draftLines(amounts, { lineName, vatPayer: seller.vatPayer });
     next.totals = receivedTotals(next, amounts);
   }
+  if (selfBilled) next = withSelfBilledZeroLines(next, { total, net, vat }, selfBilledZeroCategory(typed, seller.vatPayer));
   if (selfBilled) {
     // A sale in another currency keeps the ECB rate the review fetched (review-fx.js), as an issued invoice does.
     if (v.currency === 'EUR') Object.assign(next, { fxRate: null, fxRateDate: null, fxSource: null });
