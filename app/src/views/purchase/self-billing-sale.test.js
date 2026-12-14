@@ -20,11 +20,11 @@ const category = (over, company = payer) => applyValues(blank, typed(over), { co
 
 describe('a self-billed invoice is a sale of the company', () => {
   it('takes the VAT category of a sale without tax from its customer', () => {
-    expect(category({ icDph: 'IE6388047V' })).toBe('AE');
+    expect(category({ icDph: 'IE1234567T' })).toBe('AE');
     expect(category({ icDph: 'EL123456789' })).toBe('AE');
     expect(category({ icDph: '' })).toBe('E');
     expect(category({ icDph: 'SK2020000002' })).toBe('E');
-    expect(category({ icDph: 'IE6388047V' }, { ...payer, vatMode: 'NONE', icDph: null })).toBe('O');
+    expect(category({ icDph: 'IE1234567T' }, { ...payer, vatMode: 'NONE', icDph: null })).toBe('O');
     expect(selfBilledZeroCategory({ name: 'Customer Inc', address: { country: 'US' } }, true)).toBe('O');
   });
 
