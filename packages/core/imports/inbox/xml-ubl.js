@@ -92,6 +92,8 @@ export function readUbl(root) {
   const taxTotals = children(root, 'TaxTotal').filter(t => child(t, 'TaxSubtotal'));
   return {
     kind: credit ? 'RECEIVED_CREDIT_NOTE' : textAt(root, 'InvoiceTypeCode') === '386' ? 'RECEIVED_ADVANCE_TAX_DOC' : 'RECEIVED_INVOICE',
+    // The type code itself, so the review can tell a self-billed invoice (389) from a copy of the company's own one.
+    invoiceTypeCode: textAt(root, 'InvoiceTypeCode') || null,
     number: textAt(root, 'ID'),
     issueDate: date(root, 'IssueDate'),
     taxDate: date(root, 'TaxPointDate') || date(root, 'Delivery/ActualDeliveryDate'),

@@ -13,6 +13,11 @@ import { withCategory } from './categories.js';
 const digits = (value, max) => (value && new RegExp(`^\\d{1,${max}}$`).test(String(value)) ? String(value) : null);
 const RECEIVED = ['RECEIVED_INVOICE', 'RECEIVED_CREDIT_NOTE', 'EXPENSE_RECEIPT', 'RECEIVED_PROFORMA', 'RECEIVED_ADVANCE_TAX_DOC'];
 
+const idOf = (v) => (v ? String(v).replace(/\s/g, '').toUpperCase() : null);
+// Whether IČO or IČ DPH of recognised ids are the company's own.
+const isCompany = (ico, icDph, company) => Boolean(company
+  && ((idOf(ico) && idOf(ico) === idOf(company.ico)) || (idOf(icDph) && idOf(icDph) === idOf(company.icDph))));
+
 function emptyAddress(country = 'SK') {
   return { street: '', city: '', zip: '', country };
 }
@@ -129,6 +134,10 @@ export function draftFromRecognition(recognition, ctx) {
   const template = ctx.template || {};
   const kind = RECEIVED.includes(f.kind) ? f.kind : 'RECEIVED_INVOICE';
   const seller = supplierSnapshot(f, ctx.contact);
+  // An invoice the company itself issued, such as one its customer made out
+  // for it (self-billing): the recognised buyer stays the buyer, so the
+  // review can offer it as the customer.
+  const issuedByCompany = isCompany(f.ico, f.icDph, ctx.company) && f.buyerName && !isCompany(f.buyerIco, f.buyerIcDph, ctx.company);
   const doc = {
     kind,
     status: 'TO_PROCESS',
@@ -144,7 +153,7 @@ export function draftFromRecognition(recognition, ctx) {
     receivedDate: ctx.today,
     currency: f.currency || 'EUR',
     seller,
-    buyer: ctx.company ? companySnapshot(ctx.company) : { name: '' },
+    buyer: issuedByCompany ? buyerSnapshot(f) : ctx.company ? companySnapshot(ctx.company) : { name: '' },
     contactId: seller.contactId,
     lines: draftLines(f, { lineName: template.lineName || ctx.lineName, vatPayer: seller.vatPayer }),
     docDiscount: null,
@@ -166,7 +175,9 @@ export function draftFromRecognition(recognition, ctx) {
       sources: { ...recognition.sources },
       needsConfirmation: recognition.needsConfirmation,
       receiptId: recognition.receipt ? recognition.receipt.receiptId || null : null,
-      okp: recognition.receipt ? recognition.receipt.okp || null : null
+      okp: recognition.receipt ? recognition.receipt.okp || null : null,
+      // The e-invoice type code (UBL 380, 389 ...) when the file named one.
+      ...(f.invoiceTypeCode ? { invoiceTypeCode: String(f.invoiceTypeCode) } : {})
     }
   };
   const method = template.paymentMethod || (kind !== 'EXPENSE_RECEIPT' && (f.iban || f.vs) ? 'TRANSFER' : null);

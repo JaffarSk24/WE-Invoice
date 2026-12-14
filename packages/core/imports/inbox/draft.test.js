@@ -37,6 +37,20 @@ describe('draft received document', () => {
     expect(validDocument({ ...doc, id: 'x', createdAt: '2026-10-18T10:00:00Z', updatedAt: '2026-10-18T10:00:00Z' }), JSON.stringify(validDocument.errors)).toBe(true);
   });
 
+  it('keeps the recognised buyer of an invoice the company itself issued, and the company as buyer of every other', () => {
+    const recognition = recognizeXml(read('xml/ubl-invoice-sk.xml'));
+    const issuer = { ...company, name: 'Tlačiareň Orava s.r.o.', ico: '45551235', dic: '2030556605', icDph: 'SK2030556605' };
+    const own = draftFromRecognition(recognition, { ...ctx, company: issuer });
+    expect(own.seller).toMatchObject({ ico: '45551235', icDph: 'SK2030556605' });
+    expect(own.buyer).toMatchObject({ ico: '36123455', contactId: null });
+    expect(own.buyer.name).not.toBe('');
+    const ordinary = draftFromRecognition(recognition, ctx);
+    expect(ordinary.buyer).toMatchObject({ name: company.name, ico: '36123455', address: company.address });
+    // The company on both sides keeps the company as the buyer.
+    const both = draftFromRecognition(recognition, { ...ctx, company: { ...company, icDph: 'SK2030556605' } });
+    expect(both.buyer).toMatchObject({ name: company.name, ico: '36123455' });
+  });
+
   it('makes one line per VAT rate from a text and keeps the printed VAT', () => {
     const doc = draftFromRecognition(extractInvoiceFields(read('text/sk-invoice-multirate.txt'), ctx), ctx);
     expect(doc.lines.map(l => [l.unitPrice, l.vatRate, l.name])).toEqual([['1250.00', '23', 'Nákup'], ['400.00', '19', 'Nákup'], ['80.00', '5', 'Nákup']]);
