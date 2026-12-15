@@ -64,6 +64,20 @@ describe('a supplier whose VS is the customer number and two equal payments', ()
     expect(matchBankTx(pay('t-feb', '2026-02-20', null), [mar], [SUPPLIER])[0]).toMatchObject({ docId: 'inv-mar' });
   });
 
+  it('confirms each payment recorded by hand on the invoice its VS names, even when the dates of the two were typed crosswise', () => {
+    // Both invoices were marked paid by hand before the statement came, with the payment dates swapped; the statement then
+    // tied each line to the payment of the same amount and date, the February line to the March invoice. Invented data.
+    const paidByHand = (id, number, issueDate, paymentId, date) => ({
+      ...received(id, number, issueDate), status: 'PAID',
+      payments: [{ id: paymentId, date, amount: '3.00', currency: 'EUR', method: 'ONLINE', source: 'MANUAL', bankTxId: null }]
+    });
+    const feb = paidByHand('inv-feb', '7100000001', '2026-02-05', 'p-on-feb', '2026-03-20');
+    const mar = paidByHand('inv-mar', '7100000002', '2026-03-05', 'p-on-mar', '2026-02-20');
+    const results = matchStatement([pay('t-feb', '2026-02-20', '7100000001'), pay('t-mar', '2026-03-20', '7100000002')], [mar, feb], [SUPPLIER]);
+    expect(results.map(r => r.preselected?.docId)).toEqual(['inv-feb', 'inv-mar']);
+    expect(results.map(r => r.preselected?.allocations[0].paymentId)).toEqual(['p-on-feb', 'p-on-mar']);
+  });
+
   it('reads no symbol from a number with letters', () => {
     const d = received('inv-x', 'FV-2026-7', '2026-02-05');
     expect(matchBankTx(pay('t1', '2026-02-20', '20267'), [d])[0]?.reason).not.toBe('VS_AMOUNT');
