@@ -1,6 +1,10 @@
 // Matching rules for one transaction and one document (03-features.md
 // § 3.9), strongest first:
-//   VS + amount              100  exact payment
+//   VS + amount              100  exact payment; the VS of the payment
+//                                 may be the document number, as with a
+//                                 supplier whose own VS is the customer
+//                                 number and who asks for the invoice
+//                                 number in the payment
 //   IBAN + amount             90
 //   VS, other amount          85  partial payment or overpayment
 //   number in message         80  (70 with another amount)
@@ -13,6 +17,7 @@
 // Every proposal carries its reasons as codes, so the interface explains
 // it in the user's language, and the amount it would record.
 import { abs, round, cmp, sub } from '../../../money/index.js';
+import { symbolDigits } from '../text.js';
 import { docVs, partyIban, partyOf, namesMatch, searchText, digitRuns } from './candidates.js';
 
 export const CONFIDENCE = Object.freeze({
@@ -45,6 +50,15 @@ function numberInText(doc, text) {
   return number.length >= 4 && text.includes(number);
 }
 
+// The document number as a variable symbol: only a number made of digits (spaces, dashes and slashes aside) of at least four of them, so a
+// number like FV-12 never turns into a symbol that a payment of another document could carry by chance.
+function numberAsVs(doc) {
+  const number = String(doc.number || '');
+  if (!/^[\d\s\-/]+$/.test(number)) return null;
+  const digits = symbolDigits(number);
+  return digits && digits.length >= 4 ? digits : null;
+}
+
 /** What ties a transaction to one candidate: the facts the rules use. */
 export function evidence(tx, candidate, openByParty = 1) {
   const paid = round(abs(tx.amount), 2);
@@ -55,7 +69,7 @@ export function evidence(tx, candidate, openByParty = 1) {
   return {
     paid,
     amount: cmp(paid, candidate.open) === 0,
-    vs: Boolean(vs && tx.vs && vs === tx.vs),
+    vs: Boolean(tx.vs && ((vs && vs === tx.vs) || numberAsVs(candidate.doc) === tx.vs)),
     vsInText: Boolean(vs && !tx.vs && vs.length >= 4 && digitRuns(tx).has(vs)),
     iban: Boolean(iban && tx.counterpartyIban && iban === tx.counterpartyIban),
     number: numberInText(candidate.doc, searchText(tx)),

@@ -43,7 +43,7 @@ export function matchBankTx(tx, documents, contacts = [], options = {}) {
   const party = partyGroup(tx, candidates);
   const single = candidates.map(c => unnamed(scoreCandidate(tx, c, perParty(c)), c, party)).filter(Boolean);
   const recorded = recordedFor(tx, documents, contacts, options.taken).map(c => recordedProposal(tx, c)).filter(Boolean);
-  const all = [...single, ...multiProposals(tx, candidates), ...recorded];
+  const all = issuedBy(tx, [...single, ...multiProposals(tx, candidates), ...recorded], documents);
   const seen = new Set();
   return all
     // An open document goes before a payment recorded by hand at the same confidence.
@@ -55,6 +55,20 @@ export function matchBankTx(tx, documents, contacts = [], options = {}) {
       return true;
     })
     .slice(0, MAX_PROPOSALS);
+}
+
+// A payment never pays a document issued after the day of the payment by its amount alone while another proposal is left: two equal amounts
+// of one supplier would otherwise pair by the order of the documents, the earlier payment with the later invoice. A proposal that names the
+// document (its variable symbol or its number) always stays, whatever its date: money paid ahead by the VS of the invoice to come, or a card
+// payment in a shop that issues the invoice when it ships, pays exactly that document. Only when every proposal is for a later document (an
+// advance paid before the invoice, a date typed wrong) the unnamed ones stay too.
+function issuedBy(tx, proposals, documents) {
+  if (!tx.date) return proposals;
+  const byId = new Map((documents || []).map(d => [d.id, d]));
+  const later = (p) => p.docIds.some(id => { const d = byId.get(id); return Boolean(d?.issueDate && d.issueDate > tx.date); });
+  const named = (p) => (p.reasons || []).some(r => NAMED.has(r));
+  const kept = proposals.filter(p => named(p) || !later(p));
+  return kept.some(p => !later(p)) ? kept : proposals;
 }
 
 // One document picked by the amount (IBAN, name or card, no symbol or
