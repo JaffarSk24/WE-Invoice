@@ -21,6 +21,8 @@ export function createPeppolService({ getStore, transport, emit, buildPdf = null
   const syncing = new Map();
   // When each number was asked for one by one, and when each company's list was last read (kept for the run of the app).
   const asked = new Map();
+  // The number of each sent record, read once from its XML (the provider's list has none).
+  const numbers = new Map();
   const lastSync = new Map();
 
   function store() {
@@ -78,7 +80,7 @@ export function createPeppolService({ getStore, transport, emit, buildPdf = null
     if (syncing.has(key)) return syncing.get(key);
     const last = lastSync.get(key);
     if (last && Date.parse(now()) - Date.parse(last) < maxAgeMs) return Promise.resolve(null);
-    const run = createSentSync({ store: s, connect, emit, now, asked, isSending: (id) => sending.has(id) }).run()
+    const run = createSentSync({ store: s, connect, emit, now, asked, numbers, isSending: (id) => sending.has(id) }).run()
       .then((result) => { lastSync.set(key, now()); return { ...result, companyId: key }; })
       .finally(() => { syncing.delete(key); });
     syncing.set(key, run);

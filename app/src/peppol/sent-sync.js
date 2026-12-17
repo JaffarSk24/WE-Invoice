@@ -109,11 +109,12 @@ export function stateFromRecord(document, record, providerId) {
 
 /**
  * @param {{store: object, connect: () => Promise<object>, emit?: Function, now?: () => string,
- *   asked?: Map<string, string>, isSending?: (id: string) => boolean, maxQueries?: number, askAgainMs?: number}} deps
+ *   asked?: Map<string, string>, numbers?: Map<string, string|null>, isSending?: (id: string) => boolean, maxQueries?: number, askAgainMs?: number}} deps
  *   asked: when each number was last asked for one by one (kept by the caller between runs);
+ *   numbers: the number of each record read from its XML, null when the provider keeps none (kept by the caller);
  *   isSending: a document being sent right now is left to the send
  */
-export function createSentSync({ store, connect, emit = () => {}, now = () => new Date().toISOString(), asked = new Map(), isSending = () => false, maxQueries = 100, askAgainMs = 6 * 3600000 }) {
+export function createSentSync({ store, connect, emit = () => {}, now = () => new Date().toISOString(), asked = new Map(), numbers = new Map(), isSending = () => false, maxQueries = 100, askAgainMs = 6 * 3600000 }) {
   /**
    * @returns {Promise<{supported: boolean, linked: number, updated: number, conflicts: string[], missing: string[], deferred: number}>}
    *   linked: documents sent elsewhere that now show their state; updated: documents sent from here whose state moved;
@@ -152,30 +153,63 @@ export function createSentSync({ store, connect, emit = () => {}, now = () => ne
       listed.push(...page.items);
       cursor = page.next;
     } while (cursor && ++pages < MAX_PAGES);
+
+    const owner = new Map(documents.filter(d => d.peppol?.direction === 'OUT' && d.peppol.providerMessageId).map(d => [d.peppol.providerMessageId, d.id]));
+    // The provider's list carries no numbers (Verteco): each record learns its number from the
+    // document that already follows it, else from its own XML, newest first; read once per run of the app.
+    let reads = 0;
+    let readable = typeof adapter.sentNumber === 'function';
+    for (const r of [...listed].sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')))) {
+      if (r.invoiceNumber) continue;
+      const holder = owner.has(r.id) ? documents.find(d => d.id === owner.get(r.id)) : null;
+      if (holder?.number) { r.invoiceNumber = holder.number; continue; }
+      const key = `${company.id}|${r.id}`;
+      if (numbers.has(key)) { r.invoiceNumber = numbers.get(key); continue; }
+      if (!readable || reads >= maxQueries) continue;
+      reads++;
+      try {
+        r.invoiceNumber = await adapter.sentNumber(r.id);
+        numbers.set(key, r.invoiceNumber);
+      } catch (error) {
+        console.warn('peppol: the number of a sent document not read', error.code || error.name);
+        // This one document refused (not sign-in, limits or the network): it has no number to give, the others are read on.
+        const status = Number(error.status || 0);
+        if (status >= 400 && status < 500 && ![401, 403, 408, 429].includes(status)) numbers.set(key, null);
+        // Anything else is not an answer: no more XML this time, the numbers left are asked one by one.
+        else readable = false;
+      }
+    }
     // A whole list that names its numbers (or is empty) is the whole answer; one that does not is asked number by number.
     const named = !cursor && listed.every(r => r.invoiceNumber);
     const byNumber = new Map();
     for (const r of listed) if (r.invoiceNumber) byNumber.set(r.invoiceNumber, [...(byNumber.get(r.invoiceNumber) || []), r]);
-
-    const owner = new Map(documents.filter(d => d.peppol?.direction === 'OUT' && d.peppol.providerMessageId).map(d => [d.peppol.providerMessageId, d.id]));
+    // A record whose number is not known may still be one of any number: those numbers are asked as well.
+    const unnamedLeft = listed.some(r => !r.invoiceNumber);
+    const numberOf = new Map(listed.filter(r => r.invoiceNumber).map(r => [r.id, r.invoiceNumber]));
     const byDocNumber = new Map();
     for (const d of live) byDocNumber.set(d.number, [...(byDocNumber.get(d.number) || []), d]);
     let queries = 0;
 
-    for (const number of [...new Set(wanted.map(d => d.number))]) {
+    // The newest first: the invoices of these days are the ones most likely sent, and are not left behind the cap.
+    const newest = [...wanted].sort((a, b) => String(b.issueDate || '').localeCompare(String(a.issueDate || '')));
+    for (const number of [...new Set(newest.map(d => d.number))]) {
       let records = byNumber.get(number) || null;
-      if (!records && !named) {
+      if (!named && (!records || unnamedLeft)) {
         const key = `${company.id}|${number}`;
         const last = asked.get(key);
-        if (last && Date.parse(at) - Date.parse(last) < askAgainMs) continue;
-        if (queries >= maxQueries) {
-          result.deferred++;
+        const recent = last && Date.parse(at) - Date.parse(last) < askAgainMs;
+        if (!recent && queries < maxQueries) {
+          queries++;
+          asked.set(key, at);
+          const page = await adapter.sent({ invoiceNumber: number });
+          // A record known to carry another number is never taken for this one.
+          const more = (page?.items || []).filter(r => (!r.invoiceNumber || r.invoiceNumber === number) && (numberOf.get(r.id) ?? number) === number);
+          const seen = new Set((records || []).map(r => r.id));
+          records = [...(records || []), ...more.filter(r => !seen.has(r.id))];
+        } else if (!records) {
+          if (!recent) result.deferred++;
           continue;
         }
-        queries++;
-        asked.set(key, at);
-        const page = await adapter.sent({ invoiceNumber: number });
-        records = (page?.items || []).filter(r => !r.invoiceNumber || r.invoiceNumber === number);
       }
       if (!records?.length) continue;
       // Which documents of the company carry this number and go to the record's receiver.

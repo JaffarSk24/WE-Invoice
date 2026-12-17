@@ -17,7 +17,8 @@ function response(status, body, headers = {}) {
  * A SAPI-SK provider. `inbox` holds {id, xml, senderParticipantId, pdf?}; `sent` collects send bodies;
  * `records` is the list of sent documents (GET document/sent, as Verteco has it): rows of
  * {documentId, invoiceNumber, receiverParticipantId, status, ...}; `named: false` leaves the numbers out of
- * the plain list, `sentList: false` answers 404 like a provider without the list.
+ * the plain list (the number is then in the XML of each record, GET document/sent/{id}/xml, unless `wiped`),
+ * `sentList: false` answers 404 like a provider without the list.
  */
 export function createSapiProvider({ clientId = 'client', clientSecret = 'secret', inbox = [], records = [], named = true, sentList = true } = {}) {
   const state = { inbox: [...inbox], sent: [], acked: [], tokens: 0, fail: null, requests: [], records: [...records], named, sentList };
@@ -52,6 +53,12 @@ export function createSapiProvider({ clientId = 'client', clientSecret = 'secret
       const rows = state.records.filter(r => !number || r.invoiceNumber === number)
         .map(r => (state.named || number ? r : Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'invoiceNumber'))));
       return response(200, { documents: rows, nextPageToken: null });
+    }
+    const sentXml = /^document\/sent\/([^/?]+)\/xml$/.exec(path);
+    if (method === 'GET' && sentXml) {
+      const r = state.records.find(x => x.documentId === decodeURIComponent(sentXml[1]));
+      if (!r || r.wiped) return response(404, { error: { code: 'SAPI-RES-002' } });
+      return response(200, `<?xml version="1.0"?><Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"><cbc:CustomizationID>urn:cen.eu:en16931:2017</cbc:CustomizationID><cbc:ID>${r.invoiceNumber}</cbc:ID></Invoice>`);
     }
     if (method === 'GET' && path.startsWith('document/receive?')) {
       const docs = state.inbox.filter(d => !state.acked.includes(d.id));

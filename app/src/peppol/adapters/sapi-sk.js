@@ -11,6 +11,41 @@ import { unsupported, peppolDocumentTypeId, PEPPOL_PROCESS_ID, payloadText } fro
 
 const PAGE = 50;
 
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+
+/**
+ * The document's own number in a UBL invoice or credit note: the first ID
+ * element outside comments and the extensions. Null when that element is
+ * empty: a later ID (an order, a contract) is never taken instead.
+ */
+export function ublNumber(xml) {
+  const text = String(xml || '').replace(/<!--[\s\S]*?-->/g, '').replace(/<([\w.-]+:)?UBLExtensions\b[\s\S]*?<\/([\w.-]+:)?UBLExtensions>/g, '');
+  const m = /<(?:[\w.-]+:)?ID(?:\s[^>]*?)?(\/)?>/.exec(text);
+  if (!m || m[1]) return null;
+  const rest = text.slice(m.index + m[0].length);
+  const end = rest.search(/<\/(?:[\w.-]+:)?ID\s*>/);
+  if (end < 0) return null;
+  const inner = rest.slice(0, end).replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_, raw) => raw.replace(/&/g, '&amp;').replace(/</g, '&lt;'));
+  if (/</.test(inner)) return null;
+  const value = inner.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_, e) => (e[0] === '#'
+    ? String.fromCodePoint(parseInt(e[1].toLowerCase() === 'x' ? e.slice(2) : e.slice(1), e[1].toLowerCase() === 'x' ? 16 : 10))
+    : ENTITIES[e.toLowerCase()])).trim();
+  return value || null;
+}
+
+// The XML of a sent document: the bare UBL, or (another provider) wrapped in JSON like a received one.
+function sentXml(text) {
+  const trimmed = text.trimStart();
+  if (!trimmed.startsWith('{')) return text;
+  try {
+    const body = JSON.parse(trimmed);
+    const root = body?.payload && typeof body.payload === 'object' ? body.payload : body;
+    return payloadText(root?.payload ?? root?.xml ?? null) || '';
+  } catch {
+    return '';
+  }
+}
+
 /**
  * @param {{client: object, credentials: {clientId: string, clientSecret: string}, participantId: string,
  *   prefix?: string, now?: () => string}} options
@@ -87,8 +122,22 @@ export function createSapiSkAdapter({ client, credentials, participantId, prefix
     return { items, next };
   }
 
+  // The number of one sent document (cbc:ID of its UBL), read from the XML the
+  // provider keeps (GET document/sent/{id}/xml): the list itself carries no
+  // number. Null when the content is gone (retention) or unreadable.
+  async function sentNumber(id) {
+    let body;
+    try {
+      ({ body } = await call({ method: 'GET', path: p(`document/sent/${encodeURIComponent(id)}/xml`), headers: { accept: 'application/xml' }, raw: true }));
+    } catch (error) {
+      if (error.code === 'PEPPOL_NOT_FOUND' || error.status === 404) return null;
+      throw error;
+    }
+    return ublNumber(sentXml(typeof body === 'string' ? body : new TextDecoder().decode(body)));
+  }
+
   return {
-    ...(sentList ? { sent } : {}),
+    ...(sentList ? { sent, sentNumber } : {}),
     id: 'sapi-sk',
     capabilities: () => ({ send: true, receive: true, ack: true, status: false, validate: false, maxAttachmentBytes: null }),
     async test() {

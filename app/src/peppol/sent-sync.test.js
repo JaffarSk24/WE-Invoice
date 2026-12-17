@@ -52,8 +52,8 @@ describe('the list of sent documents', () => {
     expect(env.store.list('documents')).toHaveLength(1);
   });
 
-  it('asks number by number when the list does not name its numbers, and not again soon after', async () => {
-    const env = await setup({ records: [record()], named: false });
+  it('asks number by number when neither the list nor the kept XML names the numbers, and not again soon after', async () => {
+    const env = await setup({ records: [record({ wiped: true })], named: false });
     const doc = await env.store.insert('documents', invoice());
     await env.store.insert('documents', invoice({ number: '2026172' }));
     const result = await env.service.syncSent();

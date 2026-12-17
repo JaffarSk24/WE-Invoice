@@ -556,6 +556,7 @@ All notable changes to this project are documented here. The format follows [Kee
 #### Fixed (17 December)
 
 - A document sent through Verteco keeps the id Verteco gives it (providerDocumentId), so its record can be found later.
+- Invoices sent through Verteco outside the app (its portal or another program) show their state among the sent e-invoices even with hundreds of open invoices: Verteco's list of sent documents carries no invoice numbers, so the app asked about every open invoice one by one, a hundred at a time from the oldest, and the invoices of recent days were never reached. Each sent document now gives its number from the XML Verteco keeps (GET document/sent/{id}/xml, the first ID of the UBL outside comments and extensions), the newest first and at most a set number per run; a refusal of one document is skipped, any other error stops reading until the next run, and a number whose records are not all known is still asked by itself.
 
 #### Added (14 December)
 
