@@ -6,6 +6,11 @@
 const { fitBounds, readState, trackWindow } = require('./window-state.cjs');
 
 const APP_NAME = 'WE Invoice';
+// The page keeps its timers at full speed behind other windows, minimised or
+// in the tray: a download that pauses between requests (an import, Peppol)
+// would otherwise be slowed by the browser to about one step a minute and
+// take a quarter of an hour instead of a few minutes.
+const WEB_PREFERENCES = Object.freeze({ nodeIntegration: false, contextIsolation: true, sandbox: true, backgroundThrottling: false });
 // Closing waits for the page to push unsent changes to the cloud, at most
 // this long; a slow network must never trap the user in an app that will
 // not close. Anything not sent stays local and goes up on the next start.
@@ -73,7 +78,7 @@ function createMainWindow({ BrowserWindow, screen, shell, ipcMain, userData, pre
       title: APP_NAME,
       icon,
       backgroundColor: '#090b11',
-      webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, preload }
+      webPreferences: { ...WEB_PREFERENCES, preload }
     });
     if (bounds.maximized) win.maximize();
     trackWindow(win, userData);
@@ -119,4 +124,4 @@ function createMainWindow({ BrowserWindow, screen, shell, ipcMain, userData, pre
   };
 }
 
-module.exports = { createMainWindow, isExternal, APP_NAME, CLOSE_SYNC_TIMEOUT_MS };
+module.exports = { createMainWindow, isExternal, APP_NAME, CLOSE_SYNC_TIMEOUT_MS, WEB_PREFERENCES };

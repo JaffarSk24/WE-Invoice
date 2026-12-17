@@ -247,6 +247,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Desktop app
 
+#### Fixed (17 December)
+
+- The window keeps its page working at full speed behind other windows, minimised or in the tray (backgroundThrottling off), so the checks of sent e-invoices, the sync and an import that pauses between requests no longer slow down to about one step a minute while the app is not in front. The page stays sandboxed and isolated; the main window's settings are one frozen WEB_PREFERENCES in desktop/window.cjs, checked by desktop/window.test.js.
+
 #### Fixed (15 December)
 
 - A desktop build could pack another Google sign-in client than the earlier releases if a different oauth-credentials.json was at hand, and Google would then sign every user out and the new client would not see the Drive files of the old one. electron-builder now runs desktop/scripts/check-oauth-client.cjs before it packs, on every way of building (npm scripts, a direct call, the release workflow), which compares a SHA-256 of the client id with the released client and stops the build on another client or a missing file. The Windows install check in CI builds without Google sign-in on purpose and says so with WE_BUILD_WITHOUT_GOOGLE=1.
