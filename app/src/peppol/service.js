@@ -8,6 +8,7 @@ import { openConnection, peppolSettings } from './connection.js';
 import { createArchive } from './archive.js';
 import { createOutbox } from './outbox.js';
 import { createInbox } from './inbox.js';
+import { createSentSync } from './sent-sync.js';
 
 /**
  * @param {{getStore: () => object|null, transport: object, emit: Function, buildPdf?: Function, pdfName?: Function,
@@ -17,6 +18,10 @@ export function createPeppolService({ getStore, transport, emit, buildPdf = null
   const sending = new Map();
   let receiving = null;
   let ticking = null;
+  const syncing = new Map();
+  // When each number was asked for one by one, and when each company's list was last read (kept for the run of the app).
+  const asked = new Map();
+  const lastSync = new Map();
 
   function store() {
     const s = getStore();
@@ -61,6 +66,25 @@ export function createPeppolService({ getStore, transport, emit, buildPdf = null
     return receiving;
   }
 
+  /**
+   * Reads the provider's list of sent documents and gives the documents sent
+   * outside this app their state (sent-sync.js); runs once at a time per
+   * company and not again for it within maxAgeMs. Null when skipped.
+   * @param {{maxAgeMs?: number}} [options]
+   */
+  function syncSent({ maxAgeMs = 15 * 60000 } = {}) {
+    const s = store();
+    const key = s.company().id;
+    if (syncing.has(key)) return syncing.get(key);
+    const last = lastSync.get(key);
+    if (last && Date.parse(now()) - Date.parse(last) < maxAgeMs) return Promise.resolve(null);
+    const run = createSentSync({ store: s, connect, emit, now, asked, isSending: (id) => sending.has(id) }).run()
+      .then((result) => { lastSync.set(key, now()); return { ...result, companyId: key }; })
+      .finally(() => { syncing.delete(key); });
+    syncing.set(key, run);
+    return run;
+  }
+
   /** Is the company ready for background work? Quietly false when not. */
   async function ready() {
     const s = getStore();
@@ -71,12 +95,12 @@ export function createPeppolService({ getStore, transport, emit, buildPdf = null
   /**
    * Background round: retries that are due, delivery checks and, when
    * automatic receiving is on, the inbox. Errors are logged, not thrown.
-   * @returns {Promise<{retried: number, changed: object[], received: object|null}>}
+   * @returns {Promise<{retried: number, changed: object[], received: object|null, sentSync: object|null}>}
    */
   function tick() {
     if (ticking) return ticking;
     ticking = (async () => {
-      const result = { retried: 0, changed: [], received: null };
+      const result = { retried: 0, changed: [], received: null, sentSync: null };
       if (!(await ready())) return result;
       try {
         for (const document of outbox().dueRetries(now())) {
@@ -84,6 +108,11 @@ export function createPeppolService({ getStore, transport, emit, buildPdf = null
           result.retried++;
         }
         result.changed = await outbox().checkStatuses(now());
+        try {
+          result.sentSync = await syncSent();
+        } catch (error) {
+          console.warn('peppol: list of sent documents not read', error.code || error.name);
+        }
         if (peppolSettings(store().company()).autoReceive) result.received = await receiveNow();
       } catch (error) {
         console.warn('peppol: background round stopped', error.code || error.name);
@@ -121,5 +150,5 @@ export function createPeppolService({ getStore, transport, emit, buildPdf = null
     return visual.bytes;
   }
 
-  return { connect, send, sendMany, receiveNow, tick, ready, receivedPdf };
+  return { connect, send, sendMany, receiveNow, syncSent, tick, ready, receivedPdf };
 }

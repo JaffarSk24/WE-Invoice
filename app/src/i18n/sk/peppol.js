@@ -94,6 +94,11 @@ export default {
   "peppol.out.empty": "Zatiaľ žiadne eFaktúry",
   "peppol.out.emptyText": "Vystavené faktúry pre firmy sa tu zobrazia na odoslanie.",
   "peppol.out.downloadXml": "Stiahnuť XML",
+  "peppol.out.synced": "Zo zoznamu odoslaných dokladov u poskytovateľa sa načítal stav dokladov: {n}.",
+  "peppol.out.missingHere": "Poskytovateľ odoslal doklady, ktoré v programe nie sú ({n}): {numbers}. Načítajte ich alebo ich overte u poskytovateľa; program ich sám nevytvára.",
+  "peppol.out.conflicts": "Tieto čísla sa nepriradili k dokladom odoslaným u poskytovateľa, lebo číslo nesú dva doklady alebo príjemca nie je odberateľom: {numbers}. Pred odoslaním ich skontrolujte.",
+  "peppol.out.external": "Doklad bol odoslaný mimo programu (na portáli poskytovateľa alebo z iného programu); stav pochádza zo zoznamu odoslaných dokladov u poskytovateľa.",
+  "peppol.out.alreadySent": "eFaktúra {number} už bola odoslaná mimo programu (na portáli poskytovateľa alebo z iného programu). Znova ju neodosielame: stav pochádza od poskytovateľa.",
   "peppol.out.locked": "Odoslaná eFaktúra sa nedá upraviť. Opravíte ju dobropisom alebo ťarchopisom.",
   "peppol.out.rejectedHint": "Odberateľ eFaktúru odmietol. Vystavte dobropis alebo nový doklad.",
 
@@ -155,6 +160,7 @@ export default {
   "peppol.issue.ATTACHMENT_TOO_LARGE": "PDF je pre poskytovateľa príliš veľké; eFaktúra pôjde bez neho.",
   "peppol.issue.NO_LINES": "Doklad nemá žiadnu položku.",
   "peppol.issue.PEPPOL_VALIDATION": "Poskytovateľ doklad neprijal: {detail}",
+  "peppol.issue.PEPPOL_SENT_ELSEWHERE": "Pod týmto číslom poskytovateľ už odoslal iný doklad (záznam {detail}). Nič sa neodoslalo; overte u poskytovateľa, ktorý doklad odberateľ dostal.",
   "peppol.issue.PEPPOL_REJECTED": "Odberateľ doklad odmietol: {detail}",
 
   "errors.PEPPOL_NETWORK": "Poskytovateľ eFaktúr je nedostupný. Skúste to o chvíľu.",

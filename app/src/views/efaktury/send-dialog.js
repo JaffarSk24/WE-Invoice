@@ -53,8 +53,10 @@ export function confirmSend(document) {
 export function reportSendResult(document, { showToast, showError }) {
   const p = document?.peppol || {};
   const number = document?.number || '';
-  if (p.status === 'ACCEPTED' || p.status === 'DELIVERED') showToast(t('peppol.out.sent', { number }), { type: 'success' });
+  if (p.external && p.direction === 'OUT') showToast(t('peppol.out.alreadySent', { number }), { type: 'info', duration: 10000 });
+  else if (p.status === 'ACCEPTED' || p.status === 'DELIVERED') showToast(t('peppol.out.sent', { number }), { type: 'success' });
   else if (p.status === 'FAILED' && p.nextAttemptAt) showToast(t('peppol.out.failed', { number }), { type: 'info' });
+  else if (p.status === 'FAILED' && p.errors?.[0]?.code === 'PEPPOL_SENT_ELSEWHERE') showToast(`${number} ${errorText(p.errors[0])}`, { type: 'error', duration: 10000 });
   else if (p.status === 'FAILED') showError({ code: p.errors?.[0]?.code });
   else if (p.status === 'INVALID') {
     const first = p.errors?.[0];

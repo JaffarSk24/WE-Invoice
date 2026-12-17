@@ -14,9 +14,10 @@ const PAGE = 50;
 /**
  * @param {{client: object, credentials: {clientId: string, clientSecret: string}, participantId: string,
  *   prefix?: string, now?: () => string}} options
- *   prefix: path before the SAPI-SK paths when the base URL does not include it (e.g. "sapi/v1")
+ *   prefix: path before the SAPI-SK paths when the base URL does not include it (e.g. "sapi/v1");
+ *   sentList: the provider lists sent documents (GET document/sent, Verteco only; others never get sent())
  */
-export function createSapiSkAdapter({ client, credentials, participantId, prefix = '', now = () => new Date().toISOString() }) {
+export function createSapiSkAdapter({ client, credentials, participantId, prefix = '', sentList = false, now = () => new Date().toISOString() }) {
   if (!credentials?.clientId || !credentials?.clientSecret) throw new PeppolError('PEPPOL_NO_CREDENTIALS', 'client id and secret are required');
   const p = (path) => (prefix ? `${prefix.replace(/\/+$/, '')}/${path}` : path);
   const tokenKey = `${client.provider.id}|${client.sandbox ? 'sandbox' : 'prod'}|${client.base || ''}|${credentials.clientId}`;
@@ -48,7 +49,46 @@ export function createSapiSkAdapter({ client, credentials, participantId, prefix
     return { docs, next: root?.nextPageToken || root?.next_page_token || null };
   }
 
+  const iso = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v) ? v : null);
+  function sentRow(d) {
+    const status = String(d?.status || '').toLowerCase();
+    const at = iso(d?.statusDateTime) || iso(d?.sentAt) || iso(d?.creationDateTime);
+    return {
+      id: d?.documentId || d?.providerDocumentId || d?.id || null,
+      invoiceNumber: d?.invoiceNumber ?? null,
+      receiverId: d?.receiverParticipantId || d?.receiverId || null,
+      status,
+      reason: d?.statusReason || d?.statusDetail || null,
+      sentAt: iso(d?.sentAt) || iso(d?.creationDateTime) || at,
+      deliveredAt: iso(d?.deliveredAt) || (status === 'delivered' ? at : null),
+      at
+    };
+  }
+
+  // Documents this company sent (GET document/sent, a Verteco extension of
+  // SAPI-SK; also those sent from the provider's portal or another
+  // program). Null when the provider has no such list (404, 405, 501).
+  async function sent({ cursor = null, since = null, invoiceNumber = null } = {}) {
+    const query = new URLSearchParams({ limit: '200' });
+    if (since) query.set('since', since);
+    if (invoiceNumber) query.set('invoiceNumber', invoiceNumber);
+    if (cursor) query.set('pageToken', cursor);
+    let body;
+    try {
+      ({ body } = await call({ method: 'GET', path: p(`document/sent?${query}`) }));
+    } catch (error) {
+      if (error.code === 'PEPPOL_NOT_FOUND' || [404, 405, 501].includes(error.status)) return null;
+      throw error;
+    }
+    const { docs, next } = listOf(body);
+    const items = docs.map(sentRow).filter(r => r.id);
+    // A provider that ignored the number asked for gives no answer about it.
+    if (invoiceNumber && items.some(r => r.invoiceNumber && r.invoiceNumber !== invoiceNumber)) return null;
+    return { items, next };
+  }
+
   return {
+    ...(sentList ? { sent } : {}),
     id: 'sapi-sk',
     capabilities: () => ({ send: true, receive: true, ack: true, status: false, validate: false, maxAttachmentBytes: null }),
     async test() {
@@ -69,7 +109,8 @@ export function createSapiSkAdapter({ client, credentials, participantId, prefix
       });
       const status = String(body?.status || '').toUpperCase();
       if (status && status !== 'ACCEPTED' && status !== 'RECEIVED') throw new PeppolError('PEPPOL_VALIDATION', `send answered ${status}`, { detail: body?.message || null });
-      return { providerMessageId: body?.documentId || documentId, status: 'ACCEPTED' };
+      // Verteco answers providerDocumentId, the plain SAPI-SK answer documentId.
+      return { providerMessageId: body?.providerDocumentId || body?.documentId || documentId, status: 'ACCEPTED' };
     },
     status: unsupported('status'),
     async receive({ cursor = null } = {}) {

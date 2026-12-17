@@ -96,6 +96,27 @@ export function renderOut(root, { transport }) {
   const item = navItem('efaktury-out');
   const tabs = h('div', { class: 'segmented peppol-filter', role: 'group', 'aria-label': t('peppol.col.status') });
   const listBox = h('div', { class: 'peppol-list' });
+  const notice = h('div', { class: 'peppol-sent-notice' });
+
+  // The provider's list of sent documents: invoices sent from its portal or
+  // from another program take their state here instead of waiting to be sent.
+  async function readSentList() {
+    const { data } = current();
+    notice.replaceChildren();
+    if (data.demo || !data.company) return;
+    const companyId = data.company.id;
+    const service = await getPeppolService();
+    if (!service || !(await service.ready())) return;
+    const result = await service.syncSent({ maxAgeMs: 60000 });
+    // Answered for another company after a switch: say nothing.
+    if (!result || !root.isConnected || current().data.company?.id !== companyId || result.companyId !== companyId) return;
+    const shown = result.linked + result.updated;
+    if (shown) showToast(t('peppol.out.synced', { n: shown }), { type: 'success' });
+    const lines = [];
+    if (result.missing.length) lines.push(t('peppol.out.missingHere', { n: result.missing.length, numbers: result.missing.slice(0, 20).join(', ') }));
+    if (result.conflicts.length) lines.push(t('peppol.out.conflicts', { numbers: result.conflicts.slice(0, 20).join(', ') }));
+    notice.replaceChildren(...(lines.length ? [h('div', { class: 'callout callout-warning' }, ...lines.map(line => h('p', {}, line)))] : []));
+  }
 
   function current() {
     const data = efakturyData();
@@ -135,12 +156,15 @@ export function renderOut(root, { transport }) {
       h('h1', {}, item ? t(item.label) : t('peppol.out.title'), ' ', h('span', { class: 'badge peppol-beta' }, t('peppol.beta.badge')))),
     h('p', { class: 'muted' }, t('peppol.out.text')),
     tabs,
+    notice,
     listBox);
   listBox.append(table.el);
   draw();
   refreshIcons(root);
+  readSentList().catch(error => console.warn('efaktury: list of sent documents not read', error.code || error.name));
   const offs = ['data:changed', 'peppol:status', 'company:switched', 'demo:enabled', 'demo:disabled'].map(ev => on(ev, () => {
     if (!root.isConnected) return offs.forEach(off => off());
     draw();
+    if (ev === 'company:switched') readSentList().catch(error => console.warn('efaktury: list of sent documents not read', error.code || error.name));
   }));
 }

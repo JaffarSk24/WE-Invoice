@@ -13,9 +13,14 @@ function response(status, body, headers = {}) {
   };
 }
 
-/** A SAPI-SK provider. `inbox` holds {id, xml, senderParticipantId, pdf?}; `sent` collects send bodies. */
-export function createSapiProvider({ clientId = 'client', clientSecret = 'secret', inbox = [] } = {}) {
-  const state = { inbox: [...inbox], sent: [], acked: [], tokens: 0, fail: null, requests: [] };
+/**
+ * A SAPI-SK provider. `inbox` holds {id, xml, senderParticipantId, pdf?}; `sent` collects send bodies;
+ * `records` is the list of sent documents (GET document/sent, as Verteco has it): rows of
+ * {documentId, invoiceNumber, receiverParticipantId, status, ...}; `named: false` leaves the numbers out of
+ * the plain list, `sentList: false` answers 404 like a provider without the list.
+ */
+export function createSapiProvider({ clientId = 'client', clientSecret = 'secret', inbox = [], records = [], named = true, sentList = true } = {}) {
+  const state = { inbox: [...inbox], sent: [], acked: [], tokens: 0, fail: null, requests: [], records: [...records], named, sentList };
   function handle({ method, path, headers, body }) {
     state.requests.push({ method, path, headers });
     // fail.path limits the failure to one endpoint, so a background round
@@ -40,6 +45,13 @@ export function createSapiProvider({ clientId = 'client', clientSecret = 'secret
       const id = `prov-${state.sent.length + 1}`;
       state.sent.push({ id, key, body: b, participant: headers['x-peppol-participant-id'] });
       return response(202, { documentId: id, status: 'ACCEPTED' });
+    }
+    if (method === 'GET' && path.startsWith('document/sent?')) {
+      if (!state.sentList) return response(404, { error: { code: 'NOT_FOUND', message: path } });
+      const number = new URLSearchParams(path.slice('document/sent?'.length)).get('invoiceNumber');
+      const rows = state.records.filter(r => !number || r.invoiceNumber === number)
+        .map(r => (state.named || number ? r : Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'invoiceNumber'))));
+      return response(200, { documents: rows, nextPageToken: null });
     }
     if (method === 'GET' && path.startsWith('document/receive?')) {
       const docs = state.inbox.filter(d => !state.acked.includes(d.id));

@@ -6,6 +6,7 @@
 // (docId:revision) is used on every retry so a lost answer cannot create a
 // duplicate, and an accepted document is locked: from then on it can only
 // be corrected by a credit note.
+import { sentBefore, stateFromRecord, failedElsewhereRecently } from './sent-sync.js';
 import { PeppolError } from './errors.js';
 import { prepareUbl, receiverIdOf } from './prepare.js';
 import { MAX_SEND_ATTEMPTS, sendBackoffMs, statusBackoffMs, addMs, isDue, STATUS_CHECK_DAYS } from './retry.js';
@@ -47,14 +48,36 @@ export function createOutbox({ store, archive, connect, buildPdf = null, pdfName
     let document = store.get('documents', documentId);
     if (!company || !document) throw new PeppolError('PEPPOL_NOT_ALLOWED', `document ${documentId} not found`);
     if (FINAL.has(document.peppol?.status)) return document;
-    const revision = (document.peppol?.revision || 0) + (NEW_CONTENT.has(document.peppol?.status) || !document.peppol ? 1 : 0);
+    // A transfer that failed outside this app is retried by whoever sent it (for about a day); sending it from here meanwhile would make a second e-invoice.
+    if (failedElsewhereRecently(document.peppol, now())) return document;
+    const before = document;
+    // At least 1: revision 0 belongs to a document sent outside this app (sent-sync.js).
+    const revision = Math.max(1, (document.peppol?.revision || 0) + (NEW_CONTENT.has(document.peppol?.status) || !document.peppol ? 1 : 0));
     const attempts = (document.peppol?.status === 'FAILED' ? document.peppol.attempts || 0 : 0) + 1;
-    document = await setState(document, { status: 'VALIDATING', revision, attempts });
+    document = await setState(document, { status: 'VALIDATING', revision, attempts, external: false });
 
     let connection;
     let prepared;
     try {
       connection = await connect();
+      // Sent elsewhere in the meantime (the provider's portal, another program): take its state and send nothing.
+      const contact = before.contactId ? store.get('contacts', before.contactId) : null;
+      const earlier = await sentBefore(connection.adapter, before, contact, now());
+      if (earlier) {
+        const holder = store.list('documents').find(d => d.id !== before.id && d.peppol?.direction === 'OUT' && d.peppol.providerMessageId === earlier.id);
+        const linked = holder ? null : stateFromRecord(before, earlier, connection.provider.id);
+        // Another e-invoice went out under this number (or the record is another document's): send nothing and say so, with no retry.
+        if (!linked) {
+          return setState(document, { status: 'FAILED', attempts, nextAttemptAt: null, revision: before.peppol?.revision || 0, external: before.peppol?.external || false,
+            errors: [{ code: 'PEPPOL_SENT_ELSEWHERE', message: earlier.id, field: null }] });
+        }
+        if (linked.external || !['ACCEPTED', 'DELIVERED'].includes(linked.status)) return setState(document, linked);
+        // The app's own earlier send went through after all (its answer was lost): finish it like a send.
+        const at = linked.sentAt || now();
+        const sendLog = [...(document.sendLog || []), { at, channel: 'PEPPOL', to: earlier.receiverId || null, result: linked.status, detail: null }];
+        return setState(document, { ...linked, attempts, statusChecks: 0, nextCheckAt: linked.status === 'ACCEPTED' ? addMs(at, statusBackoffMs(0)) : null },
+          { lockedAt: document.lockedAt || at, status: document.status === 'ISSUED' ? 'SENT' : document.status, sendLog });
+      }
       const caps = connection.adapter.capabilities();
       // The message limit: the adapter's, else the provider's from providers.json, else 10 MB (core default).
       const maxMessageBytes = caps.maxMessageBytes || connection.provider.maxMessageBytes || null;

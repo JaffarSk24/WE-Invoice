@@ -66,6 +66,7 @@ export function openPeppolDetail(document, { actions = [] } = {}) {
       h('strong', {}, t('peppol.detail.skipped')),
       h('ul', {}, p.skippedAttachments.map(name => h('li', {}, name)))) : null,
     p.status === 'REJECTED' ? h('p', { class: 'callout callout-danger' }, t('peppol.out.rejectedHint')) : null,
+    p.direction === 'OUT' && p.external ? h('p', { class: 'muted small' }, t('peppol.out.external')) : null,
     p.direction === 'OUT' && document.lockedAt ? h('p', { class: 'muted small' }, t('peppol.out.locked')) : null);
   return openModal({
     title: t('peppol.detail.title', { number: document.number || '' }),

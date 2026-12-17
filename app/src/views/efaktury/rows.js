@@ -4,6 +4,7 @@
 // must), the incoming list every document received through Peppol.
 import { computeTotals, peppolRequirement } from '@we-invoice/core';
 import { documentRow } from '../documents/rows.js';
+import { failedElsewhereRecently } from '../../peppol/sent-sync.js';
 
 const OUT_KINDS = new Set(['INVOICE', 'CREDIT_NOTE', 'DEBIT_NOTE', 'ADVANCE_TAX_DOC', 'SELF_BILLING']);
 const SKIP_STATUSES = new Set(['DRAFT', 'CANCELLED']);
@@ -33,8 +34,9 @@ export function outGroup(status) {
  * @param {object} company
  * @param {Map<string, object>} contacts  by id
  * @param {string} today  local calendar date
+ * @param {string} [now]  the moment, for transfers that failed outside the app
  */
-export function outRows(documents, company, contacts, today) {
+export function outRows(documents, company, contacts, today, now = new Date().toISOString()) {
   const rows = [];
   for (const d of documents) {
     if (!OUT_KINDS.has(d.kind) || SKIP_STATUSES.has(d.status)) continue;
@@ -54,7 +56,8 @@ export function outRows(documents, company, contacts, today) {
       total: gross(d), currency: d.currency || 'EUR', status, docStatus: documentRow(d, { contacts, company, today }).status, group: outGroup(status), busy: BUSY.has(status),
       mandatory: requirement?.requirement === 'MANDATORY',
       daysLeft: !DONE.has(status) && requirement?.requirement === 'MANDATORY' ? requirement.daysLeft ?? null : null,
-      sendable: !DONE.has(status) && !BUSY.has(status)
+      // A transfer that failed outside the app is retried by whoever sent it; the app sends it only once they have given up.
+      sendable: !DONE.has(status) && !BUSY.has(status) && !failedElsewhereRecently(d.peppol, now)
     });
   }
   return rows.sort((a, b) => String(b.issueDate).localeCompare(String(a.issueDate)) || String(b.number).localeCompare(String(a.number)));

@@ -94,6 +94,11 @@ export default {
   "peppol.out.empty": "No e-invoices yet",
   "peppol.out.emptyText": "Issued invoices to businesses appear here, ready to send.",
   "peppol.out.downloadXml": "Download XML",
+  "peppol.out.synced": "State of {n} documents read from the provider's list of sent documents.",
+  "peppol.out.missingHere": "The provider sent documents that are not in the app ({n}): {numbers}. Load them or check them with the provider; the app does not create them.",
+  "peppol.out.conflicts": "These numbers were not matched with documents sent at the provider, because two documents carry the number or the receiver is not the buyer: {numbers}. Check them before sending.",
+  "peppol.out.external": "Sent outside the app (on the provider's portal or from another program); the state comes from the provider's list of sent documents.",
+  "peppol.out.alreadySent": "eFaktúra {number} was already sent outside the app (on the provider's portal or from another program). It is not sent again: its state comes from the provider.",
   "peppol.out.locked": "A sent e-invoice cannot be edited. Correct it with a credit or debit note.",
   "peppol.out.rejectedHint": "The customer rejected the e-invoice. Issue a credit note or a new document.",
 
@@ -155,6 +160,7 @@ export default {
   "peppol.issue.ATTACHMENT_TOO_LARGE": "The PDF is too large for the provider; the e-invoice goes without it.",
   "peppol.issue.NO_LINES": "The document has no items.",
   "peppol.issue.PEPPOL_VALIDATION": "The provider did not accept the document: {detail}",
+  "peppol.issue.PEPPOL_SENT_ELSEWHERE": "The provider already sent another document under this number (record {detail}). Nothing was sent; check with the provider which document the buyer received.",
   "peppol.issue.PEPPOL_REJECTED": "The customer rejected the document: {detail}",
 
   "errors.PEPPOL_NETWORK": "The e-invoicing provider cannot be reached. Try again in a moment.",

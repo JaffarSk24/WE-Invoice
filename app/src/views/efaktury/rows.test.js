@@ -26,6 +26,18 @@ describe('e-invoice list rows', () => {
     expect(rows.find(r => r.number === 'C')).toMatchObject({ group: 'problems', sendable: true });
   });
 
+  it('never offers to send a transfer that failed outside the app while it is retried there, but does a refused one', () => {
+    const rows = outRows([
+      doc({ number: 'X', peppol: { direction: 'OUT', status: 'FAILED', external: true } }),
+      doc({ number: 'Y', peppol: { direction: 'OUT', status: 'REJECTED', external: true } }),
+      doc({ number: 'Z', peppol: { direction: 'OUT', status: 'FAILED', external: true, sentAt: '2027-01-15T10:00:00Z' } })
+    ], company, new Map(), '2027-01-20', '2027-01-20T10:00:00Z');
+    // Given up by the other program days ago: the app may send it.
+    expect(rows.find(r => r.number === 'Z')).toMatchObject({ sendable: true });
+    expect(rows.find(r => r.number === 'X')).toMatchObject({ group: 'problems', sendable: false });
+    expect(rows.find(r => r.number === 'Y')).toMatchObject({ group: 'problems', sendable: true });
+  });
+
   it('filters by group', () => {
     const rows = outRows(documents, company, new Map(), '2027-01-20');
     expect(filterOut(rows, 'all')).toHaveLength(3);

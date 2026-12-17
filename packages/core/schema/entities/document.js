@@ -85,7 +85,10 @@ export const PEPPOL_STATE = object({
   statusChecks: { type: 'integer', minimum: 0 },
   nextCheckAt: NULLABLE_DATE_TIME,
   // Attachments of the document not embedded because Peppol does not accept their file type.
-  skippedAttachments: STRING_LIST
+  skippedAttachments: STRING_LIST,
+  // Sent outside this app (the provider's portal or another program); the
+  // state was read from the provider's list of sent documents.
+  external: { type: 'boolean' }
 }, ['direction', 'status']);
 
 export const SEND_LOG_ENTRY = object({

@@ -100,7 +100,7 @@ describe('sending', () => {
 
   it('a provider refusal is INVALID with the provider text, not retried', async () => {
     const doc = await env.store.insert('documents', invoice());
-    env.server.state.fail = { status: 422, times: 1, body: { error: { message: 'Receiver not registered' } } };
+    env.server.state.fail = { status: 422, times: 1, path: 'document/send', body: { error: { message: 'Receiver not registered' } } };
     const result = await env.service.send(doc.id);
     expect(result.peppol).toMatchObject({ status: 'INVALID', errors: [{ code: 'PEPPOL_VALIDATION', message: 'Receiver not registered' }], nextAttemptAt: null });
   });

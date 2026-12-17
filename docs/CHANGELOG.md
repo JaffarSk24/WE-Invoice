@@ -545,6 +545,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### eFaktúra through Peppol
 
+#### Added (17 December)
+
+- The list of sent e-invoices reads the provider's list of sent documents (Verteco): an invoice sent outside the app, on the provider's portal or from another program, shows its real state (delivered, taken over, rejected) instead of waiting to be sent, so it is never sent a second time. Nothing is created from the provider's list; a record annotates only the one document that carries its number and goes to its buyer, a number two documents carry or sent to someone else is left alone and named, and numbers the provider sent that the app does not have are named too. An invoice accepted from the app learns there that it was delivered. Right before sending, the app asks the provider once more and sends nothing when the invoice was sent elsewhere meanwhile (or when the provider cannot tell); a transfer that failed outside the app is sent from it only once the other program has given up (two days).
+
+#### Fixed (17 December)
+
+- A document sent through Verteco keeps the id Verteco gives it (providerDocumentId), so its record can be found later.
+
 #### Added (14 December)
 
 - The list of sent e-invoices has an "Invoice status" column before the e-invoice status: the same status as in the list of invoices (issued, partly paid, paid, overdue), sortable and in the Columns dialog. A column set saved earlier gets the new column once; hidden afterwards, it stays hidden.
