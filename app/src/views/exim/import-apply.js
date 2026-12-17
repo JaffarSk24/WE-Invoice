@@ -4,8 +4,9 @@ import { applyImportPlan, continueSeries } from './core-bridge.js';
 import { replaceCompanyData, withAudit } from './store-bulk.js';
 
 // `more` (optional) changes the new data root before it is written, so what an import adds and what it changes land in one write.
-export async function applyImport(store, plan, now = new Date().toISOString(), more = null) {
-  const first = applyImportPlan(store.data, plan, { now });
+// `newId` (optional) names a new record from its draft; random ids otherwise.
+export async function applyImport(store, plan, now = new Date().toISOString(), more = null, newId = undefined) {
+  const first = applyImportPlan(store.data, plan, { now, newId });
   const { added } = first;
   const data = more ? more(first.data) : first.data;
   const company = data.company || {};

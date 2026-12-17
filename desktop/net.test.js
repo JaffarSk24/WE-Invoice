@@ -44,6 +44,13 @@ describe('network policy', () => {
     expect(policy.hosts()).toContain('api.provider-a.sk');
   });
 
+  it('keeps a host the app lets through from the start, however it is spelled', () => {
+    const policy = createPolicy({ providers: withUrls, extraHosts: ['API.Example-Shop.sk'] });
+    expect(policy.checkUrl('https://api.example-shop.sk/v1').ok).toBe(true);
+    expect(policy.forgetHost('api.example-shop.sk')).toBe(false);
+    expect(policy.checkUrl('https://api.example-shop.sk/v1').ok).toBe(true);
+  });
+
   it('refuses private, local and malformed custom hosts', () => {
     ['localhost', '127.0.0.1', '::1', 'printer.local', 'gateway.lan', 'bad_host.sk', 'nodots', '-x.sk', ''].forEach(h => {
       expect(validateCustomHost(h).ok, h).toBe(false);

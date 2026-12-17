@@ -42,6 +42,18 @@ describe('import plan', () => {
     ]);
   });
 
+  it('names each new record from its own draft when asked to', () => {
+    const parsed = parsedOf({
+      contacts: [{ name: 'Nový klient', country: 'SK', billingAddress: { country: 'SK' } }],
+      documents: [{ ...documents[0], id: undefined, number: 'FA2025999', buyer: { name: 'Nový klient', address: { country: 'SK' } } }]
+    });
+    const plan = buildImportPlan(parsed, { contacts: [], documents: [] });
+    const data = emptyCompanyData({ company, now: 'T0', schemaVersion: 1 });
+    const newId = (draft) => (draft?.number ? `doc-${draft.number}` : draft?.name ? `contact-${draft.name}` : 'other');
+    const { added } = applyImportPlan(data, plan, { now: 'T1', newId });
+    expect(added).toEqual({ contacts: ['contact-Nový klient'], items: [], documents: ['doc-FA2025999'] });
+  });
+
   it('adds the records with ids, links documents to their contacts and stores totals', () => {
     const parsed = parsedOf({
       contacts: [{ name: 'Nový klient', country: 'SK', billingAddress: { country: 'SK' } }],

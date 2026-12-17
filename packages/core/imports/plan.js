@@ -138,13 +138,13 @@ function stored(totals) {
  * Adds the planned records to a company data root.
  * @param {object} data  the company data root
  * @param {object} plan  from buildImportPlan
- * @param {{now: string, newId?: () => string}} ctx
+ * @param {{now: string, newId?: (draft?: object) => string}} ctx  newId gets the draft it names
  * @returns {{data: object, added: {contacts: string[], items: string[], documents: string[]}}}
  */
 export function applyImportPlan(data, plan, ctx) {
   const now = ctx.now;
   const newId = ctx.newId || (() => uuidv7());
-  const stamp = (draft) => ({ ...draft, id: newId(), createdAt: now, updatedAt: now, deleted: false });
+  const stamp = (draft) => ({ ...draft, id: newId(draft), createdAt: now, updatedAt: now, deleted: false });
   const ids = new Map(plan.contacts.filter(c => c.action === 'link').map(c => [c.key, c.matchId]));
   const contacts = plan.contacts.filter(c => c.action === 'add').map(c => {
     const record = stamp(c.draft);

@@ -86,7 +86,8 @@ function validateCustomHost(host) {
 
 // The policy object: a fixed allowlist plus hosts added for the session.
 function createPolicy({ providers = null, extraHosts = [] } = {}) {
-  const allowed = new Set([...REGISTER_HOSTS, ...providerHosts(providers), ...extraHosts.map(h => String(h).toLowerCase())]);
+  const fixed = extraHosts.map(h => String(h).toLowerCase());
+  const allowed = new Set([...REGISTER_HOSTS, ...providerHosts(providers), ...fixed]);
 
   function checkUrl(url) {
     let parsed;
@@ -113,7 +114,7 @@ function createPolicy({ providers = null, extraHosts = [] } = {}) {
     },
     forgetHost(host) {
       const h = String(host || '').toLowerCase();
-      if (REGISTER_HOSTS.includes(h) || providerHosts(providers).includes(h)) return false;
+      if (REGISTER_HOSTS.includes(h) || providerHosts(providers).includes(h) || fixed.includes(h)) return false;
       return allowed.delete(h);
     }
   };
