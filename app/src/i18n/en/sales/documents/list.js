@@ -56,6 +56,7 @@ export default {
   "documents.bulk.cashOneByOne": "Record cash or card payments ({n}) one by one, so you can issue their eKasa receipts.",
   "documents.demo.readOnly": "Nothing is saved in demo mode. Turn the demo off in Settings.",
   "documents.action.issue": "Issue",
+  "errors.ISSUE_COMPANY_CHANGED": "The document was not issued: another company was opened while the numbers were being checked. Go back to the company of the document and press Issue again.",
   "documents.action.pdf": "Download PDF",
   "documents.action.print": "Print",
   "documents.action.send": "Send by e-mail",

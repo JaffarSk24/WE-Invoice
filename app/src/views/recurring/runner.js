@@ -6,6 +6,7 @@
 // and an SMTP account exists. Duplicate drafts of one run, made by two
 // devices at once and merged by the sync, are removed first.
 import { issueDocument, uuidv7 } from '@we-invoice/core';
+import { beforeIssue } from '../documents/before-issue.js';
 import { dueRuns, nextRunAfter } from './schedule.js';
 import { buildRecurringDocument, alreadyGenerated, findRunDuplicates } from './generate.js';
 
@@ -17,12 +18,14 @@ export function seriesFor(company, kind) {
 
 // Issues a draft through the core; returns { document, error }.
 export async function issueGenerated(store, draft, contact) {
-  const company = store.company();
-  const series = seriesFor(company, draft.kind);
-  if (!series) return { document: draft, error: 'NO_SERIES' };
-  const taken = store.list('documents').filter(d => d.seriesId === series.id && d.number).map(d => d.number);
+  if (!seriesFor(store.company(), draft.kind)) return { document: draft, error: 'NO_SERIES' };
   try {
-    const { document, series: next } = issueDocument(draft, { company, contact, series, taken, today: draft.issueDate });
+    // A check that refuses (before-issue.js) leaves the run a draft, like any other failure.
+    const outside = await beforeIssue(store, { kind: draft.kind });
+    const company = store.company();
+    const series = seriesFor(company, draft.kind);
+    const taken = [...store.list('documents').filter(d => d.seriesId === series.id && d.number).map(d => d.number), ...outside];
+    const { document, series: next } = issueDocument(draft, { company, contact, series, taken, after: outside, today: draft.issueDate });
     await store.updateCompany({ series: company.series.map(s => (s.id === next.id ? next : s)) });
     return { document, error: null };
   } catch (e) {
@@ -47,6 +50,7 @@ export async function runRecurring({ store, today, send = null }) {
   const result = { created: [], issued: 0, sent: 0, waiting: [], errors: [], removed: 0 };
   if (!store || !store.company() || store.readOnly) return result;
   result.removed = (await removeDuplicateDrafts(store)).removed;
+  const companyId = store.company().id;
   for (const template of store.list('recurringTemplates')) {
     const runs = dueRuns(template, today);
     if (!runs.length) continue;
@@ -59,6 +63,11 @@ export async function runRecurring({ store, today, send = null }) {
       let doc = buildRecurringDocument({ template, run, company: store.company(), contact, newId: uuidv7 });
       if (template.issueMode === 'ISSUE') {
         const issued = await issueGenerated(store, doc, contact);
+        // Another company was opened while the number was being checked: nothing of this company goes into its books.
+        if (issued.error === 'ISSUE_COMPANY_CHANGED' || (store.company() || {}).id !== companyId) {
+          result.errors.push({ templateId: template.id, code: 'ISSUE_COMPANY_CHANGED' });
+          return result;
+        }
         doc = issued.document;
         if (issued.error) result.errors.push({ templateId: template.id, code: issued.error });
         else result.issued += 1;

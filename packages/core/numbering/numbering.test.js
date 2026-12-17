@@ -2,7 +2,7 @@
 // reset on the boundary, taken numbers, variable symbol from a number with
 // letters, conflicts after a merge.
 import { describe, it, expect } from 'vitest';
-import { formatNumber, nextNumber, vsFromNumber, findNumberConflicts, counterKey, releaseNumber } from './index.js';
+import { formatNumber, nextNumber, vsFromNumber, findNumberConflicts, counterKey, releaseNumber, counterOfNumber } from './index.js';
 
 const code = (fn) => { try { fn(); } catch (e) { return e.code; } return null; };
 const series = (over = {}) => ({ id: 's1', kind: 'INVOICE', mask: 'FA{YYYY}{N:4}', vsMask: null, reset: 'YEARLY', counters: {}, ...over });
@@ -82,6 +82,29 @@ describe('nextNumber', () => {
   });
 });
 
+describe('numbers of another system continued by a series', () => {
+  const series = { id: 's', mask: '{YYYY}{N:4}', reset: 'YEARLY', counters: {} };
+
+  it('reads the counter of a number of the same shape and period only', () => {
+    expect(counterOfNumber('{YYYY}{N:4}', '20260150', '2026-12-17')).toBe(150);
+    expect(counterOfNumber('FA-{YY}/{N}', 'FA-26/7', '2026-01-05')).toBe(7);
+    expect(counterOfNumber('FA{YYYY}{MM}{N:3}', 'FA202612001', '2026-12-17')).toBe(1);
+    expect(counterOfNumber('{YYYY}{N:4}', '20250150', '2026-12-17')).toBeNull();
+    expect(counterOfNumber('FA.{N:3}', 'FAx001', '2026-01-01')).toBeNull();
+    expect(counterOfNumber('FA{YYYY}{N:4}', '20260150', '2026-12-17')).toBeNull();
+  });
+
+  it('goes on after the highest number of the period, gaps included', () => {
+    const next = nextNumber(series, { date: '2026-12-17', taken: ['20260001', '20260150'], after: ['20260001', '20260150', '20250999', 'other'] });
+    expect(next).toMatchObject({ number: '20260151', vs: '20260151', nextCounter: 152 });
+    expect(nextNumber(series, { date: '2026-12-17', after: ['20260001'] }).number).toBe('20260002');
+    // A counter already ahead of them stays where it is.
+    expect(nextNumber({ ...series, counters: { 2026: 300 } }, { date: '2026-12-17', after: ['20260150'] }).number).toBe('20260300');
+    // Another year starts its own count.
+    expect(nextNumber(series, { date: '2027-01-02', after: ['20260150'] }).number).toBe('20270001');
+  });
+});
+
 describe('vsFromNumber', () => {
   it('keeps digits only, at most the last ten', () => {
     expect(vsFromNumber('FA20260001')).toBe('20260001');
@@ -117,6 +140,12 @@ describe('findNumberConflicts', () => {
   it('proposes distinct free numbers to several duplicates and skips taken ones', () => {
     const docs = [doc('d1', 'FA20260003'), doc('d2', 'FA20260003'), doc('d3', 'FA20260003'), doc('d4', 'FA20260004')];
     expect(findNumberConflicts(docs, list).map(c => [c.docId, c.proposed])).toEqual([['d2', 'FA20260005'], ['d3', 'FA20260006']]);
+  });
+
+  it('proposes the number after the highest one, those of the same kind taken in from another system included', () => {
+    const outside = (id, number, kind = 'INVOICE') => ({ id, seriesId: null, kind, number, issueDate: '2026-10-18' });
+    const docs = [doc('d1', 'FA20260003'), doc('d2', 'FA20260003'), outside('t1', 'FA20260007'), outside('t2', 'FA20260009', 'CREDIT_NOTE')];
+    expect(findNumberConflicts(docs, list)[0].proposed).toBe('FA20260008');
   });
 
   it('never renumbers a locked duplicate of a locked number', () => {

@@ -60,10 +60,12 @@ export function editorActions({ route, state, company, save, showMissing, onCont
   }
 
   async function issue() {
-    if (!guardWrite()) return;
+    // The checks before the number may take a few seconds: a second press waits for the first, it never issues twice.
+    if (state.issuing || !guardWrite()) return;
+    state.issuing = true;
     try {
       await save();
-      const doc = await issueDraft(salesStore(), state.draft);
+      const doc = await issueDraft(salesStore(), state.draft, { latest: async () => { await save(); return state.draft; } });
       state.draft = doc;
       state.closed = true;
       showMissing([]);
@@ -77,6 +79,8 @@ export function editorActions({ route, state, company, save, showMissing, onCont
       } else {
         showError(e);
       }
+    } finally {
+      state.issuing = false;
     }
   }
 

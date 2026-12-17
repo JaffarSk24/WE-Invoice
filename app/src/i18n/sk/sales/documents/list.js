@@ -56,6 +56,7 @@ export default {
   "documents.bulk.cashOneByOne": "Úhrady v hotovosti alebo kartou ({n}) zadajte po jednej, aby ste k nim vystavili doklad eKasa.",
   "documents.demo.readOnly": "V ukážkovom režime sa nič neukladá. Ukážku vypnete v Nastaveniach.",
   "documents.action.issue": "Vystaviť",
+  "errors.ISSUE_COMPANY_CHANGED": "Doklad nebol vystavený: kým sa overovali čísla, otvorila sa iná firma. Vráťte sa do firmy dokladu a stlačte „Vystaviť“ znova.",
   "documents.action.pdf": "Stiahnuť PDF",
   "documents.action.print": "Tlačiť",
   "documents.action.send": "Poslať e-mailom",

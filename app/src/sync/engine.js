@@ -1,21 +1,16 @@
-// Sync between devices through the user's Google Drive, ported from the
-// WE Budget engine (02-architecture.md § 2.6). The engine runs in the page;
-// the transport only moves bytes (web.js: fetch to the Drive API; desktop:
-// the weCloud bridge), so every device follows the same rules:
-//   - at start, after sign-in and in the background data is only taken
-//     from the cloud; uploads happen when the window closes, from the Sync
-//     button and 10 seconds after the last local change;
-//   - every root (the workspace, the active company's data) goes through
-//     cycle.js: content hashes decide what changed, a merge keeps both
-//     originals in backups/, a write never replaces an unseen version;
-//   - an upload also takes along every other company this device changed
-//     and left before uploading, or never synced (companies.js), so data
-//     with many companies reaches the cloud without opening each one;
-//   - after the company data, the files of its attachments (attachments/
-//     files.js): uploaded when the sync may write, removed from Drive with
-//     the attachment, taken from Drive when someone opens one;
-//   - encryption is mandatory: a cloud workspace this device cannot open
-//     stops everything until the password (or the recovery key) is typed.
+// Sync between devices through the user's Google Drive, ported from the WE Budget engine
+// (02-architecture.md § 2.6). The engine runs in the page; the transport only moves bytes
+// (web.js: fetch to the Drive API; desktop: the weCloud bridge), so every device follows the same rules:
+//   - at start, after sign-in and in the background data is only taken from the cloud; uploads
+//     happen when the window closes, from the Sync button and 10 seconds after the last local change;
+//   - every root (the workspace, the active company's data) goes through cycle.js: content hashes
+//     decide what changed, a merge keeps both originals in backups/, a write never replaces an unseen version;
+//   - an upload also takes along every other company this device changed and left before uploading,
+//     or never synced (companies.js), so data with many companies reaches the cloud without opening each one;
+//   - after the company data, the files of its attachments (attachments/files.js): uploaded when the
+//     sync may write, removed from Drive with the attachment, taken from Drive when someone opens one;
+//   - encryption is mandatory: a cloud workspace this device cannot open stops everything until the
+//     password (or the recovery key) is typed.
 // The state for the interface travels as the "sync:status" event.
 import { syncRoot } from './cycle.js';
 import { Remote } from './remote.js';
@@ -125,6 +120,7 @@ export class SyncEngine {
     });
     if (auto) this.startAuto();
     if (this.signedIn) await this.sync('startup');
+    this.started = true; // the pass of the start has ended, well or not
     return this.state;
   }
 

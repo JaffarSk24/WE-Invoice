@@ -22,11 +22,12 @@ const DEFAULT_DUE_DAYS = 14;
  *   contact?: import('../schema/types.js').Contact|null,
  *   series: import('../schema/types.js').Series,
  *   taken?: Iterable<string>,
+ *   after?: Iterable<string>,
  *   now?: string,
  *   today?: string,
  *   cashRounding?: boolean,
  *   force?: boolean
- * }} ctx  taken: numbers already used in the series; force: issue despite missing particulars (never for tax documents)
+ * }} ctx  taken: numbers already used in the series; after: numbers another system gave the company, continued by the series; force: issue despite missing particulars (never for tax documents)
  * @returns {{document: import('../schema/types.js').Document, series: import('../schema/types.js').Series}}
  *   the issued document and the series with its counter advanced
  */
@@ -58,7 +59,7 @@ export function issueDocument(document, ctx) {
     throw new CoreError('DOCUMENT_INCOMPLETE', `missing particulars: ${missing.map(m => m.code).join(', ')}`, { missing });
   }
 
-  const next = nextNumber(series, { date: issued.issueDate, taken: ctx.taken });
+  const next = nextNumber(series, { date: issued.issueDate, taken: ctx.taken, after: ctx.after });
   issued.seriesId = series.id;
   issued.number = next.number;
   issued.vs = issued.vs || next.vs;

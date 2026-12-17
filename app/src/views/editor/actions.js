@@ -11,6 +11,7 @@
 import { issueDocument, canTransition, canEdit, releaseNumber, contactSnapshot, localDate, statusAfterPayments, makePayment, signedPaymentAmount } from '@we-invoice/core';
 import { resolveSeries, withSeries, takenNumbers } from '../documents/series.js';
 import { assertPeriodOpen } from '../documents/period-guard.js';
+import { beforeIssue } from '../documents/before-issue.js';
 import { emit as busEmit } from '../../events.js';
 import { cashVoucherForPayment, cancelPaymentVoucher } from '../money/cash/payment-cash.js';
 
@@ -50,18 +51,27 @@ export async function saveDocument(store, doc) {
 
 /**
  * Issues a draft (the Issue button). Missing particulars come back as
- * CoreError DOCUMENT_INCOMPLETE with details.missing, nothing is stored.
+ * CoreError DOCUMENT_INCOMPLETE with details.missing, nothing is stored;
+ * so does a check of before-issue.js that refuses. `latest` gives the
+ * draft again after the checks (the editor saves what was typed meanwhile).
  * The buyer snapshot is taken again from the contact card so the issued
  * document carries the client as it is today.
  * @returns {Promise<object>} the issued document
  */
-export async function issueDraft(store, draft, { emit = busEmit, now = new Date().toISOString(), today = localDate(now) } = {}) {
+export async function issueDraft(store, draft, { emit = busEmit, now = new Date().toISOString(), today = localDate(now), latest = null } = {}) {
+  // Numbers a check of before-issue.js reports as already used elsewhere are skipped.
+  const outside = await beforeIssue(store, { kind: draft.kind });
+  // The checks may take a few seconds: the draft as it is now, with what was typed meanwhile, is issued.
+  if (latest) draft = await latest();
+  // Issued meanwhile (on another screen or device, or by a second press): the issued one wins, no second number.
+  const current = draft.id ? store.get('documents', draft.id) : null;
+  if (current && current.status !== 'DRAFT') return current;
   const company = store.company();
   const contact = draft.contactId ? store.get('contacts', draft.contactId) : null;
   const { series, created } = resolveSeries(company, draft.kind, draft.seriesId);
   const prepared = { ...draft, seller: null, buyer: contact ? contactSnapshot(contact) : draft.buyer };
-  const taken = takenNumbers(store.list('documents'), series.id);
-  const result = issueDocument(prepared, { company, contact, series, taken, now, today });
+  const taken = [...takenNumbers(store.list('documents'), series.id), ...outside];
+  const result = issueDocument(prepared, { company, contact, series, taken, after: outside, now, today });
   // The document first: should the series fail to save, the number is
   // still taken and the next issue skips it, so no number is used twice.
   const stored = await saveDocument(store, result.document);

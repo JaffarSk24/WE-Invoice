@@ -12,6 +12,7 @@ import { t } from '../../../i18n/index.js';
 import { StockError, writeBlocker, ensureWarehouse } from '../data.js';
 import { queueDocumentSync, quietDocument } from '../document-moves.js';
 import { resolveSeries, withSeries, takenNumbers } from '../../documents/series.js';
+import { beforeIssue } from '../../documents/before-issue.js';
 
 /**
  * @param {Array<{item: object, qty: string, vat?: string|null}>} cart
@@ -23,16 +24,23 @@ export async function checkout(cart, { method = 'CASH', paid = null, warehouseId
   const blocker = writeBlocker();
   if (blocker) throw new StockError(blocker);
   const store = getStore();
-  const company = store.company();
-  const { series } = salesReceiptSeries(company, { name: t('stock.sale.seriesName') });
   const warehouse = warehouseId || await ensureWarehouse();
-  const documents = store.list('documents', { includeDeleted: true });
-  const taken = documents.filter(d => d.seriesId === series.id && d.number).map(d => d.number);
-  const invoiceSeries = resolveSeries(company, 'INVOICE').series;
-  const { document, series: advanced } = issueSalesReceipt(cart, {
-    company, series, invoiceSeries, method, paid, warehouseId: warehouse, taken, invoiceTaken: takenNumbers(documents, invoiceSeries.id),
-    priceLevels: store.list('priceLevels'), buyer
-  });
+  const issue = (outside = []) => {
+    const company = store.company();
+    const { series } = salesReceiptSeries(company, { name: t('stock.sale.seriesName') });
+    const documents = store.list('documents', { includeDeleted: true });
+    const taken = documents.filter(d => d.seriesId === series.id && d.number).map(d => d.number);
+    const invoiceSeries = resolveSeries(company, 'INVOICE').series;
+    const issued = issueSalesReceipt(cart, {
+      company, series, invoiceSeries, method, paid, warehouseId: warehouse, taken, invoiceTaken: [...takenNumbers(documents, invoiceSeries.id), ...outside], invoiceAfter: outside,
+      priceLevels: store.list('priceLevels'), buyer
+    });
+    return { ...issued, company };
+  };
+  // The kind (a receipt, or an invoice for a reverse-charge line) decides the
+  // checks of before-issue.js; the number is chosen again over what they brought.
+  const outside = await beforeIssue(store, { kind: issue().document.kind });
+  const { document, series: advanced, company } = issue(outside);
   const warnings = negativeStockWarnings(store.list('stockMoves'), movesForDocument(document, { items: store.list('items'), warehouseId: warehouse }));
   await store.updateCompany({ series: withSeries(company, advanced) });
   quietDocument(document.id);

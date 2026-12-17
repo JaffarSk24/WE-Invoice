@@ -45,11 +45,46 @@ export function counterKey(series, date) {
 }
 
 /**
+ * The counter a number was given with by a mask on a date (the same year
+ * and month), or null when the number does not have the shape of the mask.
+ * @param {string} mask
+ * @param {string} number
+ * @param {string} date
+ * @returns {number|null}
+ */
+export function counterOfNumber(mask, number, date) {
+  if (typeof mask !== 'string' || typeof number !== 'string' || !mask.includes('{N')) return null;
+  const { year, month } = dateParts(date);
+  let pattern = '';
+  let last = 0;
+  let counters = 0;
+  for (const m of mask.matchAll(TOKEN)) {
+    pattern += mask.slice(last, m.index).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    last = m.index + m[0].length;
+    if (m[1] === 'YYYY') pattern += year;
+    else if (m[1] === 'YY') pattern += year.slice(2);
+    else if (m[1] === 'MM') pattern += month;
+    else {
+      pattern += counters ? '\\d+' : (m[2] ? `(\\d{${Number(m[2])},})` : '(\\d+)');
+      counters += 1;
+    }
+  }
+  pattern += mask.slice(last).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const found = new RegExp(`^${pattern}$`).exec(number.trim());
+  if (!found) return null;
+  const n = Number(found[1]);
+  return Number.isSafeInteger(n) && n >= 1 ? n : null;
+}
+
+/**
  * Next free number of a series for a date. Does not mutate the series: the
  * caller stores nextCounter under counterKey. Numbers already in use
  * (ctx.taken, e.g. after a merge or a manual counter edit) are skipped.
+ * Numbers given by another system to the same company (ctx.after, e.g.
+ * invoices taken in from an e-shop) that have the shape of the mask in the
+ * same period are continued: the counter goes on after the highest of them.
  * @param {import('../schema/types.js').Series} series
- * @param {{date: string, taken?: Iterable<string>}} ctx
+ * @param {{date: string, taken?: Iterable<string>, after?: Iterable<string>}} ctx
  * @returns {{number: string, vs: string, counterKey: string, nextCounter: number}}
  */
 export function nextNumber(series, ctx) {
@@ -57,6 +92,10 @@ export function nextNumber(series, ctx) {
   const taken = ctx.taken instanceof Set ? ctx.taken : new Set(ctx.taken || []);
   let counter = series.counters?.[key] ?? 1;
   if (!Number.isInteger(counter) || counter < 1) counter = 1;
+  for (const number of ctx.after || []) {
+    const used = counterOfNumber(series.mask, number, ctx.date);
+    if (used !== null && used >= counter) counter = used + 1;
+  }
   let number = formatNumber(series.mask, { date: ctx.date, counter });
   while (taken.has(number)) {
     counter += 1;
@@ -111,8 +150,9 @@ export function vsFromNumber(number) {
  * Duplicates of seriesId + number after a merge, with the renumbering
  * proposal for unlocked documents (02-architecture.md § 2.6). Of the
  * documents sharing a number, a locked one keeps it, otherwise the one
- * created first; every other one gets the next free number of its series
- * for its issue date. Locked documents are never renumbered: a locked
+ * created first; every other one gets the number after the highest one of
+ * its series for its issue date, numbers of documents of the same kind
+ * taken in from another system included. Locked documents are never renumbered: a locked
  * duplicate of a locked number is reported with proposed = null.
  * @param {Array<import('../schema/types.js').Document>} documents
  * @param {Array<import('../schema/types.js').Series>} seriesList
@@ -131,6 +171,15 @@ export function findNumberConflicts(documents, seriesList) {
     takenBySeries.get(doc.seriesId).add(doc.number);
   }
 
+  // Numbers another system gave to documents of the same kind (taken in without a series) are used too:
+  // the proposal never takes one of them and goes on after the highest.
+  const outsideByKind = new Map();
+  for (const doc of documents || []) {
+    if (doc.deleted || !doc.number || doc.seriesId || !doc.kind) continue;
+    if (!outsideByKind.has(doc.kind)) outsideByKind.set(doc.kind, []);
+    outsideByKind.get(doc.kind).push(doc.number);
+  }
+
   const conflicts = [];
   for (const docs of groups.values()) {
     if (docs.length < 2) continue;
@@ -141,7 +190,9 @@ export function findNumberConflicts(documents, seriesList) {
       let proposed = null;
       if (!locked && def && doc.issueDate) {
         const taken = takenBySeries.get(doc.seriesId);
-        proposed = nextNumber(def, { date: doc.issueDate, taken }).number;
+        const outside = outsideByKind.get(def.kind || doc.kind) || [];
+        outside.forEach(n => taken.add(n));
+        proposed = nextNumber(def, { date: doc.issueDate, taken, after: [...outside, ...taken] }).number;
         taken.add(proposed);
       }
       conflicts.push({ docId: doc.id, number: doc.number, proposed, locked });

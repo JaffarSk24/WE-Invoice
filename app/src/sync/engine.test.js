@@ -56,7 +56,10 @@ describe('sync engine', () => {
     const drive = mockDrive();
     const { a } = await seeded(drive);
     const b = await opened(drive);
+    expect(b.engine.started).toBeFalsy();
     await b.engine.init({ auto: false });
+    // The pass of the start has ended, even when it ended locked.
+    expect(b.engine.started).toBe(true);
     expect(b.engine.state.status).toBe('locked');
     expect(b.store.companies()).toEqual([]);
     await expect(unlock(b.engine, 'wrong horse battery')).rejects.toMatchObject({ code: 'WRONG_PASSWORD' });

@@ -91,7 +91,7 @@ export function salesReceiptLine(item, qty, { company = null, date = null, wareh
  * when a line needs the buyer (quickSaleKind).
  * @param {Array<{item: object, qty: string, vat?: string|null}>} cart  vat: the VAT choice of the line
  * @param {{company: object, series: object, invoiceSeries?: object|null, method?: 'CASH'|'CARD', paid?: string|null,
- *   warehouseId?: string|null, date?: string, now?: string, taken?: Iterable<string>, invoiceTaken?: Iterable<string>,
+ *   warehouseId?: string|null, date?: string, now?: string, taken?: Iterable<string>, invoiceTaken?: Iterable<string>, invoiceAfter?: Iterable<string>,
  *   priceLevels?: Array<object>, buyer?: object|null}} ctx
  *   series / taken: the sales receipt series and its used numbers; invoiceSeries / invoiceTaken: the
  *   same for the invoice; paid: amount received when the buyer pays only part (defaults to the whole
@@ -137,7 +137,7 @@ export function issueSalesReceipt(cart, ctx) {
     language: company?.defaults?.language || 'sk'
   };
   const taken = kind === 'INVOICE' ? ctx.invoiceTaken : ctx.taken;
-  const issued = issueDocument(draft, { company, series, now, today: date, taken, cashRounding: method === 'CASH' });
+  const issued = issueDocument(draft, { company, series, now, today: date, taken, after: kind === 'INVOICE' ? ctx.invoiceAfter : undefined, cashRounding: method === 'CASH' });
   const document = issued.document;
   const payable = document.totals.payable;
   const paid = ctx.paid === null || ctx.paid === undefined || ctx.paid === '' ? payable : round(ctx.paid, 2);

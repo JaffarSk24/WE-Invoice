@@ -56,6 +56,7 @@ export default {
   "documents.bulk.cashOneByOne": "Оплаты наличными или картой ({n}) вводите по одной, чтобы выставить по ним чеки eKasa.",
   "documents.demo.readOnly": "В режиме демоданных ничего не сохраняется. Выключить демоданные можно в настройках.",
   "documents.action.issue": "Выставить",
+  "errors.ISSUE_COMPANY_CHANGED": "Документ не выставлен: пока проверялись номера, открыли другую фирму. Вернитесь в фирму документа и нажмите «Выставить» ещё раз.",
   "documents.action.pdf": "Скачать PDF",
   "documents.action.print": "Печать",
   "documents.action.send": "Отправить по e-mail",

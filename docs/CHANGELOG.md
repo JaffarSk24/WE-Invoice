@@ -719,6 +719,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Sales documents and the document editor
 
+#### Fixed (17 December)
+
+- A second press of Issue while the first is still running no longer gives the draft a second number: the press waits, and a draft already issued meanwhile (on another screen or device) comes back as it is. The editor issues the draft as it stands at that moment, with what was typed last.
+- Before a number is given (the editor, a recurring invoice issued by itself, a quick sale) the app runs the checks a module registers in app/src/views/documents/before-issue.js; none are registered yet, so nothing changes today. A number a check names as used elsewhere is skipped and the series goes on after it; when another company is opened while the checks run, nothing is issued (ISSUE_COMPANY_CHANGED), and a recurring run stops without writing.
+- The renumbering proposed for a duplicate number after a sync merge goes on after the highest number of the series for that date, numbers of documents of the same kind taken in without a series included, instead of filling a gap. The core's nextNumber and issueDocument accept `after`, numbers another system gave that the series continues (counterOfNumber reads their counter).
+
 #### Added (22 October)
 
 - Copy from the list: with one document selected, the bar offers Copy, which makes a draft with the same content (the number comes from the series at issue) and opens it for editing, as the card already did.
