@@ -116,6 +116,13 @@ describe('register lookup', () => {
     expect(mapLegalForm({ legalFormText: 'Akciová spoločnosť' })).toBe('AS');
     expect(mapLegalForm({ legalFormText: 'Podnikateľ-fyzická osoba-nezapísaný v obchodnom registri' })).toBe('FO_ZIVNOST');
     expect(mapLegalForm({ legalFormText: 'Občianske združenie' })).toBe('NGO');
+    // The register search gives no legal form: the name tells it.
+    expect(mapLegalForm({ legalForm: null, name: 'Biela Hora & Co. s. r. o.' })).toBe('SRO');
+    expect(mapLegalForm({ legalForm: 'OTHER', name: 'Firma, spol. s r.o.' })).toBe('SRO');
+    expect(mapLegalForm({ name: 'Banka a. s.' })).toBe('AS');
+    expect(mapLegalForm({ name: 'Jana Nová' })).toBe('OTHER');
+    expect(lookupToDraft({ name: 'X s.r.o.', address: { street: 'Lipová 45/12/0' } }).address.street).toBe('Lipová 45/12');
+    expect(lookupToDraft({ name: 'X s.r.o.', address: { street: 'Hlavná 12/345' } }).address.street).toBe('Hlavná 12/345');
     expect(mapLegalForm({})).toBe('OTHER');
     expect(lookupToDraft({ name: 'X', country: 'SK' }).vatMode).toBe('NONPAYER');
   });

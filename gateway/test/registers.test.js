@@ -21,6 +21,8 @@ describe('mappers', () => {
     });
     expect(mapRpoEntity(null)).toBeNull();
     expect(mapRpoEntity({ fullNames: [] })).toBeNull();
+    expect(mapRpoEntity({ fullNames: [{ value: 'X' }], addresses: [{ street: 'Lipová', regNumber: 0, buildingNumber: '45/12' }] }).address.street).toBe('Lipová 45/12');
+    expect(mapRpoEntity({ fullNames: [{ value: 'X' }], addresses: [{ street: 'Hlavná', regNumber: 12, buildingNumber: '12' }] }).address.street).toBe('Hlavná 12');
     expect(mapRpoEntity({ fullNames: [{ value: 'X' }], legalForms: [{ value: '101' }], addresses: [{ postalCode: '01001' }] })).toMatchObject({ legalForm: null, address: { zip: '010 01', street: null } });
     expect(currentValue([{ value: 'a', validFrom: '2000-01-01', validTo: '2001-01-01' }, { value: 'b', validFrom: '2001-01-01', validTo: '2002-01-01' }])).toMatchObject({ value: 'b' });
     expect(currentValue([])).toBeUndefined();

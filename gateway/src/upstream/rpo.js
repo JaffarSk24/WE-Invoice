@@ -22,7 +22,9 @@ export function mapRpoEntity(entity, checkedAt = new Date().toISOString()) {
   const address = currentValue(entity.addresses) || {};
   const legal = currentValue(entity.legalForms);
   const legalValue = legal && legal.value && typeof legal.value === 'object' ? legal.value : legal || {};
-  const numbers = [address.buildingNumber, address.regNumber].map(nullIfEmpty).filter(Boolean);
+  // The register gives 0 for a missing number and often repeats the number already in the building number.
+  const numbers = [address.buildingNumber, address.regNumber].map(nullIfEmpty).filter(n => n && n !== '0')
+    .filter((n, i, all) => i === 0 || !String(all[0]).split('/').includes(n));
   const street = [text(address.street), numbers.join('/')].filter(Boolean).join(' ') || null;
   const zip = nullIfEmpty(Array.isArray(address.postalCodes) ? address.postalCodes[0] : address.postalCode);
   return {

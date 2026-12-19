@@ -5,17 +5,35 @@ import { CoreError } from '@we-invoice/core';
 
 const LEGAL_FORMS = new Set(['FO_ZIVNOST', 'SRO', 'AS', 'NGO', 'OTHER']);
 
-// The legal form of the answer, or a guess from its text, or OTHER.
-export function mapLegalForm(lookup) {
-  if (lookup.legalForm && LEGAL_FORMS.has(lookup.legalForm)) return lookup.legalForm;
-  // Folded to plain letters, so the patterns need no diacritics.
-  const text = String(lookup.legalFormText || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+// Folded to plain letters, so the patterns need no diacritics.
+const fold = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+// The legal form a text names, or null.
+function formOfText(text) {
   if (/s\.\s*r\.\s*o|spol.*s r/.test(text)) return 'SRO';
   if (/a\.\s*s\.|akciov/.test(text)) return 'AS';
   if (/podnikate|zivnos|fyzick/.test(text)) return 'FO_ZIVNOST';
   if (/obciansk|nezisk|nadac/.test(text)) return 'NGO';
-  return 'OTHER';
+  return null;
 }
+
+// The legal form at the end of a company name ("... s. r. o.", "... spol. s r.o.", "... a. s."), or null. The
+// register search answers without the legal form, while the name always carries it for a company.
+function formOfName(name) {
+  const text = fold(name);
+  if (/(s\.\s*r\.\s*o\.?|spol\.\s*s\s*r\.\s*o\.?)$/.test(text)) return 'SRO';
+  if (/\ba\.\s*s\.?$/.test(text)) return 'AS';
+  return null;
+}
+
+// The legal form of the answer, else a guess from its text, else from the name, else OTHER.
+export function mapLegalForm(lookup) {
+  if (lookup.legalForm && lookup.legalForm !== 'OTHER' && LEGAL_FORMS.has(lookup.legalForm)) return lookup.legalForm;
+  return formOfText(fold(lookup.legalFormText)) || formOfName(lookup.name) || 'OTHER';
+}
+
+// The street with its numbers; the register gives the orientation number 0 when a building has none, which is no number.
+const streetOf = (street) => String(street || '').replace(/\/0$/, '');
 
 export function lookupToDraft(lookup) {
   const address = lookup.address || {};
@@ -27,7 +45,7 @@ export function lookupToDraft(lookup) {
     registerEntry: lookup.registerEntry || '',
     legalForm: mapLegalForm(lookup),
     vatMode: lookup.icDph ? 'PAYER' : 'NONPAYER',
-    address: { street: address.street || '', city: address.city || '', zip: address.zip || '', country: address.country || lookup.country || 'SK' }
+    address: { street: streetOf(address.street), city: address.city || '', zip: address.zip || '', country: address.country || lookup.country || 'SK' }
   };
 }
 
