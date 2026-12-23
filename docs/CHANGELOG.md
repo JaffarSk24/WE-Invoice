@@ -782,6 +782,22 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Purchases, Inbox and expenses
 
+#### Added (23 December, receipts)
+
+- The items of an eKasa receipt are listed in the review with a checkbox each. What clearly belongs to the business (fuel, material, work, office supplies) is counted; food, drinks, alcohol, tobacco, a deposit on packaging, personal things and items not known yet are off with the reason beside them until the user ticks them. The base, the VAT, the total and the payment follow the ticked items, and a processed receipt shows what was left out. Without a ticked item, or with a discount larger than the ticked items, the receipt is not confirmed.
+- The app learns from the company's own purchases: an item counted once is on the next time. Food and drinks are always asked.
+- Receipt scanner: a live camera on the Inbox screen reads receipt after receipt by the QR code; a receipt without a code is taken with a button. A choice of the camera and of the sound is kept.
+- Several receipts in one file become a document each. A payment QR code beside them (the invoice they are stapled to) becomes a document of its own.
+- A receipt whose QR code cannot be read is asked of eKasa by the receipt id printed on it.
+- A receipt eKasa could not give (no connection, too many requests, not uploaded by the register yet) waits in the Inbox marked so and is asked again by itself; if the user changed it meanwhile, the review offers the answer instead of writing over it.
+- A receipt already stored, or recorded with a payment, is not taken in twice; the message opens the document that holds it.
+- Bank matching knows a receipt with items left out by the whole amount the card paid; the line pays the counted part.
+- A help topic about receipts and received invoices.
+
+#### Fixed (23 December)
+
+- Elements hidden by the code stay hidden whatever display their class sets; some notices of the review stayed visible.
+
 #### Added (14 December, self-billed invoices)
 
 - A self-billed invoice the customer made out for the company (SELF_BILLING) can be typed in from the received document form: the company is the supplier, the customer is the buyer, the number is copied from the invoice and no number of the company's series is taken. The Inbox keeps the recognised buyer and the e-invoice type code of an invoice the company itself is named on as supplier, and offers the self-billed kind for code 389 or a file with no code; a copy of the company's own e-invoice is not offered. Lines the Inbox guessed without tax get the VAT category of the customer (E, AE, O); categories the e-invoice states (K, G, AE, Z, E) stay. A foreign currency invoice takes the ECB rate, a cash payment can get its eKasa record.

@@ -9,6 +9,7 @@ import { amountDue, paymentState } from '../../index.js';
 import { isPayable } from '../../../documents/kinds.js';
 import { abs, sub, round, cmp, isNegative, isZero } from '../../../money/index.js';
 import { normalizeText, symbolDigits, compactIban } from '../text.js';
+import { receiptPaidTotal, receiptLeftOut } from '../../../imports/inbox/receipt-items.js';
 
 // A self-billed invoice is one the customer made out for the company: a sale, paid by the customer.
 const INCOMING = new Set(['INVOICE', 'PROFORMA', 'ADVANCE_TAX_DOC', 'DEBIT_NOTE', 'SALES_RECEIPT', 'SELF_BILLING', 'RECEIVED_CREDIT_NOTE']);
@@ -40,9 +41,16 @@ export function openAmount(document, pending = new Map()) {
   return reserved ? round(sub(due, reserved), 2) : due;
 }
 
+// What was paid for a receipt with items left out, while its counted part is open or paid as a whole: the bank line of the card is that amount, not the counted one.
+function wholePaid(document, open) {
+  if (document.kind !== 'EXPENSE_RECEIPT' || isZero(receiptLeftOut(document)) || cmp(open, document.totals.gross) !== 0) return null;
+  return round(receiptPaidTotal(document), 2);
+}
+
 /**
- * Documents the transaction may pay, with what is open on each.
- * @returns {Array<{doc: object, open: string, contact: object|null}>}
+ * Documents the transaction may pay, with what is open on each; whole: the
+ * amount paid for a receipt some items of which were left out, else null.
+ * @returns {Array<{doc: object, open: string, whole: string|null, contact: object|null}>}
  */
 export function candidatesFor(tx, documents, contacts = [], pending = new Map()) {
   const direction = directionOf(tx);
@@ -53,7 +61,7 @@ export function candidatesFor(tx, documents, contacts = [], pending = new Map())
     if (doc.currency && tx.currency && doc.currency !== tx.currency) continue;
     const open = openAmount(doc, pending);
     if (cmp(open, '0') <= 0 || isZero(open)) continue;
-    out.push({ doc, open, contact: byId.get(doc.contactId) || null });
+    out.push({ doc, open, whole: wholePaid(doc, open), contact: byId.get(doc.contactId) || null });
   }
   return out;
 }
@@ -63,7 +71,8 @@ export function candidatesFor(tx, documents, contacts = [], pending = new Map())
  * the user marked paid before importing the statement. Same direction and
  * amount, not from a statement, not cash of a cash book, not an offset,
  * not tied to a movement yet, and not reserved (`taken`) by an earlier line.
- * @returns {Array<{doc: object, open: string, contact: object|null, paymentId: string}>}
+ * The counted part of a receipt recorded by hand is confirmed by the line of the whole paid amount too.
+ * @returns {Array<{doc: object, open: string, whole: string|null, contact: object|null, paymentId: string}>}
  */
 export function recordedFor(tx, documents, contacts = [], taken = new Set()) {
   const direction = directionOf(tx);
@@ -75,8 +84,10 @@ export function recordedFor(tx, documents, contacts = [], taken = new Set()) {
     if (doc.currency && tx.currency && doc.currency !== tx.currency) continue;
     for (const p of doc.payments || []) {
       if (p.bankTxId || p.source === 'BANK_IMPORT' || p.source === 'CASH' || p.method === 'OFFSET' || taken.has(p.id)) continue;
-      if (cmp(round(abs(p.amount), 2), paid) !== 0) continue;
-      out.push({ doc, open: paid, contact: byId.get(doc.contactId) || null, paymentId: p.id, paymentDate: p.date, paymentMethod: p.method });
+      const open = round(abs(p.amount), 2);
+      const whole = wholePaid(doc, open);
+      if (cmp(open, paid) !== 0 && !(whole && cmp(whole, paid) === 0)) continue;
+      out.push({ doc, open, whole, contact: byId.get(doc.contactId) || null, paymentId: p.id, paymentDate: p.date, paymentMethod: p.method });
     }
   }
   return out;

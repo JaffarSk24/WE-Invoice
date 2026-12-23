@@ -59,6 +59,9 @@ function numberAsVs(doc) {
   return digits && digits.length >= 4 ? digits : null;
 }
 
+// The bank line of a receipt with items left out: what was paid for all of them (candidates.js).
+export const wholeReceipt = (paid, candidate) => Boolean(candidate.whole) && cmp(paid, candidate.whole) === 0;
+
 /** What ties a transaction to one candidate: the facts the rules use. */
 export function evidence(tx, candidate, openByParty = 1) {
   const paid = round(abs(tx.amount), 2);
@@ -68,7 +71,9 @@ export function evidence(tx, candidate, openByParty = 1) {
   const names = [candidate.contact?.name, party?.name].filter(Boolean);
   return {
     paid,
-    amount: cmp(paid, candidate.open) === 0,
+    amount: cmp(paid, candidate.open) === 0 || wholeReceipt(paid, candidate),
+    // The card paid the whole receipt: a card line of the counted amount alone is more likely another purchase, so it is never ticked.
+    countedOnly: Boolean(candidate.whole) && !wholeReceipt(paid, candidate),
     vs: Boolean(tx.vs && ((vs && vs === tx.vs) || numberAsVs(candidate.doc) === tx.vs)),
     vsInText: Boolean(vs && !tx.vs && vs.length >= 4 && digitRuns(tx).has(vs)),
     iban: Boolean(iban && tx.counterpartyIban && iban === tx.counterpartyIban),
@@ -95,7 +100,7 @@ export function scoreCandidate(tx, candidate, openByParty = 1) {
   let reasons = [];
   if (e.vs && e.amount) { rule = 'VS_AMOUNT'; reasons = ['VS', 'AMOUNT', ...extra]; }
   else if (e.iban && e.amount) { rule = 'IBAN_AMOUNT'; reasons = ['IBAN', 'AMOUNT', ...(e.name ? ['NAME'] : [])]; }
-  else if (e.card && e.amount && e.days !== null && e.days <= 3 && e.byCard) { rule = 'CARD_AMOUNT'; reasons = ['CARD', 'AMOUNT', 'DATE']; }
+  else if (e.card && e.amount && e.days !== null && e.days <= 3 && e.byCard && !e.countedOnly) { rule = 'CARD_AMOUNT'; reasons = ['CARD', 'AMOUNT', 'DATE']; }
   else if (e.card && e.amount && e.days !== null && e.days <= 7 && !e.name) { rule = 'CARD_AMOUNT_NEAR'; reasons = ['AMOUNT', 'DATE']; }
   else if (e.vs) { rule = 'VS_OTHER_AMOUNT'; reasons = ['VS', ...extra]; }
   else if ((e.number || e.vsInText) && e.amount) { rule = 'NUMBER'; reasons = [e.number ? 'NUMBER' : 'VS_IN_TEXT', 'AMOUNT', ...extra]; }
@@ -110,7 +115,8 @@ export function scoreCandidate(tx, candidate, openByParty = 1) {
     reason: rule,
     reasons,
     kind: kindOf(e.paid, candidate.open),
-    allocations: [{ docId: candidate.doc.id, amount: e.paid }],
+    // Of a receipt with items left out only the counted part pays it; the rest was not the company's cost.
+    allocations: [{ docId: candidate.doc.id, amount: wholeReceipt(e.paid, candidate) ? candidate.open : e.paid }],
     difference: round(sub(e.paid, candidate.open), 2)
   };
 }

@@ -1,6 +1,8 @@
 /* Base elements: reset, typography, buttons, form fields, focus. */
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
+/* What the code hides stays hidden, whatever display its class sets. */
+[hidden] { display: none !important; }
 
 html, body { height: 100%; }
 

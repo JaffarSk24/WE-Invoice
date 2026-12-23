@@ -6,7 +6,8 @@
 import { recognizeXml, detectXmlFormat } from './recognize-xml.js';
 import { recognizeQr } from './recognize-qr.js';
 import { extractInvoiceFields } from './text-fields.js';
-import { mergeRecognitions, emptyRecognition, finish } from './result.js';
+import { mergeRecognitions, emptyRecognition, finish, setField } from './result.js';
+import { receiptFromText } from './receipt-text.js';
 import { cleanText, fold } from './text-scan.js';
 
 /** 'XML' | 'PDF' | 'IMAGE' | null from a file name, a MIME type and its first bytes. */
@@ -52,9 +53,19 @@ export function recognizeFound(found, ctx = {}) {
   const merged = mergeRecognitions(...parts);
   merged.warnings.push(...warnings);
   confirmNameByText(merged, found.text || found.ocrText);
+  receiptByText(merged, found.text || found.ocrText);
   // Without XML a person checks the fields (§ 3.11 AC); a QR alone carries no supplier.
   if (!parts.some(p => ['UBL', 'ISDOC', 'CII'].includes(p.format))) merged.needsConfirmation = true;
   return merged;
+}
+
+// A receipt whose QR code was not read still prints its id (or OKP): eKasa is asked for that id like for a QR one.
+function receiptByText(result, text) {
+  if (result.receipt || !text) return;
+  const receipt = receiptFromText(text, { total: result.fields.total });
+  if (!receipt) return;
+  result.receipt = receipt;
+  setField(result, 'kind', 'EXPENSE_RECEIPT', 'text', 0.8);
 }
 
 // Letters and digits only, folded: "O2 Slovakia, s.r.o." -> "o2slovakiasro".

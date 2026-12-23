@@ -58,7 +58,9 @@ describe('Inbox intake', () => {
     expect(warnings).toEqual([]);
     expect(doc).toMatchObject({ kind: 'EXPENSE_RECEIPT', number: receipt.receiptId });
     expect(doc.seller.ico).toBe('36987123');
-    expect(doc.totals.payable).toBe('81.93');
+    // The coffee is refreshments: left out until the user ticks it.
+    expect(doc.totals.payable).toBe('79.83');
+    expect(doc.inbox.items.paid).toBe('81.93');
   });
 
   it('keeps going when the eKasa lookup fails', async () => {

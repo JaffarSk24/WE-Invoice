@@ -14,6 +14,7 @@ export const TOPICS = Object.freeze([
   { id: 'efaktura2027', group: 'efaktura', icon: 'send', view: 'efaktury-out', isNew: true },
   { id: 'provider', group: 'efaktura', icon: 'plug', view: 'settings', section: 'peppol', isNew: true },
   { id: 'invoices', group: 'documents', icon: 'file-text', view: 'invoices' },
+  { id: 'receipts', group: 'documents', icon: 'scan-line', view: 'inbox', isNew: true },
   { id: 'statuses', group: 'documents', icon: 'circle-check', view: 'invoices' },
   { id: 'payments', group: 'money', icon: 'banknote', view: 'payments' },
   { id: 'bankImport', group: 'money', icon: 'landmark', view: 'bank' },

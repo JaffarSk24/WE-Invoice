@@ -5,6 +5,7 @@ import { t } from '../../i18n/index.js';
 import { formatAmount, sum } from '../../components/decimal.js';
 import { formatDate } from '../../components/dates.js';
 import { statusBadge } from '../../components/status-badge.js';
+import { receiptMarker } from './receipt-review.js';
 
 /** "92 %" chip of the recognition confidence; amber below 0.7. */
 export function confidenceChip(confidence, needsConfirmation) {
@@ -23,6 +24,11 @@ const totalOf = (rows) => {
   const currencies = [...new Set(rows.map(r => r.currency))];
   return currencies.length === 1 ? formatAmount(sum(rows.map(r => r.total)), currencies[0]) : '';
 };
+
+/** The chip of a receipt waiting for eKasa, shown instead of its confidence; empty otherwise. */
+export function receiptChip(marker) {
+  return marker ? h('span', { class: 'conf-chip is-low', dataset: { marker } }, t(`receipts.column.${marker}`)) : '';
+}
 
 export function listColumns({ withCategory = true, withDue = true } = {}) {
   return [
@@ -44,7 +50,7 @@ export function inboxColumns() {
     { id: 'kind', label: t('purchase.col.kind'), render: r => t(`document.kind.${r.kind}`), sortValue: r => r.kind },
     { id: 'number', label: t('purchase.col.number'), render: r => r.number },
     { id: 'issueDate', label: t('purchase.col.issueDate'), render: r => formatDate(r.issueDate), sortValue: r => r.issueDate || '' },
-    { id: 'confidence', label: t('purchase.col.confidence'), render: r => confidenceChip(r.confidence, r.needsConfirmation), sortValue: r => r.confidence ?? 0 },
+    { id: 'confidence', label: t('purchase.col.confidence'), render: r => receiptChip(receiptMarker(r.doc)) || confidenceChip(r.confidence, r.needsConfirmation), sortValue: r => r.confidence ?? 0 },
     { id: 'total', label: t('purchase.col.total'), align: 'num', primary: true, render: r => formatAmount(r.total, r.currency), sortValue: r => Number(r.total) }
   ];
 }

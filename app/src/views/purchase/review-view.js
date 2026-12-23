@@ -7,7 +7,7 @@
 // (advances.js), so a bill paid in advance is not offered for payment again.
 import { withSelfBilledRate } from './review-fx.js';
 import { fetchEcbRate } from '../editor/fx.js';
-import { amountDue, cmp, ekasaNeeded } from '@we-invoice/core';
+import { amountDue, cmp, ekasaNeeded, receiptItemsAllOff } from '@we-invoice/core';
 import { openEkasaDialog } from '../money/payments/ekasa-dialog.js';
 import { h, icon, append } from '../../ui/dom.js';
 import { refreshIcons } from '../../ui/icons.js';
@@ -23,12 +23,15 @@ import { isDemo } from '../shell/demo-mode.js';
 import { storeOrNull, canWrite, receivedStatus } from './data.js';
 import { createReviewForm } from './review-form.js';
 import { createPreview } from './preview.js';
-import { validateValues, valuesOf, isOwnParty } from './review-values.js';
+import { validateValues, valuesOf, isOwnParty, amountsEdited } from './review-values.js';
 import { blankDocument, saveDocument, recordPayment, deleteDocument, pickedValue } from './review-actions.js';
 import { openPaymentDialog } from './payment-dialog.js';
 import { confidenceChip } from './columns.js';
 import { settleAdvances } from './advances.js';
 import { advancePanel } from './advance-panel.js';
+import { ekasaNotice } from './ekasa-notice.js';
+import { receiptReviewPanel, isReceiptInReview } from './receipt-review.js';
+import { readyItems, storeReadyItems, receiptLeftOutBlock } from './receipt-items.js';
 
 // A received document whose supplier is the company itself (a copy of its own document, or a credit note its
 // customer made out for it) that the review did not offer as a self-billed invoice: the user is told so.
@@ -57,12 +60,19 @@ export function renderReview(root, { id, route, ctx, newKind = null }) {
     navigate(route);
     return;
   }
-  const doc = isNew ? blankDocument(newKind, { company: store.company(), today }) : (store && store.company() ? store.get('documents', id) : null);
+  let doc = isNew ? blankDocument(newKind, { company: store.company(), today }) : (store && store.company() ? store.get('documents', id) : null);
   if (!doc) {
     root.append(emptyState({ title: t('purchase.review.missing'), iconName: 'file-minus', actionLabel: t('purchase.review.back'), onAction: () => navigate(route), actionIcon: 'arrow-left' }));
     return;
   }
   const writable = canWrite(store);
+  // A receipt that waited from before its items were told apart: the doubtful ones go off before the form reads its amounts.
+  if (!isNew && isReceiptInReview(doc)) {
+    if (writable) {
+      storeReadyItems(store, doc).catch(e => showError(e, 'errors.PURCHASE_SAVE_FAILED'));
+      doc = store.get('documents', doc.id);
+    } else doc = readyItems(store, doc);
+  }
   const regions = {};
   let preview = null;
   const vatPayer = store.company().vatMode === 'PAYER';
@@ -82,6 +92,9 @@ export function renderReview(root, { id, route, ctx, newKind = null }) {
   async function save() {
     if (!writable) { showToast(t('purchase.demo.readOnly'), { type: 'info' }); return; }
     const typed = form.values();
+    // Nothing of the receipt counted and no amounts typed by hand: the reason is said, not "the total is missing".
+    const now = isNew ? doc : store.get('documents', doc.id) || doc;
+    if (isReceiptInReview(now) && receiptItemsAllOff(now) && !amountsEdited(now, typed)) { showToast(t('errors.RECEIPT_ITEMS_ALL_OFF'), { type: 'error' }); return; }
     if (form.showErrors(validateValues(typed, { company: store.company() }))) return;
     try {
       // A self-billed sale in another currency takes the ECB rate of its tax point; without it the save stops.
@@ -183,7 +196,11 @@ export function renderReview(root, { id, route, ctx, newKind = null }) {
         doc.inbox ? confidenceChip(doc.inbox.confidence, doc.inbox.needsConfirmation) : null)),
     inbox && doc.inbox && doc.inbox.needsConfirmation ? h('p', { class: 'review-notice', role: 'note' }, icon('info'), t('purchase.review.notice')) : null,
     ownSupplier(doc, store.company()) ? h('p', { class: 'review-notice', role: 'note', dataset: { notice: 'own-supplier' } }, icon('triangle-alert'), t('purchase.review.ownSupplier')) : null,
+    inbox ? ekasaNotice(store, doc) : null,
     h('div', { class: `review-grid ${preview ? '' : 'no-preview'}`.trim() }, preview ? preview.el : null,
-      h('div', { class: 'review-side' }, isNew ? null : paymentInfo(doc), isNew ? null : advancePanel(doc, { store, today, writable, route }), form.el, actions))]);
+      h('div', { class: 'review-side' }, isNew ? null : paymentInfo(doc), isNew ? null : advancePanel(doc, { store, today, writable, route }),
+        // The items switched on or off change the amounts of the form; what else was typed stays.
+        inbox ? receiptReviewPanel(store, doc, { writable, onAmounts: (amounts) => Object.entries(amounts).forEach(([name, value]) => form.setValue(name, value)) }) : null,
+        isNew ? null : receiptLeftOutBlock(doc), form.el, actions))]);
   refreshIcons(root);
 }

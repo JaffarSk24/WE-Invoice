@@ -50,7 +50,7 @@ Slovenská verzia: [README.sk.md](README.sk.md).
 | **Payments** | Payment state, partial payments, late payment interest by law and the 40 € flat recovery cost | Ready |
 | **Bank** | Statement import (CSV of Slovak banks, CAMT.053, MT940, ABO/GPC), smart matching by VS, IBAN, amount and message, SEPA payment orders, cash book and set-off | Ready |
 | **Reminders** | Three reminder levels with their own texts, reminders before the due date, sent even when the app is closed (desktop tray) | Ready |
-| **Purchases** | Received invoices and expenses, Inbox with QR, PDF text and local OCR recognition, eKasa receipts by QR | Ready |
+| **Purchases** | Received invoices and expenses, Inbox with QR, PDF text and local OCR recognition, eKasa receipts by QR or a camera scanner with a choice of items | Ready |
 | **VAT** | VAT records, control statement (KV), EC sales list (SV) and VAT return as XML for the Financial Administration, period closing | Ready, being checked by an accountant |
 | **Bookkeeping** | Jednoduché účtovníctvo for sole traders: cash journal, books, fixed assets and depreciation, year-end closing; flat-rate expenses | Ready, being checked by an accountant |
 | **Accountant** | Exports for Pohoda, Money S3, Omega, ISDOC, UBL, XLSX and a ZIP for the accountant; migration from iDoklad, SuperFaktúra (files or API), KROS and Shoptet orders, old .xls files; full backup with a password | Ready |

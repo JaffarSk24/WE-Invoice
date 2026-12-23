@@ -87,3 +87,11 @@
 .advance-row .num { font-weight: 600; }
 .advance-row .btn { margin-left: auto; }
 .advance-info > .btn { justify-self: start; }
+
+/* The items of a receipt: counted or left out, one checkbox each. */
+.receipt-items h3 { margin: 0 0 4px; font-size: 15px; }
+.receipt-item-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.receipt-item-list label, .receipt-item-line { display: flex; align-items: center; gap: 8px; }
+.receipt-item-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.receipt-item-sums { margin-bottom: 8px; font-weight: 600; }
+.receipt-item-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }

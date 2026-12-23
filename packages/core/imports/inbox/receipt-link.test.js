@@ -85,3 +85,21 @@ describe('receipt of an invoice already read', () => {
     expect(receiptOfInvoice(rec({ total: '300.00' }), receipt, [part])?.documentId).toBe('d1');
   });
 });
+
+describe('a receipt already in the books', async () => {
+  const { findReceiptDuplicate } = await import('./receipt-link.js');
+  const id = 'O-0123456789ABCDEF0123456789ABCDEF';
+  const okp = '0A1B2C3D-4E5F6071-8293A4B5-C6D7E8F9-01234567';
+  it('finds a document read from the receipt, by id or OKP', () => {
+    expect(findReceiptDuplicate([{ id: 'a', status: 'TO_PROCESS', inbox: { receiptId: id } }], { receiptId: id.toLowerCase() })).toEqual({ documentId: 'a', paymentId: null });
+    expect(findReceiptDuplicate([{ id: 'a', status: 'PROCESSED', inbox: { okp } }], { okp })).toEqual({ documentId: 'a', paymentId: null });
+  });
+  it('finds a payment that records it', () => {
+    const doc = { id: 'b', status: 'PAID', payments: [{ id: 'p1', ekasaReceiptId: id }] };
+    expect(findReceiptDuplicate([doc], { receiptId: id })).toEqual({ documentId: 'b', paymentId: 'p1' });
+  });
+  it('ignores a cancelled document and an empty key', () => {
+    expect(findReceiptDuplicate([{ id: 'a', status: 'CANCELLED', inbox: { receiptId: id } }], { receiptId: id })).toBeNull();
+    expect(findReceiptDuplicate([{ id: 'a', status: 'TO_PROCESS', inbox: { receiptId: null } }], {})).toBeNull();
+  });
+});

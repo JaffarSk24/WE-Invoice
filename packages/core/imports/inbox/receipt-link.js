@@ -73,3 +73,24 @@ export function receiptOfInvoice(recognition, text, documents, company = null) {
     payment: { date: f.issueDate || null, amount: f.total, method, source: method === 'CASH' ? 'CASH' : 'MANUAL', ekasaReceiptId: qr?.receiptId || null, ekasaOkp: okp ? okp[0].toUpperCase() : null }
   };
 }
+
+const live = d => d && d.status !== 'CANCELLED' && !d.deletedAt;
+const same = (a, b) => Boolean(a) && Boolean(b) && String(a).toUpperCase() === String(b).toUpperCase();
+
+/**
+ * A document that already holds this eKasa receipt: a live document read
+ * from it (inbox.receiptId or inbox.okp) or a payment that records it.
+ * @param {object[]} documents
+ * @param {{receiptId?: string|null, okp?: string|null}} key
+ * @returns {{documentId: string, paymentId: string|null}|null}
+ */
+export function findReceiptDuplicate(documents, { receiptId = null, okp = null } = {}) {
+  if (!receiptId && !okp) return null;
+  for (const d of (documents || []).filter(live)) {
+    const inbox = d.inbox || {};
+    if (same(inbox.receiptId, receiptId) || same(inbox.okp, okp)) return { documentId: d.id, paymentId: null };
+    const p = (d.payments || []).find(x => same(x.ekasaReceiptId, receiptId) || same(x.ekasaOkp, okp));
+    if (p) return { documentId: d.id, paymentId: p.id || null };
+  }
+  return null;
+}

@@ -3,6 +3,7 @@
 // square and the eKasa code), and jsQR finds one at a time, so the halves
 // and quarters of the page are searched too.
 import { pixelsOf } from './image.js';
+import { contrastStretch, otsuThreshold, binarize, scaleNearest, rotateQuarter, toGray } from './image-filters.js';
 
 let jsQr = null;
 
@@ -36,16 +37,63 @@ async function withDetector(canvas) {
   }
 }
 
-/** Texts of the QR codes on a canvas, without duplicates. */
-export async function findQrCodes(canvas) {
+/**
+ * The variants of a bad photo tried one after another when the plain
+ * search found nothing: inverted (phone HDR turns thermal paper negative),
+ * contrast stretched, Otsu binarized, rescaled, and (without a native
+ * detector) the binarized picture turned. Lazily made, so the search stops
+ * at the first variant that reads.
+ * @param {{data: Uint8ClampedArray, width: number, height: number}} img
+ * @param {{rotations?: boolean}} [options]
+ */
+export function* qrVariants(img, { rotations = true } = {}) {
+  yield { name: 'inverted', img, inversion: 'attemptBoth' };
+  const stretched = contrastStretch(img);
+  yield { name: 'stretched', img: stretched, inversion: 'attemptBoth' };
+  const binary = binarize(stretched, otsuThreshold(stretched));
+  yield { name: 'binarized', img: binary, inversion: 'attemptBoth' };
+  const side = Math.max(img.width, img.height);
+  // A small code far from the lens is read better twice as large; jsQR misses large blurry modules, so a big photo is read smaller.
+  if (side < 1200) yield { name: 'upscaled', img: scaleNearest(binary, 2), inversion: 'attemptBoth' };
+  else if (side > 2000) yield { name: 'downscaled', img: scaleNearest(toGray(img), 1600 / side), inversion: 'attemptBoth' };
+  if (rotations) for (const turns of [1, 2, 3]) yield { name: `rotated${turns * 90}`, img: rotateQuarter(binary, turns), inversion: 'dontInvert' };
+}
+
+/**
+ * Codes read from the variants of a picture, stopping at the first that gives a wanted code.
+ * @param {object} img  ImageData shape
+ * @param {(data, width, height, options) => {data: string}|null} decode  jsQR
+ * @param {{rotations?: boolean, stopWhen?: (codes: string[]) => boolean}} [options]
+ */
+export function decodeVariants(img, decode, { rotations = true, stopWhen = codes => codes.length > 0 } = {}) {
+  const found = [];
+  for (const variant of qrVariants(img, { rotations })) {
+    const hit = decode(variant.img.data, variant.img.width, variant.img.height, { inversionAttempts: variant.inversion });
+    if (hit && hit.data && !found.includes(hit.data)) found.push(hit.data);
+    if (stopWhen(found)) break;
+  }
+  return found;
+}
+
+/**
+ * Texts of the QR codes on a canvas, without duplicates.
+ * @param {HTMLCanvasElement} canvas
+ * @param {{variants?: boolean, stopWhen?: (codes: string[]) => boolean}} [options]
+ *   variants: try the filtered variants when the plain search found nothing wanted;
+ *   stopWhen: what counts as found (default any code; the receipt scanner asks for an eKasa code)
+ */
+export async function findQrCodes(canvas, { variants = true, stopWhen = codes => codes.length > 0 } = {}) {
   const native = await withDetector(canvas);
-  if (native && native.length) return [...new Set(native)];
+  if (native && native.length && stopWhen(native)) return [...new Set(native)];
   const decode = await loadJsQr();
-  const found = new Set();
+  const found = new Set(native || []);
   for (const area of searchAreas(canvas.width, canvas.height)) {
     const pixels = pixelsOf(canvas, area);
     const hit = decode(pixels.data, pixels.width, pixels.height, { inversionAttempts: 'dontInvert' });
     if (hit && hit.data) found.add(hit.data);
   }
-  return [...found];
+  if (!variants || stopWhen([...found])) return [...found];
+  const rotations = typeof globalThis.BarcodeDetector === 'undefined';
+  const more = decodeVariants(pixelsOf(canvas), decode, { rotations, stopWhen: codes => stopWhen([...found, ...codes]) });
+  return [...new Set([...found, ...more])];
 }

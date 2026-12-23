@@ -22,4 +22,12 @@ export async function boot(ctx) {
   ctx.registerRoute('inbox', lazyRoute(ctx, m => m.inboxRoute(ctx)));
   ctx.registerRoute('received', lazyRoute(ctx, m => m.listRoute('received', ctx)));
   ctx.registerRoute('expenses', lazyRoute(ctx, m => m.listRoute('expenses', ctx)));
+  // Receipts that waited for eKasa (offline, not uploaded yet) are asked again a little after the start.
+  if (ctx.transport && typeof setTimeout === 'function') {
+    setTimeout(() => {
+      Promise.all([import('../views/purchase/ekasa-queue.js'), import('../views/purchase/data.js')])
+        .then(([queue, data]) => queue.startEkasaQueue({ getStore: data.storeOrNull, transport: ctx.transport }))
+        .catch(e => console.warn('eKasa queue did not start', e));
+    }, 20000);
+  }
 }

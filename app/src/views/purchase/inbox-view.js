@@ -16,6 +16,10 @@ import { createDropZone } from './drop-zone.js';
 import { inboxColumns } from './columns.js';
 import { listRows, canWrite, storeOrNull, RECEIVED_KINDS, EXPENSE_KINDS } from './data.js';
 import { intakeFile } from './intake.js';
+import { findReceiptDuplicate, parseEkasaQr } from '@we-invoice/core';
+import { openReceiptScanner } from './receipt-scanner.js';
+import { retryLookups } from './ekasa-queue.js';
+import { beep } from '../../ui/beep.js';
 import { docHash } from './routes.js';
 import { confirmDialog } from '../../ui/modal.js';
 
@@ -47,50 +51,117 @@ function offerReceiptPayment(found, invoice) {
   return confirmDialog(t('purchase.inbox.receiptOfInvoice', { number: invoice.number || '', amount }), { okLabel: t('purchase.inbox.receiptAsPayment') });
 }
 
-export async function handleFiles(files, { transport, progressList }) {
-  if (isDemo() || !canWrite()) {
-    showToast(t(isDemo() ? 'purchase.demo.readOnly' : 'purchase.noCompany'), { type: 'info' });
-    return [];
-  }
-  const store = storeOrNull();
-  // The line of a document read without items is booked text: it goes into
-  // the accountant's export, so it is in the company's document language.
+// The line of a document read without items is booked text: it goes into the accountant's export, so it is in the company's document language.
+async function documentLineName(store) {
   const docLang = store.company()?.defaults?.language || 'sk';
   await ensureLanguage(docLang);
-  const lineName = tIn(docLang, 'purchase.line.default');
+  return tIn(docLang, 'purchase.line.default');
+}
+
+function duplicateToast(id) {
+  showToast(t('receipts.inbox.duplicate'), { type: 'info', duration: 8000, actionLabel: t('receipts.inbox.open'), onAction: () => navigate(docHash('inbox', id)) });
+}
+
+/**
+ * Reads one file into the Inbox.
+ * @returns {Promise<{doc: object|null, failed: boolean}>}
+ */
+async function intakeOne(store, file, { transport, progressList, lineName, knownQr = null }) {
+  const row = progressRow(file);
+  progressList.append(row.el);
+  refreshIcons(row.el);
+  try {
+    const { doc, warnings, receipt, invoicePayment, duplicateOf, more = [] } = await intakeFile(file, {
+      store, transport, today: todayLocal(), lineName, onProgress: (stage, f) => row.update(stage, f), offerReceiptPayment, knownQr
+    });
+    if (duplicateOf) {
+      duplicateToast(duplicateOf);
+      return { doc: null, failed: false };
+    }
+    if (invoicePayment) {
+      showToast(t('purchase.inbox.receiptPaid', { number: invoicePayment.doc?.number || '', amount: invoicePayment.payment.amount }), { type: 'success' });
+      return { doc: null, failed: false };
+    }
+    if (receipt) {
+      ownReceiptToast(receipt);
+      return { doc: null, failed: false };
+    }
+    // Several receipts in one file: each is a document of its own.
+    if (more.length) showToast(t('receipts.inbox.several', { count: more.length + 1 }), { type: 'info', duration: 8000 });
+    const waiting = [doc, ...more.map(m => m.doc)].some(d => d.inbox?.ekasaLookup?.state === 'PENDING');
+    if (warnings.length || more.some(m => m.warnings.length)) showToast(t(waiting ? 'receipts.inbox.ekasaLater' : 'purchase.inbox.ekasaFailed'), { type: 'info' });
+    return { doc, failed: false };
+  } catch (e) {
+    showError(e, 'errors.INBOX_READ_FAILED');
+    return { doc: null, failed: true };
+  } finally {
+    row.el.remove();
+  }
+}
+
+function blocked() {
+  if (!isDemo() && canWrite()) return false;
+  showToast(t(isDemo() ? 'purchase.demo.readOnly' : 'purchase.noCompany'), { type: 'info' });
+  return true;
+}
+
+export async function handleFiles(files, { transport, progressList }) {
+  if (blocked()) return [];
+  const store = storeOrNull();
+  const lineName = await documentLineName(store);
   const created = [];
   for (const file of files) {
-    const row = progressRow(file);
-    progressList.append(row.el);
-    refreshIcons(row.el);
-    try {
-      const { doc, warnings, receipt, invoicePayment } = await intakeFile(file, {
-        store, transport, today: todayLocal(), lineName, onProgress: (stage, f) => row.update(stage, f), offerReceiptPayment
-      });
-      if (invoicePayment) {
-        showToast(t('purchase.inbox.receiptPaid', { number: invoicePayment.doc?.number || '', amount: invoicePayment.payment.amount }), { type: 'success' });
-        continue;
-      }
-      if (receipt) {
-        ownReceiptToast(receipt);
-        continue;
-      }
-      created.push(doc);
-      if (warnings.length) showToast(t('purchase.inbox.ekasaFailed'), { type: 'info' });
-    } catch (e) {
-      showError(e, 'errors.INBOX_READ_FAILED');
-    } finally {
-      row.el.remove();
-    }
+    const { doc } = await intakeOne(store, file, { transport, progressList, lineName });
+    if (doc) created.push(doc);
   }
   if (created.length === 1) navigate(docHash('inbox', created[0].id));
   else if (created.length > 1) showToast(t('purchase.inbox.added', { n: created.length }), { type: 'success' });
   return created;
 }
 
+/** The camera scanner: every capture is read in turn while scanning goes on. */
+export async function scanReceipts({ transport, progressList }) {
+  if (blocked()) return null;
+  const store = storeOrNull();
+  const lineName = await documentLineName(store);
+  const counts = { read: 0, waiting: 0, failed: 0 };
+  let queue = Promise.resolve();
+  let scanner = null;
+  const show = () => scanner && scanner.setCounts(counts);
+  const isKnown = (code) => {
+    const r = parseEkasaQr(code);
+    return Boolean(r && findReceiptDuplicate(store.list('documents'), { receiptId: r.receiptId, okp: r.okp || null }));
+  };
+  const onCapture = (file, { qrText }) => {
+    counts.waiting += 1;
+    show();
+    queue = queue.then(async () => {
+      const { doc, failed } = await intakeOne(store, file, { transport, progressList, lineName, knownQr: qrText });
+      counts.waiting -= 1;
+      if (doc) counts.read += 1;
+      if (failed) { counts.failed += 1; beep('error'); }
+      show();
+    });
+  };
+  scanner = openReceiptScanner({
+    onCapture, isKnown,
+    onClose: () => {
+      queue.then(() => {
+        if (counts.read) showToast(t('purchase.inbox.added', { n: counts.read }), { type: 'success' });
+        // Receipts eKasa could not answer are asked again after the batch.
+        retryLookups({ store, transport, lineName }).catch(e => console.warn('eKasa queue failed', e));
+      });
+    }
+  });
+  return scanner;
+}
+
 export function renderInbox(root, ctx) {
   const progressList = h('ul', { class: 'inbox-progress', 'aria-live': 'polite' });
-  const drop = createDropZone({ onFiles: (files) => handleFiles(files, { transport: ctx.transport, progressList }) });
+  const drop = createDropZone({
+    onFiles: (files) => handleFiles(files, { transport: ctx.transport, progressList }),
+    onScan: () => scanReceipts({ transport: ctx.transport, progressList }).catch(e => showError(e))
+  });
   const listBox = h('div', { class: 'inbox-queue' });
   root.append(
     h('header', { class: 'view-header' },

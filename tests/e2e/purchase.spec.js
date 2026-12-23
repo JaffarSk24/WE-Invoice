@@ -55,7 +55,7 @@ test('a PDF invoice goes from the Inbox to received invoices', async ({ page }) 
   await page.locator('.inbox-drop input[type="file"][multiple]').setInputFiles(pdf('sk-invoice-simple'));
   await expect(page).toHaveURL(/#\/inbox\/[^/]+$/, { timeout: 20_000 });
   await expect(page.locator('main h1')).toContainText('2026105');
-  await expect(page.locator('.review-notice')).toBeVisible();
+  await expect(page.locator('.review-notice:visible')).toBeVisible();
   await expect(page.locator('input[data-field="ico"]')).toHaveValue('51234564');
   await expect(page.locator('input[data-field="iban"]')).toHaveValue('SK9156000000001234567890');
   await expect(page.locator('input[data-field="total"]')).toHaveValue('221,40');
@@ -90,7 +90,7 @@ test('an embedded Factur-X XML is trusted without a notice', async ({ page }) =>
   await page.locator('.inbox-drop input[type="file"][multiple]').setInputFiles(pdf('de-invoice-zugferd'));
   await expect(page).toHaveURL(/#\/inbox\/[^/]+$/, { timeout: 20_000 });
   await expect(page.locator('main h1')).toContainText('RE-2026-55012');
-  await expect(page.locator('.review-notice')).toHaveCount(0);
+  await expect(page.locator('.review-notice:visible')).toHaveCount(0);
   await expect(page.locator('input[data-field="total"]')).toHaveValue('428,40');
   await expect(page.locator('.field[data-field="total"] .field-source')).toHaveText('Z eFaktúry (XML)');
 });

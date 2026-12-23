@@ -46,7 +46,7 @@ export const KIND_HINTS = Object.freeze([
   { kind: 'RECEIVED_CREDIT_NOTE', pattern: 'dobropis|opravny danovy doklad|credit note|gutschrift|rechnungskorrektur' },
   { kind: 'RECEIVED_ADVANCE_TAX_DOC', pattern: 'danovy doklad k (?:prijatej )?(?:platbe|zalohe|zalohovej)|danovy doklad k prijatej uhrade|tax document (?:for|to) (?:an? )?(?:advance|received payment)|steuerbeleg zur anzahlung' },
   { kind: 'RECEIVED_PROFORMA', pattern: 'zalohova faktura|predfaktura|\\bpro ?forma\\b|zalohovy list|vyzva na (?:za)?platenie|vyzva k (?:za)?platbe|vorauszahlungsrechnung|anzahlungsrechnung|prepayment invoice|advance invoice' },
-  { kind: 'EXPENSE_RECEIPT', pattern: 'pokladnicny doklad|pokladnicni doklad|\\bokp\\b|ekasa|e-kasa|uctenka|kassenbon|\\bblocek\\b|kod pokladne' }
+  { kind: 'EXPENSE_RECEIPT', pattern: 'pokladnicny doklad|pokladnicni doklad|\\bokp\\b|ekasa|e-kasa|uctenka|\\bzjednodusen\\w* (?:danov|fakt)|kassenbon|\\bblocek\\b|kod pokladne' }
 ]);
 
 export const CURRENCIES = Object.freeze([

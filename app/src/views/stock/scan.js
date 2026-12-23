@@ -38,15 +38,38 @@ export function scannerInput(input, onCode) {
   return input;
 }
 
+/**
+ * Starts the camera into a video element. The back camera is preferred and
+ * a large frame asked for: the dense eKasa QR on a long receipt is not
+ * readable at the 640x480 a Mac gives by default.
+ * @param {HTMLVideoElement} video
+ * @param {{deviceId?: string|null}} [options]  a camera chosen by the user
+ * @returns {Promise<{stop: () => void, track: MediaStreamTrack|null, stream: MediaStream}>}
+ */
+export async function startCamera(video, { deviceId = null } = {}) {
+  const constraints = { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } };
+  if (deviceId) constraints.deviceId = { exact: deviceId };
+  const stream = await navigator.mediaDevices.getUserMedia({ video: constraints, audio: false });
+  const stop = () => stream.getTracks().forEach(track => track.stop());
+  video.srcObject = stream;
+  try {
+    await video.play();
+  } catch (e) {
+    stop();
+    throw e;
+  }
+  return { stop, track: stream.getVideoTracks ? stream.getVideoTracks()[0] || null : null, stream };
+}
+
 function openCamera(formats, onCode) {
   const video = h('video', { class: 'scan-video', autoplay: true, muted: true, playsinline: true });
-  let stream = null;
+  let camera = null;
   let timer = null;
   let done = false;
   const stop = () => {
     done = true;
     clearTimeout(timer);
-    if (stream) stream.getTracks().forEach(track => track.stop());
+    if (camera) camera.stop();
   };
   const modal = openModal({
     title: t('stock.scan.cameraTitle'),
@@ -64,12 +87,11 @@ function openCamera(formats, onCode) {
     } catch (e) { /* the frame was not ready yet */ }
     timer = setTimeout(look, EVERY_MS);
   };
-  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
-    .then((s) => {
-      stream = s;
+  startCamera(video)
+    .then((c) => {
+      camera = c;
       if (done) { stop(); return; }
-      video.srcObject = s;
-      return video.play().then(look);
+      look();
     })
     .catch((e) => {
       console.error('Camera not available', e);

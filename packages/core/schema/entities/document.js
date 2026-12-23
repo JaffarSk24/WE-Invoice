@@ -173,7 +173,8 @@ export const documentSchema = entity('Document', {
   payments: { type: 'array', items: PAYMENT },
   peppol: { anyOf: [PEPPOL_STATE, { type: 'null' }] },
   pdfFileId: NULLABLE_ID,
-  attachments: { type: 'array', items: object({ id: ID, name: SHORT_TEXT, mime: SHORT_TEXT, size: { type: 'integer', minimum: 0 } }, ['id', 'name']) },
+  // sha256: of the original bytes (hex), so the same file dropped into the Inbox again is known.
+  attachments: { type: 'array', items: object({ id: ID, name: SHORT_TEXT, mime: SHORT_TEXT, size: { type: 'integer', minimum: 0 }, sha256: { type: ['string', 'null'], pattern: '^[0-9a-f]{64}$' } }, ['id', 'name']) },
   // Attachments removed from an issued or received document: hidden from
   // the screens, but their files stay in Drive for the archive period
   // (§ 76 zákona o DPH, legislation archiveYears) and keep syncing.

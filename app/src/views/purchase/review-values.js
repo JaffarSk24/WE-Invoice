@@ -174,6 +174,21 @@ function baseParty(doc, typed, { switched, wasSelfBilled, company }) {
   return rest;
 }
 
+// The amounts as typed; the base of an amount left empty follows from the total and the VAT.
+function typedAmounts(v) {
+  const total = round(parseAmount(v.total), 2);
+  const vat = orNull(v.vat) ? round(parseAmount(v.vat), 2) : null;
+  const net = orNull(v.net) ? round(parseAmount(v.net), 2) : (vat !== null ? round(sub(total, vat), 2) : null);
+  return { total, vat, net };
+}
+
+/** Whether the typed amounts differ from the ones of the document, so that saving rebuilds its lines from them. */
+export function amountsEdited(doc, v) {
+  if (parseAmount(v.total) === null) return false;
+  const { total, vat, net } = typedAmounts(v);
+  return amountsChanged(doc, net, vat, total);
+}
+
 /** The document with the form values applied (lines and totals rebuilt when the amounts changed). */
 export function applyValues(doc, v, { company = null } = {}) {
   const icDph = idOf(v.icDph);
@@ -186,9 +201,7 @@ export function applyValues(doc, v, { company = null } = {}) {
   // An issued tax document keeps the seller it was made out with; the company is taken on the switch only.
   const seller = selfBilled ? ((wasSelfBilled && doc.seller) || own || doc.seller || {}) : typed;
   const buyer = selfBilled ? typed : (wasSelfBilled && own ? own : doc.buyer);
-  const total = round(parseAmount(v.total), 2);
-  const vat = orNull(v.vat) ? round(parseAmount(v.vat), 2) : null;
-  const net = orNull(v.net) ? round(parseAmount(v.net), 2) : (vat !== null ? round(sub(total, vat), 2) : null);
+  const { total, vat, net } = typedAmounts(v);
   let next = {
     ...doc, kind: v.kind, seller, buyer, contactId: switched ? typed.contactId ?? null : typed.contactId ?? doc.contactId ?? null, number: orNull(v.number), vs: orNull(v.vs), ks: orNull(v.ks), ss: orNull(v.ss),
     issueDate: orNull(v.issueDate), taxDate: orNull(v.taxDate) || orNull(v.issueDate), dueDate: orNull(v.dueDate), receivedDate: orNull(v.receivedDate),

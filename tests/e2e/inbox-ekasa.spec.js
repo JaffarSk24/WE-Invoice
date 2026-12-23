@@ -26,6 +26,9 @@ test('an eKasa QR code fills the receipt from the eKasa data', async ({ page }) 
   expect(asked).toEqual([RECEIPT.receiptId]);
   await expect(page.locator('select[data-field="kind"]')).toHaveValue('EXPENSE_RECEIPT');
   await expect(page.locator('input[data-field="ico"]')).toHaveValue('36987123');
+  // The coffee is a drink: left out until ticked, and ticking it brings the amounts of the form up.
+  await expect(page.locator('input[data-field="total"]')).toHaveValue('79,83');
+  await page.locator('[data-item-check]').nth(2).check();
   await expect(page.locator('input[data-field="total"]')).toHaveValue('81,93');
   await expect(page.locator('.field[data-field="total"] .field-source')).toHaveText('Z eKasy');
 

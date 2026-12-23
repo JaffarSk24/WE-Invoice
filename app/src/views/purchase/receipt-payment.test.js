@@ -45,8 +45,9 @@ describe('Inbox receipt of an invoice', () => {
     const declined = await intakeFile(fileOf('blocek.pdf', 'x'), { store, today, readFile: textReader(RECEIPT), offerReceiptPayment: async () => false });
     expect(declined.doc).toMatchObject({ number: '2026105' });
     expect(store.get('documents', invoice.id).payments || []).toHaveLength(0);
-    const plain = await intakeFile(fileOf('blocek2.pdf', 'x'), { store, today, readFile: textReader(RECEIPT) });
-    expect(plain.doc).not.toBeNull();
+    // The same receipt once more is known by its receipt id and not stored twice.
+    const again = await intakeFile(fileOf('blocek2.pdf', 'x'), { store, today, readFile: textReader(RECEIPT) });
+    expect(again).toMatchObject({ doc: null, duplicateOf: declined.doc.id });
   });
 
   it('does not ask for a file that is no receipt', async () => {

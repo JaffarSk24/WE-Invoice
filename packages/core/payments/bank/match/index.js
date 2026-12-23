@@ -8,10 +8,10 @@
 // payment (allocation.paymentId), so confirming ties the two together
 // instead of paying the document twice.
 import { candidatesFor, recordedFor, partyIban, partyOf } from './candidates.js';
-import { scoreCandidate, PRESELECT_FROM, CONFIDENCE } from './rules.js';
+import { scoreCandidate, wholeReceipt, PRESELECT_FROM, CONFIDENCE } from './rules.js';
 import { multiProposals, partyGroup, earlierDueOpen } from './combine.js';
 import { cashTransferProposal } from '../cash-transfer.js';
-import { add } from '../../../money/index.js';
+import { abs, add, round } from '../../../money/index.js';
 
 const MAX_PROPOSALS = 5;
 
@@ -81,10 +81,11 @@ function unnamed(p, candidate, party) {
 }
 
 // A payment recorded by hand counts only for an exact amount and with
-// something more that ties it to the movement (VS, IBAN, number, name).
+// something more that ties it to the movement (VS, IBAN, number, name). The
+// whole amount of a receipt with items left out is exact for its counted part.
 function recordedProposal(tx, candidate) {
   const p = scoreCandidate(tx, candidate, 1);
-  if (!p || p.kind !== 'EXACT' || p.confidence < CONFIDENCE.NAME_AMOUNT || p.reason === 'IBAN_OTHER_AMOUNT') return null;
+  if (!p || (p.kind !== 'EXACT' && !wholeReceipt(round(abs(tx.amount), 2), candidate)) || p.confidence < CONFIDENCE.NAME_AMOUNT || p.reason === 'IBAN_OTHER_AMOUNT') return null;
   return {
     ...p, recorded: true, reasons: [...p.reasons, 'RECORDED'],
     allocations: p.allocations.map(a => ({ ...a, paymentId: candidate.paymentId }))
