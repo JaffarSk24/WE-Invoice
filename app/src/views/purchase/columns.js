@@ -16,6 +16,11 @@ export function confidenceChip(confidence, needsConfirmation) {
     t('purchase.confidence.value', { pct }));
 }
 
+/** The number of a document; a long one, such as the 34 characters of an eKasa receipt, is shortened on the screen alone. */
+export function numberCell(number) {
+  return number && number.length > 20 ? h('span', { class: 'number-long', title: number }, number) : number;
+}
+
 export function categoryLabel(id) {
   return id ? t(`purchase.category.${id}`) : '';
 }
@@ -33,7 +38,7 @@ export function receiptChip(marker) {
 export function listColumns({ withCategory = true, withDue = true } = {}) {
   return [
     { id: 'supplier', label: t('purchase.col.supplier'), render: r => r.supplier || t('purchase.unknownSupplier'), always: true, sortValue: r => r.supplier },
-    { id: 'number', label: t('purchase.col.number'), render: r => r.number, sortValue: r => r.number },
+    { id: 'number', label: t('purchase.col.number'), render: r => numberCell(r.number), sortValue: r => r.number },
     { id: 'issueDate', label: t('purchase.col.issueDate'), render: r => formatDate(r.issueDate), sortValue: r => r.issueDate || '' },
     withDue ? { id: 'dueDate', label: t('purchase.col.dueDate'), render: r => formatDate(r.dueDate), sortValue: r => r.dueDate || '' } : null,
     { id: 'paidDate', label: t('purchase.col.paidDate'), render: r => formatDate(r.paidDate), sortValue: r => r.paidDate || '' },
@@ -48,7 +53,7 @@ export function inboxColumns() {
   return [
     { id: 'supplier', label: t('purchase.col.supplier'), render: r => r.supplier || t('purchase.unknownSupplier'), always: true, sortValue: r => r.supplier },
     { id: 'kind', label: t('purchase.col.kind'), render: r => t(`document.kind.${r.kind}`), sortValue: r => r.kind },
-    { id: 'number', label: t('purchase.col.number'), render: r => r.number },
+    { id: 'number', label: t('purchase.col.number'), render: r => numberCell(r.number) },
     { id: 'issueDate', label: t('purchase.col.issueDate'), render: r => formatDate(r.issueDate), sortValue: r => r.issueDate || '' },
     { id: 'confidence', label: t('purchase.col.confidence'), render: r => receiptChip(receiptMarker(r.doc)) || confidenceChip(r.confidence, r.needsConfirmation), sortValue: r => r.confidence ?? 0 },
     { id: 'total', label: t('purchase.col.total'), align: 'num', primary: true, render: r => formatAmount(r.total, r.currency), sortValue: r => Number(r.total) }

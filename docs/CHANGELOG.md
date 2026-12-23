@@ -797,6 +797,7 @@ All notable changes to this project are documented here. The format follows [Kee
 #### Fixed (23 December)
 
 - Elements hidden by the code stay hidden whatever display their class sets; some notices of the review stayed visible.
+- The total of the Inbox and of the purchase lists stays inside a narrow window: a number longer than 20 characters, such as that of an eKasa receipt, is shortened on the screen, with the whole number under the mouse pointer.
 
 #### Added (14 December, self-billed invoices)
 

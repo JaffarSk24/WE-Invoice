@@ -24,6 +24,7 @@
 
 .conf-chip { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--border-strong); color: var(--text-secondary); }
 .conf-chip.is-low { color: var(--warning); border-color: var(--warning); }
+.number-long { display: inline-block; max-width: 20ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 
 .review-title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .review-title h1 { margin: 0; }
