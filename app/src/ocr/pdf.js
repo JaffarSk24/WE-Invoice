@@ -6,6 +6,26 @@
 import { CoreError } from '@we-invoice/core';
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 
+// What pdf.js asks for while it draws: the decoders of scans (an office scanner packs them as CCITT, JBIG2 or JPEG 2000; without the
+// decoder the page stays empty) and the standard fonts a PDF names without carrying them.
+const DATA = {
+  wasmUrl: import.meta.glob('../../../node_modules/pdfjs-dist/wasm/{jbig2,openjpeg,qcms_bg}.wasm', { query: '?url', import: 'default', eager: true }),
+  standardFontDataUrl: import.meta.glob('../../../node_modules/pdfjs-dist/standard_fonts/*.{pfb,ttf}', { query: '?url', import: 'default', eager: true })
+};
+
+/** Where the app keeps a file pdf.js asks for, or null. */
+export const pdfDataUrl = (kind, filename) => (Object.entries(DATA[kind] || {}).find(([path]) => path.endsWith(`/${filename}`)) || [])[1] || null;
+
+class PdfData {
+  async fetch({ kind, filename }) {
+    const url = pdfDataUrl(kind, filename);
+    if (!url) throw new Error(`No ${kind} data ${filename}`);
+    const response = await fetch(new URL(url, document.baseURI));
+    if (!response.ok) throw new Error(`${filename} answered ${response.status}`);
+    return new Uint8Array(await response.arrayBuffer());
+  }
+}
+
 let loading = null;
 
 function pdfjs() {
@@ -41,7 +61,7 @@ export function itemsOf(lib, content, viewport, page) {
 export async function openPdf(bytes, { password = undefined } = {}) {
   const lib = await pdfjs();
   let doc;
-  const task = lib.getDocument({ data: bytes.slice(0), password, isEvalSupported: false, useSystemFonts: false });
+  const task = lib.getDocument({ data: bytes.slice(0), password, isEvalSupported: false, useSystemFonts: false, BinaryDataFactory: PdfData });
   try {
     doc = await task.promise;
   } catch (e) {

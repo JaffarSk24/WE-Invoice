@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (23 December)
+- PDF scans of office scanners (CCITT, JBIG2 and JPEG 2000 pictures) are drawn again: the preview, the QR codes and the text recognition got an empty page before.
+
 ### Domain core
 
 #### Added
