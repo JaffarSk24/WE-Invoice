@@ -18,7 +18,7 @@
 import { add, sum, isZero } from '../money/index.js';
 import { CoreError } from '../errors.js';
 import { parsePeriod, periodOf, periodKindOf, periodContains, isPeriodKey } from './periods.js';
-import { documentDirection, partnerOf, partnerCountry, treatmentOf, isSelfAssessed } from './treatment.js';
+import { documentDirection, partnerOf, partnerCountry, treatmentOf, isSelfAssessed, CHARGED_DEDUCTIBLE } from './treatment.js';
 import { documentGroups, documentSign, toEur, withoutAdvances, selfAssessedVat, paymentShares, signed } from './amounts.js';
 import { problem } from './problems.js';
 import { supplierCashPlacements, supplierCashBasis } from './supplier-cash.js';
@@ -177,7 +177,7 @@ function push(ctx, document, base, group, treatment, sign) {
     vat = assessed.vat;
     deductible = mode === 'PAYER' ? vat : '0.00';
   } else if (direction === 'IN') {
-    deductible = mode === 'PAYER' && (treatment === 'DOMESTIC' || treatment === 'IMPORT') && !receiptWithoutIcDph(document, base) ? vat : '0.00';
+    deductible = mode === 'PAYER' && CHARGED_DEDUCTIBLE.includes(treatment) && !receiptWithoutIcDph(document, base) ? vat : '0.00';
   }
   if (direction === 'OUT' && mode === 'REGISTERED_7' && treatment === 'DOMESTIC' && !isZero(vat)) {
     ctx.problems.push(problem('REGISTERED_7_CHARGES_VAT', document, { severity: 'warning' }));
