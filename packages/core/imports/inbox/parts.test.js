@@ -94,6 +94,11 @@ describe('QR codes and eKasa', () => {
     expect(parseEkasaQr(code('241226093414'))).toMatchObject({ issueDate: '2024-12-26', issueTime: '09:34:14', receiptNumber: '23', amount: '237.23' });
     expect(parseEkasaQr(code('241226093414', '8881234567890001')).cashRegisterCode).toBe('8881234567890001');
     expect(parseEkasaQr(code('261399093414')).issueDate).toBeNull();
+    // A day to come, or one before eKasa, cannot be right; tomorrow may be the clock of the register.
+    const day = stamp => parseEkasaQr(code(stamp), { today: '2026-12-26' }).issueDate;
+    expect([day('261227000100'), day('261228000100'), day('281126093414'), day('180213093414')]).toEqual(['2026-12-27', null, null, null]);
+    // A receipt of a return: the total is below zero.
+    expect(parseEkasaQr(code('241226093414').replace(':237.23', ':-4.80')).amount).toMatch(/^-4\.80?$/);
     expect(recognizeQr(code('261399093414')).fields.issueDate ?? null).toBeNull();
   });
 

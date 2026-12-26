@@ -60,27 +60,36 @@ describe('receipt scanner', () => {
   });
 
   it('takes the same receipt once and gives the duplicate tone, also for one already in the books', async () => {
-    const { scanner, captured, started } = open([[ID], [ID], [OTHER]], { isKnown: code => (code === OTHER ? BOOKED : null) });
+    const { scanner, captured, started } = open([[ID], [], [], [], [], [ID], [OTHER]], { isKnown: code => (code === OTHER ? BOOKED : null) });
     await scanner.ready;
     await scanner.scanOnce();
     clock += 2000;
-    await scanner.scanOnce();
+    for (let i = 0; i < 5; i += 1) await scanner.scanOnce();
     clock += 2000;
     await scanner.scanOnce();
     expect(captured).toHaveLength(1);
     expect(started).toEqual([880, 660, 660, 660, 660]);
   });
 
-  it('stays quiet while a receipt already taken is held in front of the camera', async () => {
-    const { scanner, captured, started } = open([[ID], [ID], [ID], [ID], [OTHER], [ID]]);
+  it('stays quiet while a receipt already taken is held in front of the camera, also when a frame misses it', async () => {
+    const { scanner, captured, started } = open([[ID], [ID], [], [ID], [OTHER, ID], [], [], [], [], [ID]]);
     await scanner.ready;
-    for (let i = 0; i < 4; i += 1) { await scanner.scanOnce(); clock += 1000; }
+    for (let i = 0; i < 4; i += 1) { await scanner.scanOnce(); clock += 5000; }
     expect(started).toEqual([880]);
-    await scanner.scanOnce();
-    clock += 3000;
-    await scanner.scanOnce();
+    for (let i = 0; i < 6; i += 1) { await scanner.scanOnce(); clock += 5000; }
     expect(captured.map(c => c[1])).toEqual([ID, OTHER]);
     expect(started).toEqual([880, 880, 660, 660]);
+  });
+
+  it('takes a receipt again when nothing was stored from it, once it is shown again', async () => {
+    const { scanner, captured } = open([[ID], [ID], [], [], [], [], [ID]]);
+    await scanner.ready;
+    await scanner.scanOnce();
+    scanner.release(ID);
+    for (let i = 0; i < 5; i += 1) { clock += 5000; await scanner.scanOnce(); }
+    expect(captured).toHaveLength(1);
+    await scanner.scanOnce();
+    expect(captured.map(c => c[1])).toEqual([ID, ID]);
   });
 
   it('ignores a code that is no eKasa receipt and codes right after a capture', async () => {
@@ -122,13 +131,13 @@ describe('receipt scanner', () => {
   });
 
   it('lists each receipt, the newest on top, and one already in the books once', async () => {
-    const { scanner } = open([[OTHER], [OTHER]], { isKnown: () => BOOKED });
+    const { scanner } = open([[OTHER], [], [], [], [], [OTHER]], { isKnown: () => BOOKED });
     await scanner.ready;
     const list = document.querySelector('.scan-list');
     expect(list.hidden).toBe(true);
     await scanner.scanOnce();
     clock += 2000;
-    await scanner.scanOnce();
+    for (let i = 0; i < 5; i += 1) await scanner.scanOnce();
     expect([...list.children].map(li => li.dataset.state)).toEqual(['known']);
     expect(list.firstChild.textContent).toContain('Kaviareň Vzor');
     const entry = scanner.addEntry();

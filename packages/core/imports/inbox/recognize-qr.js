@@ -4,7 +4,7 @@
 // (POST /v1/ekasa/receipt), or, on an offline receipt, the OKP, the cash
 // register, the time and the amount.
 import { decodePayBySquare, decodeQrPlatba } from '../../paybysquare/index.js';
-import { localDate } from '../../documents/dates.js';
+import { localDate, isDate, addDays } from '../../documents/dates.js';
 import { add, sub, div, mul, round, sum, parseAmount } from '../../money/index.js';
 import { emptyRecognition, setField, finish } from './result.js';
 import { classifyId, normalizeId } from './party.js';
@@ -12,22 +12,26 @@ import { classifyId, normalizeId } from './party.js';
 // O- for online cash registers, V- for the virtual one (VRP2); both are checked online.
 const ONLINE = /\b[OV]-[0-9A-F]{32}\b/i;
 // OKP, register code (16 or 17 digits), time as YYMMDDHHMISS, receipt number, total: the interface description of eKasa, off-line doklad.
-const OFFLINE = /([0-9A-F]{8}(?:-[0-9A-F]{8}){4}):(\d{16,17}):(\d{12}):(\d+):(\d+(?:\.\d{1,2})?)/i;
+const OFFLINE = /([0-9A-F]{8}(?:-[0-9A-F]{8}){4}):(\d{16,17}):(\d{12}):(\d+):(-?\d+(?:\.\d{1,2})?)/i;
 
-// The day of the code, or null when the calendar has no such day.
-function dayOf([yy, mm, dd]) {
+// eKasa started in 2019.
+const FIRST_DAY = '2019-01-01';
+
+// The day of the code, or null when it cannot be right: the user then gives it. The clock of a register may be ahead a little, so tomorrow passes.
+function dayOf([yy, mm, dd], today) {
   const day = `20${yy}-${mm}-${dd}`;
-  const at = new Date(`${day}T00:00:00Z`);
-  return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === day ? day : null;
+  return isDate(day) && day >= FIRST_DAY && day <= addDays(today, 1) ? day : null;
 }
 
 /**
  * Parses the content of an eKasa receipt QR code.
+ * @param {string} text
+ * @param {{today?: string}} [options]  today: the local day; no receipt is issued after it
  * @returns {{kind: 'ONLINE', receiptId: string}|{kind: 'OFFLINE', receiptId: null, okp: string,
  *   cashRegisterCode: string, issueDate: string|null, issueTime: string, receiptNumber: string, amount: string}|null}
- *   issueDate is null when the code holds no possible day
+ *   issueDate is null when the day in the code cannot be right
  */
-export function parseEkasaQr(text) {
+export function parseEkasaQr(text, { today = localDate() } = {}) {
   const s = String(text || '').trim();
   const online = ONLINE.exec(s);
   if (online) return { kind: 'ONLINE', receiptId: online[0].toUpperCase() };
@@ -37,7 +41,7 @@ export function parseEkasaQr(text) {
   const d = stamp.match(/\d{2}/g);
   return {
     kind: 'OFFLINE', receiptId: null, okp: okp.toUpperCase(), cashRegisterCode,
-    issueDate: dayOf(d), issueTime: `${d[3]}:${d[4]}:${d[5]}`, receiptNumber, amount: parseAmount(amount)
+    issueDate: dayOf(d, today), issueTime: `${d[3]}:${d[4]}:${d[5]}`, receiptNumber, amount: parseAmount(amount)
   };
 }
 

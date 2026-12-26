@@ -18,8 +18,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - The receipt scanner shows a frame to aim the QR code into, with the picture around it dimmed. It turns green when a receipt is taken and amber when the receipt is already known. Under the camera each receipt is listed with its seller, day and total, or that it waits for eKasa, is already in the books or was not read.
 
 ### Fixed (26 December, after 0.1.27)
-- The receipt scanner reads codes with jsQR where the system has a barcode detector without QR codes, searches the middle of the picture first there, tries a receipt again when its picture could not be taken, and gives the tone of a repeat only for a receipt shown again, not for one still held up. The sound button has its icon.
-- The QR code of an offline eKasa receipt is read with a register code of 16 digits too, and one whose time holds no possible day leaves the date empty instead of writing a wrong one.
+- The receipt scanner reads codes with jsQR where the system has a barcode detector without QR codes, searches the middle of the picture first there, tries a receipt again when its picture could not be taken, and gives the tone of a repeat only for a receipt shown again, not for one still held up. A receipt that could not be stored is taken again when shown again, and each receipt of a picture with several has its line in the list. The sound button has its icon.
+- The QR code of an offline eKasa receipt is read with a register code of 16 digits too, and one whose day cannot be right (no such day, a day to come, before eKasa) leaves the date empty instead of writing a wrong one.
 - The preview of the control statement writes dates as the other screens do, and the Russian months under a chart of the reports no longer run together.
 
 ### Fixed (26 December)

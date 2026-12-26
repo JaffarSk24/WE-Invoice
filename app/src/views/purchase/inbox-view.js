@@ -64,7 +64,8 @@ function duplicateToast(id) {
 
 /**
  * Reads one file into the Inbox.
- * @returns {Promise<{doc: object|null, failed: boolean, state: string, before?: object}>} state: what the scanner's list says of it; before: the document that holds a known receipt
+ * @returns {Promise<{doc: object|null, failed: boolean, state: string, before?: object, more?: object[]}>} state: what the scanner's list says of it; before: the document that holds a known receipt;
+ *   more: the documents of the other receipts in the picture
  */
 async function intakeOne(store, file, { transport, progressList, lineName, knownQr = null }) {
   const row = progressRow(file);
@@ -90,7 +91,7 @@ async function intakeOne(store, file, { transport, progressList, lineName, known
     if (more.length) showToast(t('receipts.inbox.several', { count: more.length + 1 }), { type: 'info', duration: 8000 });
     const waiting = [doc, ...more.map(m => m.doc)].some(d => d.inbox?.ekasaLookup?.state === 'PENDING');
     if (warnings.length || more.some(m => m.warnings.length)) showToast(t(waiting ? 'receipts.inbox.ekasaLater' : 'purchase.inbox.ekasaFailed'), { type: 'info' });
-    return { doc, failed: false, state: 'read' };
+    return { doc, failed: false, state: 'read', more: more.map(m => m.doc) };
   } catch (e) {
     showError(e, 'errors.INBOX_READ_FAILED');
     return { doc: null, failed: true, state: 'failed' };
@@ -138,11 +139,14 @@ export async function scanReceipts({ transport, progressList }) {
     show();
     const entry = scanner.addEntry();
     queue = queue.then(async () => {
-      const { doc, failed, state, before } = await intakeOne(store, file, { transport, progressList, lineName, knownQr: qrText });
+      const { doc, failed, state, before, more = [] } = await intakeOne(store, file, { transport, progressList, lineName, knownQr: qrText });
       counts.waiting -= 1;
-      if (doc) counts.read += 1;
+      if (doc) counts.read += 1 + more.length;
       if (failed) { counts.failed += 1; beep('error'); }
       entry.set(state, doc || before);
+      more.forEach(d => scanner.addEntry().set('read', d));
+      // Nothing came of it: the same receipt shown again is a new try, no repeat.
+      if (failed || state === 'own') scanner.release(qrText);
       show();
     });
   };

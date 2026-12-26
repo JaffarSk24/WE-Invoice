@@ -25,8 +25,8 @@ const DETECTOR_MS = 250;
 const FALLBACK_MS = 400;
 // After a capture codes are ignored a moment, so the user can swap the receipt.
 const QUIET_MS = 1500;
-// A receipt still held up after it was taken is no repeat: it counts as shown again only after this long out of the picture.
-const HELD_MS = 2000;
+// A receipt still held up after it was taken is no repeat: it counts as shown again only after more frames than this without it (a detector misses one now and then, and a frame takes jsQR long).
+const HELD_FRAMES = 3;
 // How long the frame keeps the colour of what happened to a code.
 const MARK_MS = 900;
 // The part of the picture around the frame, searched first by the fallback.
@@ -102,9 +102,10 @@ const receiptKey = (code) => {
  * @param {{onCapture: (file: File, info: {qrText: string|null}) => void, isKnown?: (qrText: string) => object|null, onClose?: () => void,
  *   win?: object, grab?: (video) => Promise<Blob>, now?: () => Date, autoLoop?: boolean}} options
  *   isKnown: the document that already holds the receipt of a code
- * @returns {{close: () => void, setCounts: (c: {read: number, waiting: number, failed: number}) => void, addEntry: () => {set: Function},
+ * @returns {{close: () => void, setCounts: (c: {read: number, waiting: number, failed: number}) => void, addEntry: () => {set: Function}, release: (qrText: string|null) => void,
  *   scanOnce: () => Promise<void>, ready: Promise<void>}}
- *   addEntry: a line of the list under the camera for a receipt being read
+ *   addEntry: a line of the list under the camera for a receipt being read;
+ *   release: nothing was stored from this code, so the receipt is taken again when it is shown again
  */
 export function openReceiptScanner(options) {
   const { onCapture, isKnown = () => null, onClose = () => {} } = options;
@@ -117,7 +118,8 @@ export function openReceiptScanner(options) {
   const muteButton = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', dataset: { action: 'mute' } });
   const seen = new Set();
   const told = new Set();
-  const lastSeen = new Map();
+  // Receipts handled and still in the picture, each with the frames in a row it was missing from.
+  const held = new Map();
   let camera = null;
   let timer = null;
   let markTimer = null;
@@ -156,11 +158,9 @@ export function openReceiptScanner(options) {
     const key = receiptKey(code);
     if (!key) return;
     const at = now().getTime();
-    const held = at - (lastSeen.get(key) ?? -Infinity) < HELD_MS;
     // Only a code already handled is held; one that came in the quiet moment is still to be taken.
-    if (lastSeen.has(key)) lastSeen.set(key, at);
-    if (held || at < quietUntil) return;
-    lastSeen.set(key, at);
+    if (held.has(key) || at < quietUntil) return;
+    held.set(key, 0);
     quietUntil = at + QUIET_MS;
     const known = isKnown(code);
     if (seen.has(key) || known) {
@@ -177,7 +177,7 @@ export function openReceiptScanner(options) {
     } catch (e) {
       // No picture could be taken: the receipt is tried again with the next frame.
       seen.delete(key);
-      lastSeen.delete(key);
+      held.delete(key);
       console.error('No picture taken', e);
     }
   }
@@ -190,6 +190,12 @@ export function openReceiptScanner(options) {
     } catch (e) {
       // Mostly the frame was not ready yet; a detector that cannot work at all is given up for jsQR.
       if (e && e.name === 'NotSupportedError') detector = null;
+    }
+    const keys = new Set(codes.map(receiptKey));
+    for (const [key, missed] of [...held]) {
+      if (keys.has(key)) held.set(key, 0);
+      else if (missed >= HELD_FRAMES) held.delete(key);
+      else held.set(key, missed + 1);
     }
     for (const code of codes) await onCode(code);
   }
@@ -256,5 +262,5 @@ export function openReceiptScanner(options) {
     if (autoLoop && !closed) loop();
   })();
 
-  return { close: () => modal.close(), setCounts, addEntry: list.add, scanOnce, ready };
+  return { close: () => modal.close(), setCounts, addEntry: list.add, release: (code) => { seen.delete(receiptKey(code)); }, scanOnce, ready };
 }
