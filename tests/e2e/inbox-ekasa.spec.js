@@ -36,9 +36,19 @@ test('an eKasa QR code fills the receipt from the eKasa data', async ({ page }) 
   const width = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   expect(width[0]).toBeLessThanOrEqual(width[1]);
   await page.locator('select[data-field="paymentMethod"]').selectOption('CARD');
+  // The receipt has fuel on it: nothing is saved until the car is chosen.
+  const car = page.locator('[data-block="car"]');
+  await page.locator('[data-action="save"]').click();
+  await expect(page.getByText('Najprv vyberte v časti Vozidlo')).toBeVisible();
+  await expect(page).toHaveURL(/#\/inbox\/[^/]+$/);
+  await car.locator('input[value="SHARED"]').check();
+  await car.locator('[data-action="apply-car"]').click();
+  await expect(car.locator('[data-car="ask"]')).toBeHidden();
   await page.locator('[data-action="save"]').click();
   await expect(page).toHaveURL(/#\/expenses$/);
   const receipt = (await live(page, 'documents')).find(d => d.kind === 'EXPENSE_RECEIPT');
   expect(receipt).toMatchObject({ number: RECEIPT.receiptId });
   expect(receipt.totals.payable).toBe('81.93');
+  // Fuel and the car wash take half of the VAT, the coffee has nothing to do with the car.
+  expect(receipt.lines.map(l => [l.name, l.vatDeduction?.businessShare ?? null])).toEqual([['Natural 95', '50'], ['Umývanie Štandard', '50'], ['Káva', null]]);
 });
