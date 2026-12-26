@@ -13,7 +13,7 @@
   <a href="https://github.com/JaffarSk24/WE-Invoice/actions/workflows/ci.yml"><img src="https://github.com/JaffarSk24/WE-Invoice/actions/workflows/ci.yml/badge.svg?branch=develop" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/platforms-web%20%7C%20iOS%20%7C%20Android%20%7C%20macOS%20%7C%20Windows-0891b2.svg" alt="Platforms">
-  <img src="https://img.shields.io/badge/version-0.1.26-16a34a.svg" alt="Version 0.1.26">
+  <img src="https://img.shields.io/badge/version-0.1.27-16a34a.svg" alt="Version 0.1.27">
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@ WE Invoice is the third free app of the WE line by [White Eagles](https://whitee
 
 **Get it:** [web app](https://jaffarsk24.github.io/WE-Invoice/app/) (also installs on iPhone and Android) · [macOS and Windows](https://github.com/JaffarSk24/WE-Invoice/releases/latest) · [website](https://jaffarsk24.github.io/WE-Invoice/)
 
-> **Version 0.1.26.** Every feature below is covered by unit and end-to-end tests on desktop and phone screens. The tax reports validate against the official schemas of the Financial Administration and are being checked by an accountant, so check them before you file. eFaktúra is marked beta while it is new, and open to everyone: connect the certified provider you choose in Settings and send.
+> **Version 0.1.27.** Every feature below is covered by unit and end-to-end tests on desktop and phone screens. The tax reports validate against the official schemas of the Financial Administration and are being checked by an accountant, so check them before you file. eFaktúra is marked beta while it is new, and open to everyone: connect the certified provider you choose in Settings and send.
 
 Slovenská verzia: [README.sk.md](README.sk.md).
 
@@ -51,7 +51,7 @@ Slovenská verzia: [README.sk.md](README.sk.md).
 | **Bank** | Statement import (CSV of Slovak banks, CAMT.053, MT940, ABO/GPC), smart matching by VS, IBAN, amount and message, SEPA payment orders, cash book and set-off | Ready |
 | **Reminders** | Three reminder levels with their own texts, reminders before the due date, sent even when the app is closed (desktop tray) | Ready |
 | **Purchases** | Received invoices and expenses, Inbox with QR, PDF text and local OCR recognition, eKasa receipts by QR or a camera scanner with a choice of items | Ready |
-| **VAT** | VAT records, control statement (KV), EC sales list (SV) and VAT return as XML for the Financial Administration, period closing | Ready, being checked by an accountant |
+| **VAT** | VAT records, control statement (KV), EC sales list (SV) and VAT return as XML for the Financial Administration, half of the VAT deducted for a car also used privately, period closing | Ready, being checked by an accountant |
 | **Bookkeeping** | Jednoduché účtovníctvo for sole traders: cash journal, books, fixed assets and depreciation, year-end closing; flat-rate expenses | Ready, being checked by an accountant |
 | **Accountant** | Exports for Pohoda, Money S3, Omega, ISDOC, UBL, XLSX and a ZIP for the accountant; migration from iDoklad, SuperFaktúra (files or API), KROS and Shoptet orders, old .xls files; full backup with a password | Ready |
 | **Contacts** | Clients by IČO from the business register, VIES and VAT payer reliability lights, print language and terms per client, history and balance | Ready |

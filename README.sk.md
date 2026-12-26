@@ -17,7 +17,7 @@ WE Invoice je tretia bezplatná aplikácia rady WE od [White Eagles](https://whi
 
 **Stiahnuť:** [webová aplikácia](https://jaffarsk24.github.io/WE-Invoice/app/) (dá sa nainštalovať aj do iPhonu a Androidu) · [macOS a Windows](https://github.com/JaffarSk24/WE-Invoice/releases/latest) · [web](https://jaffarsk24.github.io/WE-Invoice/sk/)
 
-> **Verzia 0.1.26.** Všetky funkcie sú pokryté testami na počítači aj v telefóne. Daňové výkazy prechádzajú oficiálnymi schémami Finančnej správy a kontroluje ich účtovník, preto ich pred podaním skontrolujte. eFaktúra je nová, preto je označená ako beta, ale je otvorená pre všetkých: v Nastaveniach pripojíte certifikovaného poskytovateľa, ktorého si vyberiete, a môžete odosielať.
+> **Verzia 0.1.27.** Všetky funkcie sú pokryté testami na počítači aj v telefóne. Daňové výkazy prechádzajú oficiálnymi schémami Finančnej správy a kontroluje ich účtovník, preto ich pred podaním skontrolujte. eFaktúra je nová, preto je označená ako beta, ale je otvorená pre všetkých: v Nastaveniach pripojíte certifikovaného poskytovateľa, ktorého si vyberiete, a môžete odosielať.
 
 English version: [README.md](README.md).
 
@@ -37,7 +37,7 @@ English version: [README.md](README.md).
 - **Banka a pokladňa:** import výpisov slovenských a českých bánk (CSV, CAMT.053, MT940, ABO/GPC) s automatickým párovaním, príkazy SEPA, pokladničná kniha a zápočet.
 - **Nákup:** prijaté faktúry a výdavky z PDF, QR kódov, fotiek (OCR priamo v zariadení) a bločkov eKasa.
 - **eFaktúra (beta):** odosielanie a prijímanie cez certifikovaného poskytovateľa vo formáte Peppol BIS 3.0 so slovenskými pravidlami, prílohy dokladu idú priamo v eFaktúre.
-- **DPH a účtovníctvo:** Evidencia DPH, Kontrolný výkaz, Súhrnný výkaz a Priznanie k DPH ako XML podľa oficiálnych schém, jednoduché účtovníctvo živnostníka s majetkom, odpismi a uzávierkou.
+- **DPH a účtovníctvo:** Evidencia DPH, Kontrolný výkaz, Súhrnný výkaz a Priznanie k DPH ako XML podľa oficiálnych schém, polovičný odpočet DPH pri aute používanom aj súkromne, jednoduché účtovníctvo živnostníka s majetkom, odpismi a uzávierkou.
 - **Sklad a prehľady:** sklady a pohyby z dokladov, prehľady predaja a cash-flow, vekové členenie pohľadávok, vyhľadávanie, kôš a denník zmien.
 - **Pre účtovníka:** export pre Pohodu, Money S3, Omegu, ISDOC a XLSX v jednom ZIP, migrácia z iných fakturačných aplikácií (aj SuperFaktúra cez API a objednávky zo Shoptetu), úplná záloha s heslom.
 - **Všade:** aplikácia pre macOS a Windows s ikonou v lište a automatickými aktualizáciami a webová aplikácia, ktorú si nainštalujete do iPhonu aj Androidu a ktorá funguje offline. Rozhranie po slovensky, rusky a anglicky (čeština, nemčina a ukrajinčina sa dajú vybrať, ale už sa neaktualizujú).
