@@ -9,12 +9,17 @@
 //                   9 to 12), by rate
 //   exempt.base     exempt supplies, intra-EU supplies and exports
 //   euGoods.base    of which intra-EU supplies of goods (§ 43 ods. 1 and 4)
-//   reverseChargeIssued.base  issued supplies under § 69 ods. 12
+//   exportExempt.base  of which exempt under § 46, § 47 and § 48 ods. 8
+//   correction.*    corrections of the base and tax under § 25 ods. 1 to 3
+//   ofWhich.*       of the deduction, tax charged by a domestic supplier
+//                   and tax paid on import, by rate
+//   deductionCorrection  the deduction corrected under § 53 (sign reversed)
 //   outputTotal, deduction.*, ownLiability, excessDeduction, toPay
 // Triangular trade, self-assessed imports (§ 84a), the coefficient (§ 50),
-// corrections of deductions (§ 53, § 54, § 54a) and an excess deduction
-// carried over are not computed: their rows stay empty and the screen says
-// so. No XML is produced while an error is open (xml is null then).
+// corrections of deductions under § 53b, § 54 and § 54a and an excess
+// deduction carried over are not computed: their rows stay empty and the
+// screen says so. No XML is produced while an error is open (xml is null
+// then).
 import { add, sub, round, sum, cmp, isZero } from '../money/index.js';
 import { getLegislation } from '../legislation/index.js';
 import { CoreError } from '../errors.js';
@@ -24,13 +29,20 @@ import { vatReturnXml } from './vat-return-xml.js';
 
 const RECIPIENT = ['DOMESTIC_RC', 'EU_SERVICES', 'THIRD_SERVICES'];
 const EXEMPT_OUT = ['EXEMPT', 'EU_GOODS', 'EXPORT'];
+const SOURCE = { DOMESTIC: 'domestic', IMPORT: 'import' };
 
 // The legislation code (STANDARD, REDUCED_1...) of a rate valid on a date.
 function rateCode(rate, date) {
-  if (rate === null || rate === undefined) return null;
+  if (rate === null || rate === undefined || !date) return null;
   const entry = getLegislation('vatRates', date).find(e => cmp(e.rate, rate) === 0);
   return entry ? entry.code : null;
 }
+
+// The code of an entry's rate: valid in the period, else on the entry's own
+// tax point, so a line taxed at 20% or 10% before 2025 (a final invoice
+// settling an advance taxed in 2024, a late supplier invoice deducted now)
+// goes to the rows of the standard or the first reduced rate.
+const entryRateCode = (entry, from) => rateCode(entry.rate, from) ?? rateCode(entry.rate, entry.taxDate);
 
 /**
  * @param {ReturnType<import('./records.js').vatRecords>} records
@@ -49,7 +61,7 @@ export function buildVatReturn(records, ctx = {}) {
   const amounts = {};
   const put = (key, value) => { amounts[key] = add(amounts[key] || '0', value); };
   const byRate = (prefix, entry, withVat = true) => {
-    const code = rateCode(entry.rate, records.from);
+    const code = entryRateCode(entry, records.from);
     if (!code) {
       problems.push(problem('RATE_NOT_ON_FORM', { id: entry.docId, number: entry.number, kind: entry.kind }, { severity: 'error', params: { rate: entry.rate ?? '' } }));
       return;
@@ -58,24 +70,39 @@ export function buildVatReturn(records, ctx = {}) {
     if (withVat) put(`${prefix}.${code}.vat`, entry.vat);
   };
 
+  // § 25 ods. 1 to 3: a correction of the base and tax goes to its own rows
+  // (24 and 25) at the rate of the original supply, so not split by rate.
+  const corrected = (e) => { put('correction.base', e.base); put('correction.vat', e.vat); };
+
   for (const e of records.entries) {
     if (e.direction === 'OUT') {
       // A person registered under § 7 or § 7a reports only the tax it pays
       // as a recipient, never its own supplies.
       if (company.vatMode === 'REGISTERED_7') continue;
-      if (e.treatment === 'DOMESTIC') byRate('supply', e);
+      if (e.treatment === 'DOMESTIC' && e.correction) corrected(e);
+      else if (e.treatment === 'DOMESTIC') byRate('supply', e);
       else if (EXEMPT_OUT.includes(e.treatment)) put('exempt.base', e.base);
       // 222/2004 § 27 knows no zero rate: a domestic supply marked Z lands
       // in no row, so it is a document to correct before the return is filed.
       else if (e.treatment === 'ZERO') problems.push(problem('VAT_ZERO_RATE_DOMESTIC', { id: e.docId, number: e.number, kind: e.kind }, { severity: 'error' }));
       if (e.treatment === 'EU_GOODS') put('euGoods.base', e.base);
-      if (e.treatment === 'DOMESTIC_RC') put('reverseChargeIssued.base', e.base);
+      // Row 15: of the exempt supplies those under § 46, § 47 and § 48 ods. 8.
+      // A supply under § 69 ods. 12 has no row of DPHv25, only A.2 of the KV.
+      if (e.treatment === 'EXPORT') put('exportExempt.base', e.base);
       continue;
     }
-    if (e.treatment === 'EU_GOODS_ACQ') byRate('acquisition', e);
-    if (RECIPIENT.includes(e.treatment)) byRate('recipient', e);
-    if (!isZero(e.deductible)) {
-      const code = rateCode(e.rate, records.from);
+    const selfAssessed = e.treatment === 'EU_GOODS_ACQ' || RECIPIENT.includes(e.treatment);
+    if (selfAssessed && e.correction) corrected(e);
+    else if (e.treatment === 'EU_GOODS_ACQ') byRate('acquisition', e);
+    else if (selfAssessed) byRate('recipient', e);
+    // § 53: a deduction corrected after a correction of the base goes to
+    // row 28 with the opposite sign, never into the deduction rows.
+    if (e.correction && !isZero(e.deductible)) put('deductionCorrection', sub('0', e.deductible));
+    else if (!isZero(e.deductible)) {
+      const code = entryRateCode(e, records.from);
+      // Of which (rows 20 to 23): tax charged by a domestic supplier and
+      // tax paid to the customs office on import, by rate.
+      if (code && SOURCE[e.treatment]) put(`ofWhich.${SOURCE[e.treatment]}.${code}`, e.deductible);
       if (code) put(`deduction.${code}`, e.deductible);
       else problems.push(problem('RATE_NOT_ON_FORM', { id: e.docId, number: e.number, kind: e.kind }, { severity: 'error', params: { rate: e.rate ?? '' } }));
     }
@@ -84,7 +111,8 @@ export function buildVatReturn(records, ctx = {}) {
   const output = sum(Object.entries(amounts).filter(([k]) => /^(supply|acquisition|recipient)\.[A-Z_0-9]+\.vat$/.test(k)).map(([, v]) => v));
   const deduction = sum(Object.entries(amounts).filter(([k]) => k.startsWith('deduction.')).map(([, v]) => v));
   amounts.outputTotal = output;
-  const balance = sub(output, deduction);
+  const corrections = add(amounts['correction.vat'] || '0', amounts.deductionCorrection || '0');
+  const balance = add(sub(output, deduction), corrections);
   amounts.ownLiability = cmp(balance, '0') > 0 ? balance : '0';
   amounts.excessDeduction = cmp(balance, '0') < 0 ? sub('0', balance) : '0';
   amounts.toPay = amounts.ownLiability;

@@ -28,6 +28,13 @@ import { kvXml } from './kv-xml.js';
 
 export const FILING_TYPES = Object.freeze(['R', 'O', 'D']);
 
+function einvoiceInForce(date) {
+  try { getLegislation('einvoice', date); return true; } catch (error) {
+    if (error.code === 'LEGISLATION_NOT_IN_FORCE') return false;
+    throw error;
+  }
+}
+
 // A buyer whose invoice and its corrections go to A.1 and C.1: a VAT payer
 // (a Slovak or a foreign VAT id, the schema takes either as Odb), or a taxable person or legal person without a VAT id but with
 // an IČO (a sole trader, a company that is not a payer): the invoice is
@@ -90,7 +97,9 @@ export function buildKv(records, ctx = {}) {
   const form = formVersion('kv', records.from);
   const problems = [...records.problems];
   if (company.vatMode !== 'PAYER') problems.push(problem('KV_NOT_PAYER', null, { severity: 'error' }));
-  const abolished = getLegislation('einvoice.kvAbolishedFrom', records.from);
+  // The e-invoicing law has no entry before it was passed: a period before
+  // it (a KV of 2025 filed late or corrected) is simply not abolished.
+  const abolished = einvoiceInForce(records.from) ? getLegislation('einvoice.kvAbolishedFrom', records.from) : null;
   if (abolished && records.from >= abolished) problems.push(problem('KV_ABOLISHED', null, { severity: 'error' }));
 
   const entries = records.entries;

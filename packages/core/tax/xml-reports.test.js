@@ -40,7 +40,7 @@ describe('report XML', () => {
     const order = [...vr.xml.matchAll(/<(r\d+[a-e]?|splneniePodmienok)[ />]/g)].map(m => m[1]);
     expect(order).toEqual(taxFormVersion('dph', '2025-07-01').rowOrder);
     expect(vr.xml).toContain('<r03>100.00</r03>');
-    expect(vr.xml).toContain('<r31>23.00</r31>');
+    expect(vr.xml).toContain('<r32>23.00</r32>');
     expect(vr.xml).toContain('<datumVyhlasenia>10.04.2026</datumVyhlasenia>');
   });
 

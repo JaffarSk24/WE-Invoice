@@ -1,5 +1,5 @@
 {
-  "$comment": "Daňové priznanie k DPH (§ 78 zákona o DPH), form DPHv25 for periods starting on 2025-07-01 or later: XML layout of the official XSD (form 616) and the map from the amounts of the VAT records to its rows. rowOrder is the full sequence of the body as the XSD expects it (splneniePodmienok is an element between r32 and r33). Row meanings after the poučenie k DPHv25: 01/01a/03 supplies at 19 %, 5 %, 23 % (02/02a/04 tax); 05/05a/07 acquisitions from the EU (06/06a/08 tax); 09/09a/09b supplies where the recipient pays the tax under § 69 ods. 2, 3, 9 to 12 (10/10a/10b tax); 11/11a/11b triangular trade of the second buyer (12/12a/12b tax); 11c/11d/11e self-assessed import (12c/12d/12e tax); 13 all exempt supplies; 14 of which § 43 ods. 1 and 4; 15 supplies under § 69 ods. 12 by the supplier; 17 tax in total; 18/18a/19 deduction at 19 %, 5 %, 23 %; 31 own liability; 32 excess deduction; 35 own liability to pay. The rows the app does not compute (triangular trade, import, coefficient, corrections, carried excess) stay empty. verified stays false until an accountant confirms the map against the poučenie.",
+  "$comment": "Daňové priznanie k DPH (§ 78 zákona o DPH), form DPHv25 for periods starting on 2025-07-01 or later: XML layout of the official XSD (form 616) and the map from the amounts of the VAT records to its rows. rowOrder is the full sequence of the body as the XSD expects it (splneniePodmienok is an element between r32 and r33). Row meanings after the poučenie k DPHv25: 01/01a/03 supplies at 19 %, 5 %, 23 % (02/02a/04 tax); 05/05a/07 acquisitions from the EU (06/06a/08 tax); 09/09a/09b supplies where the recipient pays the tax under § 69 ods. 2, 3, 9 to 12 (10/10a/10b tax); 11/11a/11b triangular trade of the second buyer (12/12a/12b tax); 11c/11d/11e self-assessed import (12c/12d/12e tax); 13 all exempt supplies; 14 of which § 43 ods. 1 and 4; 15 of which exempt under § 46, § 47 and § 48 ods. 8 (export of goods); a supply under § 69 ods. 12 by the supplier has no row (A.2 of the kontrolný výkaz only); 17 tax in total; 18/18a/19 deduction at 19 %, 5 %, 23 %; of it 20/20a/21 tax charged by a domestic supplier and 22/22a/23 tax paid on import, same rates; 24/25 corrections of the base and tax under § 25 ods. 1 to 3, any rate; 28 deduction corrected under § 53, plus when it falls; 32 own liability (17 minus 18, 18a, 19, plus or minus 25, 28); 33 excess deduction; 35 own liability to pay. The rows the app does not compute (triangular trade, import under § 84a, coefficient, corrections under § 25a and § 53b, rows 30, 31 and the carried excess in 34) stay empty. verified stays false until an accountant confirms the map against the poučenie.",
   "versions": [
     {
       "validFrom": "2025-07-01",
@@ -18,10 +18,13 @@
         "acquisition.STANDARD.base": "r07", "acquisition.STANDARD.vat": "r08",
         "recipient.REDUCED_1.base": "r09", "recipient.REDUCED_2.base": "r09a", "recipient.STANDARD.base": "r09b",
         "recipient.REDUCED_1.vat": "r10", "recipient.REDUCED_2.vat": "r10a", "recipient.STANDARD.vat": "r10b",
-        "exempt.base": "r13", "euGoods.base": "r14", "reverseChargeIssued.base": "r15",
+        "exempt.base": "r13", "euGoods.base": "r14", "exportExempt.base": "r15",
         "outputTotal": "r17",
         "deduction.REDUCED_1": "r18", "deduction.REDUCED_2": "r18a", "deduction.STANDARD": "r19",
-        "ownLiability": "r31", "excessDeduction": "r32", "toPay": "r35"
+        "ofWhich.domestic.REDUCED_1": "r20", "ofWhich.domestic.REDUCED_2": "r20a", "ofWhich.domestic.STANDARD": "r21",
+        "ofWhich.import.REDUCED_1": "r22", "ofWhich.import.REDUCED_2": "r22a", "ofWhich.import.STANDARD": "r23",
+        "correction.base": "r24", "correction.vat": "r25", "deductionCorrection": "r28",
+        "ownLiability": "r32", "excessDeduction": "r33", "toPay": "r35"
       },
       "rowOrder": [
         "r01", "r01a", "r02", "r02a", "r03", "r04", "r05", "r05a", "r06", "r06a", "r07", "r08", "r09", "r09a", "r09b",

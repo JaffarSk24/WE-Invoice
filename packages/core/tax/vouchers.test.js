@@ -57,7 +57,9 @@ describe('cash vouchers in the VAT records', () => {
     expect(kv.sections.B1).toEqual([expect.objectContaining({ supplier: 'SK2021234567', base: '300.00', vat: '69.00', deductible: '69.00' })]);
     expect(kv.problems.filter(p => p.severity === 'error')).toEqual([]);
     const vr = buildVatReturn(records, { company });
-    expect(vr.amounts['reverseChargeIssued.base']).toBe('500.00');
+    // DPHv25 has no row for it (row 15 is § 46, § 47, § 48 ods. 8): A.2 of the KV only.
+    expect(vr.amounts['reverseChargeIssued.base']).toBeUndefined();
+    expect(vr.rows.map(r => r.row)).not.toContain('r15');
   });
 
   it('an exempt voucher is listed without VAT', () => {

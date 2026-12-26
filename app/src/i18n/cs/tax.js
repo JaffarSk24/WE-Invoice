@@ -172,7 +172,6 @@ export default {
   "tax.vatReturn.key.recipient_vat": "Plnění, u kterých daň platí příjemce (§ 69), sazba {rate} %: daň",
   "tax.vatReturn.key.exempt_base": "Dodání osvobozená od daně (§ 28 až § 43, § 46, § 47)",
   "tax.vatReturn.key.euGoods_base": "Z toho dodání zboží do jiného členského státu (§ 43)",
-  "tax.vatReturn.key.reverseChargeIssued_base": "Dodání s přenesením daňové povinnosti (§ 69 odst. 12)",
   "tax.vatReturn.key.outputTotal": "Daň celkem",
   "tax.vatReturn.key.deduction": "Odpočet daně, sazba {rate} %",
   "tax.vatReturn.key.ownLiability": "Vlastní daňová povinnost",

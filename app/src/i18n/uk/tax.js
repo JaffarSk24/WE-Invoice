@@ -172,7 +172,6 @@ export default {
   "tax.vatReturn.key.recipient_vat": "Постачання, за якими податок сплачує одержувач (§ 69), ставка {rate} %: податок",
   "tax.vatReturn.key.exempt_base": "Постачання, звільнене від податку (§ 28-§ 43, § 46, § 47)",
   "tax.vatReturn.key.euGoods_base": "З них постачання товарів до іншої держави-члена (§ 43)",
-  "tax.vatReturn.key.reverseChargeIssued_base": "Постачання з перенесенням податкового обов’язку (§ 69 ч. 12)",
   "tax.vatReturn.key.outputTotal": "Податок усього",
   "tax.vatReturn.key.deduction": "Відрахування податку, ставка {rate} %",
   "tax.vatReturn.key.ownLiability": "Власне податкове зобов’язання",

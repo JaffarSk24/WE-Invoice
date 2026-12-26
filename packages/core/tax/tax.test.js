@@ -111,10 +111,14 @@ describe('reports', () => {
     expect(ok.xml).toContain('<datumZisteniaDdp>02.05.2026</datumZisteniaDdp>');
   });
 
-  it('reports a rate the form has no row for', () => {
-    const old = doc({ kind: 'CREDIT_NOTE', taxDate: null, lines: [{ id: 'l', name: 'X', qty: '1', unitPrice: '10.00', vatRate: '20', vatCategory: 'S' }] });
-    const vr = buildVatReturn(vatRecords([old], '2026-03', company()), { company: company() });
+  it('reports a rate the form has no row for, but puts a correction at an earlier rate to rows 24 and 25', () => {
+    const line = { id: 'l', name: 'X', qty: '1', unitPrice: '10.00', vatRate: '20', vatCategory: 'S' };
+    const vr = buildVatReturn(vatRecords([doc({ lines: [line] })], '2026-03', company()), { company: company() });
     expect(vr.problems.map(p => p.code)).toContain('RATE_NOT_ON_FORM');
+    const old = doc({ kind: 'CREDIT_NOTE', taxDate: null, lines: [line] });
+    const fixed = buildVatReturn(vatRecords([old], '2026-03', company()), { company: company() });
+    expect(fixed.problems.map(p => p.code)).not.toContain('RATE_NOT_ON_FORM');
+    expect(fixed.amounts['correction.vat']).toBe('-2.00');
   });
 
   it('leaves the supplies of a person registered under § 7 out of the VAT return', () => {
@@ -132,6 +136,12 @@ describe('reports', () => {
   it('marks the kontrolný výkaz as abolished from the date in legislation', () => {
     const kv = buildKv(vatRecords([], '2030-07', company()), { company: company() });
     expect(kv.problems.map(p => p.code)).toContain('KV_ABOLISHED');
+  });
+
+  it('builds the kontrolný výkaz of a month before the e-invoicing law', () => {
+    const kv = buildKv(vatRecords([doc({ issueDate: '2025-08-10', taxDate: '2025-08-10' })], '2025-08', company()), { company: company() });
+    expect(kv.problems.map(p => p.code)).not.toContain('KV_ABOLISHED');
+    expect(kv.sections.A1).toHaveLength(1);
   });
 
   it('checks VIES results and Slovak buyers in the súhrnný výkaz', () => {

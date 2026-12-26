@@ -163,7 +163,6 @@ export default {
   "tax.vatReturn.key.recipient_vat": "Leistungen, bei denen der Empfänger die Steuer schuldet (§ 69), Satz {rate} %: Steuer",
   "tax.vatReturn.key.exempt_base": "Steuerfreie Lieferungen (§ 28 bis § 43, § 46, § 47)",
   "tax.vatReturn.key.euGoods_base": "Davon Lieferungen von Waren in einen anderen Mitgliedstaat (§ 43)",
-  "tax.vatReturn.key.reverseChargeIssued_base": "Leistungen mit Steuerschuldnerschaft des Leistungsempfängers (§ 69 ods. 12)",
   "tax.vatReturn.key.outputTotal": "Steuer insgesamt",
   "tax.vatReturn.key.deduction": "Vorsteuerabzug, Satz {rate} %",
   "tax.vatReturn.key.ownLiability": "Zahllast",
