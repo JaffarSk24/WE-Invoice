@@ -55,6 +55,15 @@ export const COMPANY_PEPPOL = object({
   registered: { type: ['boolean', 'null'] }
 });
 
+// How the company's car is used, asked once at the first fuel receipt (tax/car-use.js). costShare: the percent of the
+// cost of a car also used privately that is a tax expense, only with SHARED.
+export const CAR_USE = {
+  anyOf: [object({
+    kind: { enum: ['SHARED', 'BUSINESS_RECORDS', 'NOT_PASSENGER', 'ASK'] },
+    costShare: { type: ['string', 'null'], pattern: '^(100([.]0{1,4})?|[0-9]{1,2}([.][0-9]{1,4})?)$' }
+  }, ['kind']), { type: 'null' }]
+};
+
 export const companySchema = entity('Company', {
   name: SHORT_TEXT,
   legalForm: enumOf(LEGAL_FORMS),
@@ -65,6 +74,8 @@ export const companySchema = entity('Company', {
   vatMode: enumOf(VAT_MODES),
   vatPeriod: enumOf(VAT_PERIODS),
   cashBasis: { type: 'boolean' },
+  // How the car whose fuel and running costs come on purchases is used (tax/car-use.js); absent means not answered yet.
+  carUse: CAR_USE,
   oss: { type: 'boolean' },
   usesEkasa: { type: 'boolean' },
   registerEntry: NULLABLE_TEXT,

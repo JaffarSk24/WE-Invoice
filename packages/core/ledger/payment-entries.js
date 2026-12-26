@@ -5,11 +5,13 @@
 // split over the categories of the document lines in proportion to their
 // totals. A VAT payer keeps VAT in its own column, so the entry carries
 // the VAT share of the payment; for anyone else the whole amount counts.
+// A purchase for a car also used otherwise is split further (car-share.js).
 import { add, sub, mul, div, round, cmp, sum, abs, neg, isZero } from '../money/index.js';
 import { computeTotals } from '../vat/index.js';
 import { CoreError } from '../errors.js';
 import { LEDGER_CATEGORIES, lineCategory, isTaxCategory } from './categories.js';
 import { paymentAmountOf } from '../payments/sign.js';
+import { carShares, paidPart } from './car-share.js';
 
 const INCOME_KINDS = ['INVOICE', 'PROFORMA', 'ADVANCE_TAX_DOC', 'CREDIT_NOTE', 'DEBIT_NOTE', 'SELF_BILLING', 'SALES_RECEIPT'];
 // The payment of a received proforma is the day the money left; the invoice
@@ -74,6 +76,19 @@ export function entryId(paymentId, category) {
   return `le:${paymentId}:${LEDGER_CATEGORIES.indexOf(category)}`;
 }
 
+const NO_TAX_EXPENSE = 'EXPENSE_NONTAX';
+
+// The amounts of the entries by category, with the part of a car that is no tax expense taken out to its own column.
+function withCarShares(parts, shares, part) {
+  const out = parts.map((p, i) => ({ ...p, amount: round(sub(p.amount, part(shares.notCost[i])), 2), vat: shares.vat ? part(shares.vat[i]) : null }));
+  const rest = round(sub(sum(parts.map(p => p.amount)), sum(out.map(p => p.amount))), 2);
+  if (isZero(rest)) return out;
+  const own = out.find(p => p.category === NO_TAX_EXPENSE);
+  if (own) own.amount = round(add(own.amount, rest), 2);
+  else out.push({ category: NO_TAX_EXPENSE, amount: rest, vat: shares.vat ? '0.00' : null });
+  return out;
+}
+
 /**
  * Ledger entries that a payment creates (fields of LedgerEntry without the
  * stored base fields). Empty for documents whose payments are not booked
@@ -100,15 +115,21 @@ export function entriesForPayment(document, payment, company) {
   const signedVat = vatTotal === null ? null : (cmp(amount, '0') < 0 ? neg(vatTotal) : vatTotal);
   const grossParts = allocate(amount, groups.map(([, g]) => g.gross));
   const vatParts = signedVat === null ? null : allocate(signedVat, groups.map(([, g]) => (isZero(sum(groups.map(([, x]) => abs(x.vat)))) ? g.gross : g.vat)));
+  const plain = groups.map(([category], i) => ({ category, amount: grossParts[i], vat: vatParts ? vatParts[i] : null }));
+  const shares = direction === 'EXPENSE' ? carShares(document, {
+    payer, totals, allocate, categories: groups.map(([category]) => category), categoryOf: l => lineCategory(l, direction),
+    vatOf: category => groups.find(([c]) => c === category)[1].vat, toEur: v => toEur(v, document)
+  }) : null;
+  const parts = shares ? withCarShares(plain, shares, paidPart(document, payment, totals.prepaid, cmp(amount, '0') < 0)) : plain;
   const party = direction === 'INCOME' ? document.buyer : document.seller;
-  return groups.map(([category], i) => ({
+  return parts.map(({ category, amount: own, vat }) => ({
     id: entryId(payment.id, category),
     date: payment.date,
     number: document.number || null,
     direction,
     medium,
-    amount: grossParts[i],
-    vat: vatParts ? vatParts[i] : null,
+    amount: own,
+    vat,
     category,
     taxRelevant: isTaxCategory(category),
     docId: document.id,

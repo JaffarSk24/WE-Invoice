@@ -26,7 +26,7 @@ const entries = (list) => list.split(',').map(w => w.trim().replace(/\s+/g, ' ')
 const pattern = (words, flags = '') => new RegExp(`(?:^| )(?:${words.map(w => w.replace(/\*/g, '[a-z0-9]*')).join('|')})(?= |$)`, flags);
 
 // A list ready to match: an entry with a preposition reads the whole name, the others the name without its purpose.
-function reader(list) {
+export function reader(list) {
   const all = entries(list);
   const whole = all.filter(w => HAS_PREPOSITION.test(w));
   const head = pattern(all.filter(w => !HAS_PREPOSITION.test(w)));

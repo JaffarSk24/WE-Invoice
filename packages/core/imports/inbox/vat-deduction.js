@@ -5,6 +5,7 @@
 // zákona o DPH), so the default period is the later of the two.
 import { add, round } from '../../money/index.js';
 import { expenseCategory } from './categories.js';
+import { applyDeduction } from '../../tax/deduction.js';
 
 /** "2026-10" or "2026-Q4" for a date and the company's VAT period. */
 export function periodOf(date, vatPeriod = 'MONTH') {
@@ -24,9 +25,12 @@ export function deductionPeriod(doc, company) {
   return periodOf(date, company.vatPeriod);
 }
 
+const allowed = (doc, group) => applyDeduction(doc, group, group.vat || '0', doc.taxDate || doc.issueDate)?.deductible ?? (group.vat || '0');
+
 /**
  * Deductible VAT of a document: the VAT of its standard-rated groups,
- * zero for a category whose VAT may not be deducted. Credit notes return
+ * zero for a category whose VAT may not be deducted, the allowed part for a
+ * car also used privately (tax/deduction.js). Credit notes return
  * the VAT as printed (negative or positive), the tax package signs it.
  */
 export function deductibleVat(doc, category = null) {
@@ -34,7 +38,7 @@ export function deductibleVat(doc, category = null) {
   if (c && !c.vatDeductible) return '0.00';
   const breakdown = (doc.totals && doc.totals.breakdown) || [];
   if (!breakdown.length) return round((doc.totals && doc.totals.vat) || '0', 2);
-  return round(breakdown.filter(b => b.category === 'S' || b.category === 'AE').reduce((acc, b) => add(acc, b.vat || '0'), '0'), 2);
+  return round(breakdown.filter(b => b.category === 'S' || b.category === 'AE').reduce((acc, b) => add(acc, allowed(doc, b)), '0'), 2);
 }
 
 /**

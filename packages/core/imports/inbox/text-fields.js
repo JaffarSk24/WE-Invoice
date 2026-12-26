@@ -7,6 +7,7 @@ import { add, sub, abs, cmp, mul, div, round, sum } from '../../money/index.js';
 import { bicFromIban } from '../../ids/index.js';
 import { scanOf, findAll, labeled, toDate, toAmount, amountValue, amountsIn, lineAt, DATE_VALUE, AMOUNT } from './text-scan.js';
 import { LABELS, KIND_HINTS, CURRENCIES } from './text-labels.js';
+import { carItem } from './item-car.js';
 import { findIds, findIbans, findSupplierName } from './text-party.js';
 import { findBuyer } from './text-buyer.js';
 import { emptyRecognition, setField, finish } from './result.js';
@@ -194,6 +195,13 @@ export function findItemNames(scan, result, ctx) {
   if (names.length) setField(result, 'itemNames', names, ctx.source, 0.6);
 }
 
+// A till slip without a readable code has no item table: the row of the fuel is found by its name, so the car rule holds for a scan too.
+function findFuel(scan, result, ctx) {
+  if (result.fields.itemNames) return;
+  const row = scan.text.split('\n').map(l => l.replace(/\s+/g, ' ').trim()).find(l => l.length <= 60 && carItem(l) === 'FUEL');
+  if (row) setField(result, 'itemNames', [row], ctx.source, 0.5);
+}
+
 function findCurrency(scan, result, ctx) {
   const counts = CURRENCIES.map(c => ({ code: c.code, n: findAll(scan.folded, c.pattern).length })).sort((a, b) => b.n - a.n);
   if (counts[0].n) setField(result, 'currency', counts[0].code, ctx.source, 0.85);
@@ -228,6 +236,7 @@ export function extractInvoiceFields(text, ctx = {}) {
   findDates(scan, result, c);
   findAmounts(scan, result, c);
   findItemNames(scan, result, c);
+  findFuel(scan, result, c);
   findCurrency(scan, result, c);
   if (result.fields.iban && !result.fields.bic) setField(result, 'bic', bicFromIban(result.fields.iban), c.source, 0.9);
   if (c.source === 'ocr') Object.keys(result.fieldConfidence).forEach(k => { result.fieldConfidence[k] = Math.round(result.fieldConfidence[k] * 85) / 100; });

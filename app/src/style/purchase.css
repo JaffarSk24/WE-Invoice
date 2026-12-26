@@ -96,3 +96,12 @@
 .receipt-item-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .receipt-item-sums { margin-bottom: 8px; font-weight: 600; }
 .receipt-item-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+
+/* The car of a purchase with fuel or running costs. */
+.receipt-car { display: grid; gap: 8px; justify-items: start; }
+.receipt-car[hidden] { display: none; }
+.receipt-car h3 { margin: 0; font-size: 15px; }
+.receipt-car p { margin: 0; }
+.receipt-car-choice { display: grid; gap: 8px; justify-self: stretch; }
+.receipt-car-choice [hidden] { display: none; }
+.receipt-car .receipt-item-sums { margin-bottom: 0; }

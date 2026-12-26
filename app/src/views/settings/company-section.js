@@ -12,6 +12,7 @@ import { isDemo } from '../shell/demo-mode.js';
 import { companyErrors, normalizeCompany } from './company-section-rules.js';
 import { companyForForms, saveCompanyPatch } from './company-section-store.js';
 import { accountsBlock, imagesBlock } from './company-section-assets.js';
+import { carUseBlock } from './company-section-car.js';
 
 const TEXT_FIELDS = ['name', 'ico', 'dic', 'icDph', 'registerEntry', 'street', 'city', 'zip', 'country', 'email', 'phone', 'web'];
 
@@ -68,6 +69,7 @@ export function companySection(root, { redraw }) {
     ekasaExempt.el,
     h('p', { class: 'muted small' }, t('documents.company.snapshotHint')),
     h('div', { class: 'form-actions' }, h('button', { type: 'button', class: 'btn btn-primary', id: 'company-save', disabled: demo, onclick: save }, icon('check'), t('common.save'))),
+    carUseBlock(company, { demo }),
     accountsBlock(company, { demo, redraw }),
     imagesBlock(company, { demo, redraw }),
     demo ? h('p', { class: 'muted small' }, t('pdf.settings.demoHint')) : null]);

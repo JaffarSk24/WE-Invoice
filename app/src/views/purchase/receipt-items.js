@@ -5,17 +5,21 @@
 // checkbox per item, and a processed receipt shows what was left out.
 import {
   learnFromPurchases, withReceiptItems, setReceiptItem, setAllReceiptItems, setSureReceiptItems,
-  receiptPaidTotal, receiptLeftOut, cmp
+  receiptPaidTotal, receiptLeftOut, withCarUse, cmp
 } from '@we-invoice/core';
 import { h } from '../../ui/dom.js';
 import { t } from '../../i18n/index.js';
 import { showError } from '../../ui/toast.js';
 import { formatAmount } from '../../components/decimal.js';
 
-/** The waiting purchase ready for the review: a receipt with its doubtful items off. Any other document comes back as it is. */
+/**
+ * The waiting purchase ready for the review: a receipt with its doubtful items off, the lines of a car deducted as the
+ * company's answer says. Any other document comes back as it is.
+ */
 export function readyItems(store, doc) {
-  if (!doc || doc.status !== 'TO_PROCESS' || doc.kind !== 'EXPENSE_RECEIPT' || doc.inbox?.items) return doc;
-  return withReceiptItems(doc, { learned: learnFromPurchases({ documents: store.list('documents') }) });
+  if (!doc || doc.status !== 'TO_PROCESS') return doc;
+  const told = doc.kind === 'EXPENSE_RECEIPT' && !doc.inbox?.items ? withReceiptItems(doc, { learned: learnFromPurchases({ documents: store.list('documents') }) }) : doc;
+  return withCarUse(told, store.company());
 }
 
 const patchOf = (doc) => {
@@ -47,7 +51,7 @@ export function receiptItemsPanel(store, doc, { writable, onAmounts = () => {} }
     const before = current();
     if (before.status !== 'TO_PROCESS' || !before.inbox?.items) return;
     try {
-      const changed = next(before);
+      const changed = withCarUse(next(before), store.company());
       const saved = store.update('documents', doc.id, patchOf(changed));
       refresh();
       onAmounts(amountsOf(changed));

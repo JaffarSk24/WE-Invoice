@@ -32,6 +32,8 @@ import { advancePanel } from './advance-panel.js';
 import { ekasaNotice } from './ekasa-notice.js';
 import { receiptReviewPanel, isReceiptInReview } from './receipt-review.js';
 import { readyItems, storeReadyItems, receiptLeftOutBlock } from './receipt-items.js';
+import { receiptCarPanel } from './receipt-car.js';
+import { manualCar } from './manual-car.js';
 
 // A received document whose supplier is the company itself (a copy of its own document, or a credit note its
 // customer made out for it) that the review did not offer as a self-billed invoice: the user is told so.
@@ -73,6 +75,8 @@ export function renderReview(root, { id, route, ctx, newKind = null }) {
       doc = store.get('documents', doc.id);
     } else doc = readyItems(store, doc);
   }
+  // An invoice with fuel or another cost of a car opens with the deduction it will be saved with.
+  if (!isNew && !isReceiptInReview(doc)) doc = readyItems(store, doc);
   const regions = {};
   let preview = null;
   const vatPayer = store.company().vatMode === 'PAYER';
@@ -89,6 +93,12 @@ export function renderReview(root, { id, route, ctx, newKind = null }) {
     });
   }
 
+  // The car of fuel and running costs; a purchase typed by hand asks for it as a scanned one does, before anything of it is stored.
+  const manual = isNew ? manualCar(doc, form, () => store.company()) : null;
+  const car = receiptCarPanel(store, doc, manual ? { writable, view: manual.view, source: manual.source }
+    : { writable, view: (d) => ({ ...d, kind: form.values().kind || d.kind, expenseCategory: form.values().category || null }) });
+  if (car) form.el.addEventListener('change', car.refresh);
+
   async function save() {
     if (!writable) { showToast(t('purchase.demo.readOnly'), { type: 'info' }); return; }
     const typed = form.values();
@@ -96,10 +106,12 @@ export function renderReview(root, { id, route, ctx, newKind = null }) {
     const now = isNew ? doc : store.get('documents', doc.id) || doc;
     if (isReceiptInReview(now) && receiptItemsAllOff(now) && !amountsEdited(now, typed)) { showToast(t('errors.RECEIPT_ITEMS_ALL_OFF'), { type: 'error' }); return; }
     if (form.showErrors(validateValues(typed, { company: store.company() }))) return;
+    // A choice of the car made but not applied counts too.
+    if (car?.pending() && !(await car.apply())) return;
     try {
       // A self-billed sale in another currency takes the ECB rate of its tax point; without it the save stops.
       const values = await withSelfBilledRate(doc, typed, (currency, date) => fetchEcbRate(ctx && ctx.transport, currency, date));
-      const stored = await saveDocument(store, doc, values, { regions, isNew, today });
+      const stored = await saveDocument(store, manual ? manual.opened() : doc, values, { regions, isNew, today });
       const saved = (await settled(stored.id)) || stored;
       showToast(t(inbox ? 'purchase.review.confirmed' : 'purchase.review.saved'), { type: 'success' });
       const next = inbox || isNew ? listOf(saved.kind) : `${route}/${saved.id}`;
@@ -201,6 +213,7 @@ export function renderReview(root, { id, route, ctx, newKind = null }) {
       h('div', { class: 'review-side' }, isNew ? null : paymentInfo(doc), isNew ? null : advancePanel(doc, { store, today, writable, route }),
         // The items switched on or off change the amounts of the form; what else was typed stays.
         inbox ? receiptReviewPanel(store, doc, { writable, onAmounts: (amounts) => Object.entries(amounts).forEach(([name, value]) => form.setValue(name, value)) }) : null,
+        car ? car.el : null,
         isNew ? null : receiptLeftOutBlock(doc), form.el, actions))]);
   refreshIcons(root);
 }

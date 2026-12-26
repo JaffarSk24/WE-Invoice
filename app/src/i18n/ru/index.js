@@ -14,6 +14,7 @@ import bankFiles from './bank-files.js';
 import purchase from './purchase.js';
 import receiptsReading from './receipts-reading.js';
 import receiptsItems from './receipts-items.js';
+import receiptsCar from './receipts-car.js';
 import exim from './exim.js';
 import tax from './tax.js';
 import ledger from './ledger.js';
@@ -22,5 +23,5 @@ import reports from './reports.js';
 import ekasa from './ekasa.js';
 import cash from './cash.js';
 
-export const parts = { common, core, sync, ui, pdf, desktop, net, sales, peppol, bank, bankFiles, purchase, receiptsReading, receiptsItems, exim, tax, ledger, stock, reports, ekasa, cash };
-export const ru = Object.assign({}, common, core, sync, ui, pdf, desktop, net, sales, peppol, bank, bankFiles, purchase, receiptsReading, receiptsItems, exim, tax, ledger, stock, reports, ekasa, cash);
+export const parts = { common, core, sync, ui, pdf, desktop, net, sales, peppol, bank, bankFiles, purchase, receiptsReading, receiptsItems, receiptsCar, exim, tax, ledger, stock, reports, ekasa, cash };
+export const ru = Object.assign({}, common, core, sync, ui, pdf, desktop, net, sales, peppol, bank, bankFiles, purchase, receiptsReading, receiptsItems, receiptsCar, exim, tax, ledger, stock, reports, ekasa, cash);

@@ -25,6 +25,7 @@ import { supplierCashPlacements, supplierCashBasis } from './supplier-cash.js';
 import { recordTotals } from './record-totals.js';
 export { supplierCashBasis, recordTotals };
 import { advancesOf, withoutReceivedAdvances } from './advances.js';
+import { applyDeduction } from './deduction.js';
 import { isTaxCashVoucher, isEkasaCoveredVoucher, isEkasaCoveredGroup, voucherEkasaProblems } from './vouchers.js';
 
 const OUT_KINDS = ['INVOICE', 'ADVANCE_TAX_DOC', 'CREDIT_NOTE', 'DEBIT_NOTE', 'SELF_BILLING', 'SALES_RECEIPT'];
@@ -183,7 +184,13 @@ function push(ctx, document, base, group, treatment, sign) {
   }
   if (base.correction && !base.originalNumber) ctx.problems.push(problem('CORRECTION_ORIGINAL_MISSING', document, { severity: 'error' }));
   if (treatment === 'FOREIGN') ctx.problems.push(problem('FOREIGN_VAT', document, { severity: 'warning' }));
-  const entry = { ...base, treatment, category: group.category, rate: rate ?? null, base: euroBase, vat, deductible };
+  // A car also used privately: only the part of the tax the law allows (deduction.js).
+  const limit = direction === 'IN' && !isZero(deductible) ? applyDeduction(document, group, deductible, document.taxDate || base.date) : null;
+  if (limit) ctx.problems.push(...limit.problems);
+  const entry = {
+    ...base, treatment, category: group.category, rate: rate ?? null, base: euroBase, vat,
+    deductible: limit ? limit.deductible : deductible, ...(limit ? { limit: { share: limit.share, nonDeductible: limit.nonDeductible } } : {})
+  };
   if (base.ekasaCovered && isEkasaCoveredGroup(group.category)) ctx.covered.push(entry);
   else ctx.entries.push({ ...entry, ekasaCovered: false });
 }

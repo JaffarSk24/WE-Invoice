@@ -6,9 +6,10 @@
 // A stored document with payments or advances linked does not switch
 // between a received kind and a self-billed invoice: the money went the
 // other way (SELF_BILLED_SWITCH_PAID).
-import { CoreError, draftFromRecognition, emptyRecognition, pickFieldValue, confirmReceiptItems, dropReceiptItems, receiptItemsAllOff, receiptItemsBelowZero } from '@we-invoice/core';
+import { CoreError, draftFromRecognition, emptyRecognition, pickFieldValue, confirmReceiptItems, dropReceiptItems, receiptItemsAllOff, receiptItemsBelowZero, withCarUse } from '@we-invoice/core';
 import { applyValues, amountsEdited, SELF_BILLED } from './review-values.js';
 import { readyItems } from './receipt-items.js';
+import { asksCar, withoutAsk } from './receipt-car.js';
 import { rememberSupplier, rememberCustomer } from './supplier.js';
 import { withPayment, receivedStatus } from './data.js';
 import { deleteFile } from './file-store.js';
@@ -49,8 +50,11 @@ export async function saveDocument(store, opened, values, { regions = {}, isNew 
   // Amounts typed by hand are what was paid and counted: the items no longer say it.
   if (next.inbox?.items && byHand) next = dropReceiptItems(next);
   else if (next.inbox?.items && confirming) next = confirmReceiptItems(next, new Date().toISOString());
+  // Lines rebuilt from typed amounts take the car's deduction again; a purchase with fuel is not confirmed before the car is told.
+  next = withCarUse(next, company);
+  if (asksCar(next, company)) throw new CoreError('RECEIPT_CAR_ASK', 'how the car is used is not told');
   if (next.status === 'TO_PROCESS' || isNew) next.status = 'PROCESSED';
-  if (next.inbox) next.inbox = { ...next.inbox, needsConfirmation: false, confirmedAt: new Date().toISOString() };
+  if (next.inbox) next.inbox = { ...withoutAsk(next.inbox), needsConfirmation: false, confirmedAt: new Date().toISOString() };
   assertPeriodOpen(confirming ? null : doc, next, company);
   if (next.kind === SELF_BILLED) return saveSelfBilled(store, next, isNew);
   const contact = await rememberSupplier(store, next, {

@@ -9,6 +9,7 @@ import { companySnapshot } from '../../documents/snapshots.js';
 import { round } from '../../money/index.js';
 import { deductionPeriod } from './vat-deduction.js';
 import { withCategory } from './categories.js';
+import { carItem } from './item-car.js';
 
 const digits = (value, max) => (value && new RegExp(`^\\d{1,${max}}$`).test(String(value)) ? String(value) : null);
 const RECEIVED = ['RECEIVED_INVOICE', 'RECEIVED_CREDIT_NOTE', 'EXPENSE_RECEIPT', 'RECEIVED_PROFORMA', 'RECEIVED_ADVANCE_TAX_DOC'];
@@ -186,5 +187,8 @@ export function draftFromRecognition(recognition, ctx) {
   if (f.supplierCashBasis === true && (!ctx.company || ctx.company.vatMode === 'PAYER')) doc.supplierCashBasis = true;
   doc.totals = receivedTotals(doc, f);
   doc.vatDeductionPeriod = deductionPeriod(doc, ctx.company);
-  return template.category ? withCategory(doc, template.category) : doc;
+  // Fuel read from the text of a scan is told by its category, whatever was bought from the seller before.
+  const names = f.lines && f.lines.length ? [] : f.itemNames || [];
+  const category = names.length && names.every(n => carItem(n) === 'FUEL') ? 'FUEL' : template.category;
+  return category ? withCategory(doc, category) : doc;
 }

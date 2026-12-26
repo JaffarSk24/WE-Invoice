@@ -15,6 +15,7 @@ export { periodOf as vatPeriodKey, deductionPeriod as vatDeductionPeriodOf, dedu
 export { receiptOfInvoice, isReceiptText, findReceiptDuplicate } from './receipt-link.js';
 export { receiptFromText } from './receipt-text.js';
 export { itemClass } from './item-class.js';
+export { carItem } from './item-car.js';
 export { learnFromPurchases } from './receipt-learning.js';
 export {
   withReceiptItems, setReceiptItem, setAllReceiptItems, setSureReceiptItems, confirmReceiptItems, receiptItemsAsk, receiptItemsAllOff, receiptItemsBelowZero,

@@ -42,7 +42,7 @@
  * @typedef {BaseRecord & {
  *   name: string, legalForm: string, taxpayerType: 'FO'|'PO', ico?: string|null, dic?: string|null,
  *   icDph?: string|null, vatMode: 'PAYER'|'REGISTERED_7'|'NONPAYER', vatPeriod?: 'MONTH'|'QUARTER',
- *   cashBasis?: boolean, oss?: boolean, registerEntry?: string|null, address?: Address,
+ *   cashBasis?: boolean, carUse?: {kind: 'SHARED'|'BUSINESS_RECORDS'|'NOT_PASSENGER'|'ASK', costShare?: string|null}|null, oss?: boolean, registerEntry?: string|null, address?: Address,
  *   bankAccounts?: Array<{id: string, iban: string, bic?: string|null, currency: string, isDefault?: boolean, name?: string}>,
  *   accountingMode: 'NONE'|'TAX_RECORDS_FLAT'|'SIMPLE'|'EXTERNAL', peppol?: object, secrets?: object,
  *   defaults?: object, series?: Series[]

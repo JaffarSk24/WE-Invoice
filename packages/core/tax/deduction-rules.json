@@ -1,0 +1,26 @@
+{
+  "$comment": "Limits of the VAT deduction on passenger cars (zákon 222/2004 Z. z., transitional § 85n), valid for cars acquired and used from 2026-01-01 to 2028-06-30. The law holds no rule for days after 2028-06-30: the entry ends there and the full deduction follows. Rounding of a computed deduction to the cent is half up.",
+  "vehicleLimit": [
+    {
+      "code": "PASSENGER_CAR_50",
+      "validFrom": "2026-01-01",
+      "validTo": "2028-06-30",
+      "share": "50",
+      "categories": ["M1", "L1e", "L3e"],
+      "kinds": {
+        "PURCHASE": "§ 85n ods. 1 (long-term asset of category M1, L1e, L3e acquired in the validity)",
+        "LEASE": "§ 85n ods. 2 (lease other than short-term, or a similar contract)",
+        "RUNNING": "§ 85n ods. 3 (goods and services for a car used for business and for another purpose)"
+      },
+      "exceptUse": {
+        "TAXI": "§ 85n ods. 4 písm. a) bod 2 (carriage of persons for consideration, taxi)",
+        "RENTAL": "§ 85n ods. 4 písm. a) bod 1 (short-term or other rental of cars as the business)",
+        "DRIVING_SCHOOL": "§ 85n ods. 4 písm. a) bod 3 (driving school training car)",
+        "DEMO": "§ 85n ods. 4 písm. b) (demonstration, test or replacement car for a customer)",
+        "EXCLUSIVE_BUSINESS": "§ 85n ods. 5 (used only for the business, with the detailed electronic records of ods. 6)"
+      },
+      "exemptNeedsRecords": ["EXCLUSIVE_BUSINESS"],
+      "source": "222/2004 § 85n ods. 1 to 6, 9"
+    }
+  ]
+}

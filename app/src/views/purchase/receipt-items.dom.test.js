@@ -16,7 +16,7 @@ import { amountText } from './amount-text.js';
 
 const today = '2026-11-20';
 const COMPANY = {
-  name: 'Skúšobná s.r.o.', legalForm: 'SRO', taxpayerType: 'PO', vatMode: 'PAYER', vatPeriod: 'MONTH', accountingMode: 'DOUBLE',
+  name: 'Skúšobná s.r.o.', legalForm: 'SRO', taxpayerType: 'PO', vatMode: 'PAYER', vatPeriod: 'MONTH', accountingMode: 'DOUBLE', carUse: { kind: 'NOT_PASSENGER' },
   ico: '87654321', icDph: 'SK2020000004', bankAccounts: [{ id: 'ba1', name: 'Bežný', iban: 'SK3100000000000000000001', currency: 'EUR' }]
 };
 const item = (name, price, vatRate = '19', qty = '1') => ({ name, qty, price, vatRate });

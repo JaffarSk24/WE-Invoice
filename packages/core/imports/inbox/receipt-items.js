@@ -145,6 +145,12 @@ export function withReceiptItems(doc, { learned = null } = {}) {
   return withRows(doc, { paid: gross, full, left: [] }, settleDiscounts(rows, owners, rateOf), null);
 }
 
+/** The item each discount of a sorted receipt belongs to, by line id; null for one of the whole receipt, and no entry for a priced item. */
+export function receiptDiscounts(doc) {
+  const items = itemsOf(doc);
+  return items ? discountOwners(items.rows, ratesOf([...items.left, ...doc.lines].filter(isItem))) : new Map();
+}
+
 function switched(doc, wanted) {
   const items = itemsOf(doc);
   if (!items) return doc;

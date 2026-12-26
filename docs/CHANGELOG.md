@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (26 December)
+- A passenger car also used privately (222/2004 § 85n, 1 January 2026 to 30 June 2028): fuel and running costs on a received document deduct half of the VAT in the records, the VAT return (rows 18 to 21, a credit note in row 28) and the control statement (B.2, B.3, C.2). How the car is used is asked on the first such document, remembered for the company (Settings, Company) and open to a choice of its own on any waiting document. A company that neither deducts VAT nor keeps its books in the app is not asked.
+- The cash journal and the records with flat expenses split such a purchase into the deducted VAT, the tax cost (50%, 80% or another share) and what is no tax cost.
+- The VAT return fills rows 20 to 23 (tax charged by a domestic supplier, tax paid on import), 24 and 25 (corrections under § 25) and 28 (corrected deduction under § 53).
+
+### Fixed (26 December)
+- The VAT return wrote the own liability to row 31 and the excess deduction to row 32 of the form in force since 1 July 2025; they belong to rows 32 and 33. Corrections of issued and received invoices went into the rows of ordinary supplies and deductions instead of rows 24, 25 and 28, and supplies under domestic reverse charge into row 15, which is for exports.
+- A rate valid on the tax point of a document but no longer in the period (20% and 10% before 2025) goes to the rows of today's standard and first reduced rate instead of stopping the return.
+- The control statement of a period before the e-invoicing law was passed is built again.
+
 ### Fixed (23 December)
 - PDF scans of office scanners (CCITT, JBIG2 and JPEG 2000 pictures) are drawn again: the preview, the QR codes and the text recognition got an empty page before.
 

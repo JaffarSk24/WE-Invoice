@@ -4,7 +4,7 @@
 // document rebuilt from the values. Pure functions over plain objects.
 import {
   isValidIco, isValidDic, isValidVatId, isValidIban, parseAmount, add, sub, abs, cmp, div, mul, round, sum,
-  draftLines, receivedTotals, withExpenseCategory, expenseCategoryOf, vatDeductionPeriodOf, companySnapshot, EU_COUNTRIES
+  draftLines, splitRebuiltLines, receivedTotals, withExpenseCategory, expenseCategoryOf, vatDeductionPeriodOf, companySnapshot, EU_COUNTRIES
 } from '@we-invoice/core';
 
 export const AMOUNT_FIELDS = Object.freeze(['net', 'vat', 'total']);
@@ -214,7 +214,9 @@ export function applyValues(doc, v, { company = null } = {}) {
     const zero = selfBilled ? selfBilledZeroCategory(typed, seller.vatPayer) : null;
     const amounts = { total, net, vat, breakdown: net !== null && vat !== null ? breakdownFor(doc.totals && doc.totals.breakdown, net, vat, seller.vatPayer, zero) : [] };
     const lineName = ((doc.lines || []).find(l => l.name) || {}).name || typed.name;
-    next.lines = draftLines(amounts, { lineName, vatPayer: seller.vatPayer });
+    const rebuilt = draftLines(amounts, { lineName, vatPayer: seller.vatPayer });
+    // Fuel and other goods on one purchase stay apart, each with its own deduction.
+    next.lines = selfBilled ? rebuilt : splitRebuiltLines(doc, rebuilt);
     next.totals = receivedTotals(next, amounts);
   }
   if (selfBilled) next = withSelfBilledZeroLines(next, { total, net, vat }, selfBilledZeroCategory(typed, seller.vatPayer));

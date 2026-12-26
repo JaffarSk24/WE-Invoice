@@ -2,10 +2,13 @@
 // documents. A pure plan: what to insert, update and remove, plus warnings
 // the screens show (an expense without a category, a set-off, a bank line
 // without a document). Entries the user wrote or edited (auto: false) are
-// never touched, and a payment that has one is not booked again.
-import { cmp } from '../money/index.js';
+// never touched, and a payment that has one is not booked again. The parts
+// of a car purchase are the exception (car-share.js): when the user edits one
+// of them, the others stay as long as together they make up the payment.
+import { cmp, sum } from '../money/index.js';
 import { CoreError } from '../errors.js';
 import { entriesForPayment, paymentDirection } from './payment-entries.js';
+import { keepsCarUse } from './car-share.js';
 
 const COMPARED = ['date', 'number', 'direction', 'medium', 'amount', 'vat', 'category', 'taxRelevant', 'docId', 'text'];
 const key = (e) => `${e.paymentId}|${e.category}`;
@@ -28,6 +31,14 @@ function freeId(base, taken) {
   return `${base}~${n}`;
 }
 
+// The automatic parts of a car purchase left beside those the user edited; none when they do not make up the payment with them.
+function besideEdited(made, edited) {
+  const replaced = new Set(edited.map(e => String(e.id).replace(/~\d+$/, '')));
+  const rest = made.filter(e => !replaced.has(e.id));
+  if (rest.length === made.length || edited.some(e => e.direction !== 'EXPENSE')) return [];
+  return cmp(sum([...rest, ...edited].map(e => e.amount)), sum(made.map(e => e.amount))) === 0 ? rest : [];
+}
+
 /**
  * Plans the automatic entries of all payments.
  * @param {{documents: object[], entries: object[], company: object, bankTransactions?: object[]}} input
@@ -36,16 +47,19 @@ function freeId(base, taken) {
  */
 export function planEntrySync({ documents = [], entries = [], company, bankTransactions = [] }) {
   const warnings = [];
-  const manualPayments = new Set(entries.filter(e => live(e) && !e.auto && e.paymentId).map(e => e.paymentId));
+  const manual = entries.filter(e => live(e) && !e.auto && e.paymentId);
+  const manualPayments = new Set(manual.map(e => e.paymentId));
   const wanted = new Map();
   for (const document of documents.filter(live)) {
     if (document.status === 'DRAFT' || document.status === 'CANCELLED' || !paymentDirection(document)) continue;
     for (const payment of (document.payments || []).filter(live)) {
-      if (manualPayments.has(payment.id)) continue;
+      const edited = manualPayments.has(payment.id);
+      if (edited && (payment.method === 'OFFSET' || !keepsCarUse(document))) continue;
       if (payment.method === 'OFFSET') { warnings.push({ code: 'PAYMENT_OFFSET', docId: document.id, paymentId: payment.id }); continue; }
       let made;
       try {
         made = entriesForPayment(document, payment, company);
+        if (edited) made = besideEdited(made, manual.filter(e => e.paymentId === payment.id));
       } catch (e) {
         if (!(e instanceof CoreError)) throw e;
         warnings.push({ code: e.code, docId: document.id, paymentId: payment.id });
