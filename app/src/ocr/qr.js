@@ -75,6 +75,14 @@ export function decodeVariants(img, decode, { rotations = true, stopWhen = codes
   return found;
 }
 
+/** One QR code on a canvas by jsQR alone, without the search by parts: quick, for a live camera. */
+export async function findQrCode(canvas) {
+  const decode = await loadJsQr();
+  const pixels = pixelsOf(canvas);
+  const hit = decode(pixels.data, pixels.width, pixels.height, { inversionAttempts: 'dontInvert' });
+  return (hit && hit.data) || null;
+}
+
 /**
  * Texts of the QR codes on a canvas, without duplicates.
  * @param {HTMLCanvasElement} canvas

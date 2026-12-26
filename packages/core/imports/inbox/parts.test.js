@@ -88,6 +88,15 @@ describe('QR codes and eKasa', () => {
     expect(parseEkasaQr('hello')).toBeNull();
   });
 
+  it('reads an offline eKasa code as eKasa describes it: year first, a register code of 16 or 17 digits', () => {
+    const code = (stamp, register = '88812345678900001') => `1A2B3C4D-5E6F7A8B-9C0D1E2F-3A4B5C6D-7E8F9A0B:${register}:${stamp}:23:237.23`;
+    // Day first would give a day too (24 December 2026): the receipt would move to another period.
+    expect(parseEkasaQr(code('241226093414'))).toMatchObject({ issueDate: '2024-12-26', issueTime: '09:34:14', receiptNumber: '23', amount: '237.23' });
+    expect(parseEkasaQr(code('241226093414', '8881234567890001')).cashRegisterCode).toBe('8881234567890001');
+    expect(parseEkasaQr(code('261399093414')).issueDate).toBeNull();
+    expect(recognizeQr(code('261399093414')).fields.issueDate ?? null).toBeNull();
+  });
+
   it('detects formats and ignores unknown QR texts', () => {
     expect(detectQrFormat(payloads['pbs-painter'])).toBe('PAY_BY_SQUARE');
     expect(detectQrFormat(payloads['spd-hosting'])).toBe('QR_PLATBA');

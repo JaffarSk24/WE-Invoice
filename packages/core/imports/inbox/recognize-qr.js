@@ -11,12 +11,21 @@ import { classifyId, normalizeId } from './party.js';
 
 // O- for online cash registers, V- for the virtual one (VRP2); both are checked online.
 const ONLINE = /\b[OV]-[0-9A-F]{32}\b/i;
-const OFFLINE = /([0-9A-F]{8}(?:-[0-9A-F]{8}){4}):(\d{17}):(\d{12}):(\d+):(\d+(?:\.\d{1,2})?)/i;
+// OKP, register code (16 or 17 digits), time as YYMMDDHHMISS, receipt number, total: the interface description of eKasa, off-line doklad.
+const OFFLINE = /([0-9A-F]{8}(?:-[0-9A-F]{8}){4}):(\d{16,17}):(\d{12}):(\d+):(\d+(?:\.\d{1,2})?)/i;
+
+// The day of the code, or null when the calendar has no such day.
+function dayOf([yy, mm, dd]) {
+  const day = `20${yy}-${mm}-${dd}`;
+  const at = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === day ? day : null;
+}
 
 /**
  * Parses the content of an eKasa receipt QR code.
  * @returns {{kind: 'ONLINE', receiptId: string}|{kind: 'OFFLINE', receiptId: null, okp: string,
- *   cashRegisterCode: string, issueDate: string, issueTime: string, receiptNumber: string, amount: string}|null}
+ *   cashRegisterCode: string, issueDate: string|null, issueTime: string, receiptNumber: string, amount: string}|null}
+ *   issueDate is null when the code holds no possible day
  */
 export function parseEkasaQr(text) {
   const s = String(text || '').trim();
@@ -28,7 +37,7 @@ export function parseEkasaQr(text) {
   const d = stamp.match(/\d{2}/g);
   return {
     kind: 'OFFLINE', receiptId: null, okp: okp.toUpperCase(), cashRegisterCode,
-    issueDate: `20${d[0]}-${d[1]}-${d[2]}`, issueTime: `${d[3]}:${d[4]}:${d[5]}`, receiptNumber, amount: parseAmount(amount)
+    issueDate: dayOf(d), issueTime: `${d[3]}:${d[4]}:${d[5]}`, receiptNumber, amount: parseAmount(amount)
   };
 }
 

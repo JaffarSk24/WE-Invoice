@@ -64,7 +64,7 @@ function duplicateToast(id) {
 
 /**
  * Reads one file into the Inbox.
- * @returns {Promise<{doc: object|null, failed: boolean}>}
+ * @returns {Promise<{doc: object|null, failed: boolean, state: string, before?: object}>} state: what the scanner's list says of it; before: the document that holds a known receipt
  */
 async function intakeOne(store, file, { transport, progressList, lineName, knownQr = null }) {
   const row = progressRow(file);
@@ -76,24 +76,24 @@ async function intakeOne(store, file, { transport, progressList, lineName, known
     });
     if (duplicateOf) {
       duplicateToast(duplicateOf);
-      return { doc: null, failed: false };
+      return { doc: null, failed: false, state: 'known', before: store.get('documents', duplicateOf) };
     }
     if (invoicePayment) {
       showToast(t('purchase.inbox.receiptPaid', { number: invoicePayment.doc?.number || '', amount: invoicePayment.payment.amount }), { type: 'success' });
-      return { doc: null, failed: false };
+      return { doc: null, failed: false, state: 'payment' };
     }
     if (receipt) {
       ownReceiptToast(receipt);
-      return { doc: null, failed: false };
+      return { doc: null, failed: false, state: receipt.linked ? 'payment' : 'own' };
     }
     // Several receipts in one file: each is a document of its own.
     if (more.length) showToast(t('receipts.inbox.several', { count: more.length + 1 }), { type: 'info', duration: 8000 });
     const waiting = [doc, ...more.map(m => m.doc)].some(d => d.inbox?.ekasaLookup?.state === 'PENDING');
     if (warnings.length || more.some(m => m.warnings.length)) showToast(t(waiting ? 'receipts.inbox.ekasaLater' : 'purchase.inbox.ekasaFailed'), { type: 'info' });
-    return { doc, failed: false };
+    return { doc, failed: false, state: 'read' };
   } catch (e) {
     showError(e, 'errors.INBOX_READ_FAILED');
-    return { doc: null, failed: true };
+    return { doc: null, failed: true, state: 'failed' };
   } finally {
     row.el.remove();
   }
@@ -130,16 +130,19 @@ export async function scanReceipts({ transport, progressList }) {
   const show = () => scanner && scanner.setCounts(counts);
   const isKnown = (code) => {
     const r = parseEkasaQr(code);
-    return Boolean(r && findReceiptDuplicate(store.list('documents'), { receiptId: r.receiptId, okp: r.okp || null }));
+    const found = r && findReceiptDuplicate(store.list('documents'), { receiptId: r.receiptId, okp: r.okp || null });
+    return found ? store.get('documents', found.documentId) : null;
   };
   const onCapture = (file, { qrText }) => {
     counts.waiting += 1;
     show();
+    const entry = scanner.addEntry();
     queue = queue.then(async () => {
-      const { doc, failed } = await intakeOne(store, file, { transport, progressList, lineName, knownQr: qrText });
+      const { doc, failed, state, before } = await intakeOne(store, file, { transport, progressList, lineName, knownQr: qrText });
       counts.waiting -= 1;
       if (doc) counts.read += 1;
       if (failed) { counts.failed += 1; beep('error'); }
+      entry.set(state, doc || before);
       show();
     });
   };

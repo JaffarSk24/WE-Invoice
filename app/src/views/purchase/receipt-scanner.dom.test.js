@@ -1,11 +1,12 @@
 // @vitest-environment happy-dom
 // The camera scanner takes each eKasa receipt once, ignores other codes and stops the camera on close.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { openReceiptScanner, captureName } from './receipt-scanner.js';
+import { openReceiptScanner, captureName, aimArea } from './receipt-scanner.js';
 import { setMuted, resetBeep } from '../../ui/beep.js';
 
 const ID = 'O-0123456789ABCDEF0123456789ABCDEF';
 const OTHER = 'O-FEDCBA9876543210FEDCBA9876543210';
+const BOOKED = { seller: { name: 'Kaviareň Vzor' }, issueDate: '2026-12-01', currency: 'EUR', totals: { gross: '4.80' } };
 
 function fakeCamera() {
   const track = { stopped: false, stop() { track.stopped = true; } };
@@ -20,7 +21,7 @@ function fakeCamera() {
 
 function fakeWindow(frames) {
   const started = [];
-  class BarcodeDetector { async detect() { const codes = frames.shift() || []; return codes.map(rawValue => ({ rawValue })); } }
+  class BarcodeDetector { static async getSupportedFormats() { return ['qr_code']; } async detect() { const codes = frames.shift() || []; return codes.map(rawValue => ({ rawValue })); } }
   class AudioContext {
     constructor() { this.currentTime = 0; this.destination = {}; }
     createGain() { return { gain: {}, connect() {} }; }
@@ -59,7 +60,7 @@ describe('receipt scanner', () => {
   });
 
   it('takes the same receipt once and gives the duplicate tone, also for one already in the books', async () => {
-    const { scanner, captured, started } = open([[ID], [ID], [OTHER]], { isKnown: code => code === OTHER });
+    const { scanner, captured, started } = open([[ID], [ID], [OTHER]], { isKnown: code => (code === OTHER ? BOOKED : null) });
     await scanner.ready;
     await scanner.scanOnce();
     clock += 2000;
@@ -68,6 +69,18 @@ describe('receipt scanner', () => {
     await scanner.scanOnce();
     expect(captured).toHaveLength(1);
     expect(started).toEqual([880, 660, 660, 660, 660]);
+  });
+
+  it('stays quiet while a receipt already taken is held in front of the camera', async () => {
+    const { scanner, captured, started } = open([[ID], [ID], [ID], [ID], [OTHER], [ID]]);
+    await scanner.ready;
+    for (let i = 0; i < 4; i += 1) { await scanner.scanOnce(); clock += 1000; }
+    expect(started).toEqual([880]);
+    await scanner.scanOnce();
+    clock += 3000;
+    await scanner.scanOnce();
+    expect(captured.map(c => c[1])).toEqual([ID, OTHER]);
+    expect(started).toEqual([880, 880, 660, 660]);
   });
 
   it('ignores a code that is no eKasa receipt and codes right after a capture', async () => {
@@ -92,6 +105,66 @@ describe('receipt scanner', () => {
     scanner.close();
     expect(track.stopped).toBe(true);
     expect(closed).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the frame to aim the code into and colours it by what happened to the code', async () => {
+    const { scanner } = open([[ID], [OTHER]], { isKnown: code => (code === OTHER ? BOOKED : null) });
+    await scanner.ready;
+    const view = document.querySelector('.scan-view');
+    expect(view.querySelector('video')).not.toBeNull();
+    expect(view.querySelector('.scan-aim')).not.toBeNull();
+    expect(view.querySelector('.scan-aim-hint').textContent).not.toBe('');
+    await scanner.scanOnce();
+    expect(view.classList.contains('is-taken')).toBe(true);
+    clock += 2000;
+    await scanner.scanOnce();
+    expect([view.classList.contains('is-taken'), view.classList.contains('is-known')]).toEqual([false, true]);
+  });
+
+  it('lists each receipt, the newest on top, and one already in the books once', async () => {
+    const { scanner } = open([[OTHER], [OTHER]], { isKnown: () => BOOKED });
+    await scanner.ready;
+    const list = document.querySelector('.scan-list');
+    expect(list.hidden).toBe(true);
+    await scanner.scanOnce();
+    clock += 2000;
+    await scanner.scanOnce();
+    expect([...list.children].map(li => li.dataset.state)).toEqual(['known']);
+    expect(list.firstChild.textContent).toContain('Kaviareň Vzor');
+    const entry = scanner.addEntry();
+    expect([...list.children].map(li => li.dataset.state)).toEqual(['reading', 'known']);
+    const doc = { seller: { name: 'Papiernictvo Vzor' }, issueDate: '2026-12-20', currency: 'EUR', totals: { gross: '12.50' } };
+    entry.set('read', doc);
+    expect(list.firstChild.dataset.state).toBe('read');
+    expect(list.firstChild.textContent).toMatch(/Papiernictvo Vzor.*2026.*12[.,]50/);
+    entry.set('read', { ...doc, inbox: { ekasaLookup: { state: 'PENDING' } } });
+    expect(list.firstChild.dataset.state).toBe('waiting');
+  });
+
+  it('tries a receipt again when no picture could be taken', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let tries = 0;
+    const grab = async () => { tries += 1; if (tries === 1) throw new Error('No picture'); return new Blob(['jpg'], { type: 'image/jpeg' }); };
+    const { scanner, captured } = open([[ID], [ID]], { grab });
+    await scanner.ready;
+    await scanner.scanOnce();
+    clock += 2000;
+    await scanner.scanOnce();
+    expect(captured.map(c => c[1])).toEqual([ID]);
+  });
+
+  it('does not use a detector that has no QR codes', async () => {
+    const detect = vi.fn(async () => []);
+    class BarcodeDetector { static async getSupportedFormats() { return ['ean_13']; } detect = detect; }
+    const scanner = openReceiptScanner({ win: { BarcodeDetector, navigator: globalThis.navigator }, autoLoop: false, onCapture: () => {} });
+    await scanner.ready;
+    await scanner.scanOnce();
+    expect(detect).not.toHaveBeenCalled();
+  });
+
+  it('searches the middle square of the picture first', () => {
+    expect(aimArea(1920, 1080)).toEqual({ x: 555, y: 135, w: 810, h: 810 });
+    expect(aimArea(1080, 1920)).toEqual({ x: 135, y: 555, w: 810, h: 810 });
   });
 
   it('names a capture by local time', () => {
