@@ -30,6 +30,7 @@ export default {
   'receipts.car.settings.intro': 'Как учитывать топливо и расходы на машину из чеков и счетов.',
   'receipts.car.settings.none': 'Пока не задано: программа спросит на первом таком документе.',
   'receipts.car.settings.saved': 'Сохранено. Ожидающие документы пересчитаны.',
+  'receipts.reason.RECEIPT_NO_DEDUCTION': 'У продавца нет IČ DPH: НДС с чека не вычитается.',
   'receipts.reason.RECEIPT_CAR_ASK': 'В документе топливо или расход на машину: выберите, что это за машина.',
   'errors.RECEIPT_CAR_ASK': 'Сначала выберите в блоке «Автомобиль», что это за машина, и нажмите «Применить».'
 };

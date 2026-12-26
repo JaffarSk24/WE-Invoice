@@ -30,6 +30,7 @@ export default {
   'receipts.car.settings.intro': 'How fuel and vehicle costs of receipts and invoices are booked.',
   'receipts.car.settings.none': 'Not set yet: the program asks on the first such document.',
   'receipts.car.settings.saved': 'Saved. The waiting documents are recalculated.',
+  'receipts.reason.RECEIPT_NO_DEDUCTION': 'The seller has no IČ DPH: the VAT of the receipt is not deducted.',
   'receipts.reason.RECEIPT_CAR_ASK': 'The document has fuel or a vehicle cost: choose what vehicle it is.',
   'errors.RECEIPT_CAR_ASK': 'First choose what vehicle it is in the Vehicle block and press Apply.'
 };

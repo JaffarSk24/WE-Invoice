@@ -24,6 +24,31 @@ import RULES from './deduction-rules.json' with { type: 'json' };
 const PERCENT = /^\d{1,3}([.,]\d{1,4})?$/;
 const num = (v) => String(v).trim().replace(',', '.');
 
+/**
+ * Whether the seller of a receipt came from the answer of eKasa: the draft
+ * carries the receipt's id or OKP and its seller fields name eKasa as their
+ * source (inbox.sources, imports/inbox/draft.js). eKasa gives the seller's
+ * IČ DPH whenever the seller has one, so its absence there is a fact; a
+ * receipt typed by hand or read from a picture only says nothing about it.
+ */
+export function sellerFromEkasa(document) {
+  const inbox = document && document.inbox;
+  if (!inbox || !(inbox.receiptId || inbox.okp)) return false;
+  const sources = inbox.sources || {};
+  return ['supplierName', 'ico', 'dic', 'icDph'].some(k => sources[k] === 'ekasa');
+}
+
+/**
+ * A receipt (simplified invoice) whose seller, as eKasa gave it, has no IČ
+ * DPH: no input VAT is deducted on it (§ 49 ods. 1 with § 71 ods. 1 písm. b)
+ * and § 74 ods. 3: a simplified invoice must carry the supplier's IČ DPH).
+ * A receipt entered by hand or read by OCR keeps its deduction.
+ * @param {object} document
+ * @param {{partner?: {icDph?: string|null}}} base  the record fields of the document
+ */
+export const receiptWithoutIcDph = (document, base) => Boolean(document && document.kind === 'EXPENSE_RECEIPT' && sellerFromEkasa(document)
+  && !(base && base.partner && base.partner.icDph));
+
 /** True when a line says anything about its deduction. */
 export const hasDeduction = (line) => !!line && !!line.vatDeduction && typeof line.vatDeduction === 'object';
 

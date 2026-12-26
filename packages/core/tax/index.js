@@ -28,4 +28,5 @@ export {
 } from './periods.js';
 export { isTaxCashVoucher, CASH_VOUCHER_KINDS } from './vouchers.js';
 export { withCarUse, carUseAsk, setCarUse, carLines, carItemOf, takesCarUse, splitRebuiltLines, carUseOf, carCostShare, CAR_USE_KINDS, CAR_COST_SHARE_DEFAULT, CAR_COST_SHARE_FLAT } from './car-use.js';
+export { receiptWithoutIcDph } from './deduction.js';
 export { carCostParts, plainCarCostParts } from './car-cost.js';

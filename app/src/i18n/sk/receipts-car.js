@@ -30,6 +30,7 @@ export default {
   'receipts.car.settings.intro': 'Ako sa účtujú pohonné látky a výdavky na vozidlo z dokladov a faktúr.',
   'receipts.car.settings.none': 'Zatiaľ nenastavené: program sa spýta pri prvom takom doklade.',
   'receipts.car.settings.saved': 'Uložené. Čakajúce doklady sú prepočítané.',
+  'receipts.reason.RECEIPT_NO_DEDUCTION': 'Predajca nemá IČ DPH: DPH z bločka sa neodpočítava.',
   'receipts.reason.RECEIPT_CAR_ASK': 'Na doklade je pohonná látka alebo výdavok na vozidlo: vyberte, o aké vozidlo ide.',
   'errors.RECEIPT_CAR_ASK': 'Najprv vyberte v časti Vozidlo, o aké vozidlo ide, a stlačte Použiť.'
 };

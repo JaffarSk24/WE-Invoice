@@ -13,6 +13,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed (26 December)
 - The VAT return wrote the own liability to row 31 and the excess deduction to row 32 of the form in force since 1 July 2025; they belong to rows 32 and 33. Corrections of issued and received invoices went into the rows of ordinary supplies and deductions instead of rows 24, 25 and 28, and supplies under domestic reverse charge into row 15, which is for exports.
 - A rate valid on the tax point of a document but no longer in the period (20% and 10% before 2025) goes to the rows of today's standard and first reduced rate instead of stopping the return.
+- A receipt from eKasa whose seller has no IČ DPH deducts no VAT (222/2004 § 49, § 71, § 74 ods. 3): in the records, the VAT return, the control statement and the cash journal, where its tax stays in the expense. The receipt says so. A receipt entered by hand is as before.
 - The control statement of a period before the e-invoicing law was passed is built again.
 
 ### Fixed (23 December)

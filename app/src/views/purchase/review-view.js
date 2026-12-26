@@ -7,7 +7,7 @@
 // (advances.js), so a bill paid in advance is not offered for payment again.
 import { withSelfBilledRate } from './review-fx.js';
 import { fetchEcbRate } from '../editor/fx.js';
-import { amountDue, cmp, ekasaNeeded, receiptItemsAllOff } from '@we-invoice/core';
+import { amountDue, cmp, ekasaNeeded, receiptItemsAllOff, receiptWithoutIcDph } from '@we-invoice/core';
 import { openEkasaDialog } from '../money/payments/ekasa-dialog.js';
 import { h, icon, append } from '../../ui/dom.js';
 import { refreshIcons } from '../../ui/icons.js';
@@ -37,6 +37,8 @@ import { manualCar } from './manual-car.js';
 
 // A received document whose supplier is the company itself (a copy of its own document, or a credit note its
 // customer made out for it) that the review did not offer as a self-billed invoice: the user is told so.
+// A VAT payer deducts nothing from an eKasa receipt whose seller has no IČ DPH.
+const noDeduction = (doc, company) => company?.vatMode === 'PAYER' && receiptWithoutIcDph(doc, { partner: doc.seller || {} });
 const ownSupplier = (doc, company) => doc.kind !== 'SELF_BILLING' && valuesOf(doc, { company }).kind !== 'SELF_BILLING' && isOwnParty(doc.seller, company);
 const listOf = (kind) => (kind === 'EXPENSE_RECEIPT' ? 'expenses' : kind === 'SELF_BILLING' ? 'invoices' : 'received');
 const pastDue = (doc, today) => Boolean(doc.dueDate && doc.dueDate < today && doc.totals && cmp(amountDue(doc), '0') > 0);
@@ -208,6 +210,7 @@ export function renderReview(root, { id, route, ctx, newKind = null }) {
         doc.inbox ? confidenceChip(doc.inbox.confidence, doc.inbox.needsConfirmation) : null)),
     inbox && doc.inbox && doc.inbox.needsConfirmation ? h('p', { class: 'review-notice', role: 'note' }, icon('info'), t('purchase.review.notice')) : null,
     ownSupplier(doc, store.company()) ? h('p', { class: 'review-notice', role: 'note', dataset: { notice: 'own-supplier' } }, icon('triangle-alert'), t('purchase.review.ownSupplier')) : null,
+    noDeduction(doc, store.company()) ? h('p', { class: 'review-notice', role: 'note', dataset: { notice: 'no-deduction' } }, icon('info'), t('receipts.reason.RECEIPT_NO_DEDUCTION')) : null,
     inbox ? ekasaNotice(store, doc) : null,
     h('div', { class: `review-grid ${preview ? '' : 'no-preview'}`.trim() }, preview ? preview.el : null,
       h('div', { class: 'review-side' }, isNew ? null : paymentInfo(doc), isNew ? null : advancePanel(doc, { store, today, writable, route }),

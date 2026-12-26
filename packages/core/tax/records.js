@@ -25,7 +25,7 @@ import { supplierCashPlacements, supplierCashBasis } from './supplier-cash.js';
 import { recordTotals } from './record-totals.js';
 export { supplierCashBasis, recordTotals };
 import { advancesOf, withoutReceivedAdvances } from './advances.js';
-import { applyDeduction } from './deduction.js';
+import { applyDeduction, receiptWithoutIcDph } from './deduction.js';
 import { isTaxCashVoucher, isEkasaCoveredVoucher, isEkasaCoveredGroup, voucherEkasaProblems } from './vouchers.js';
 
 const OUT_KINDS = ['INVOICE', 'ADVANCE_TAX_DOC', 'CREDIT_NOTE', 'DEBIT_NOTE', 'SELF_BILLING', 'SALES_RECEIPT'];
@@ -177,7 +177,7 @@ function push(ctx, document, base, group, treatment, sign) {
     vat = assessed.vat;
     deductible = mode === 'PAYER' ? vat : '0.00';
   } else if (direction === 'IN') {
-    deductible = mode === 'PAYER' && (treatment === 'DOMESTIC' || treatment === 'IMPORT') ? vat : '0.00';
+    deductible = mode === 'PAYER' && (treatment === 'DOMESTIC' || treatment === 'IMPORT') && !receiptWithoutIcDph(document, base) ? vat : '0.00';
   }
   if (direction === 'OUT' && mode === 'REGISTERED_7' && treatment === 'DOMESTIC' && !isZero(vat)) {
     ctx.problems.push(problem('REGISTERED_7_CHARGES_VAT', document, { severity: 'warning' }));

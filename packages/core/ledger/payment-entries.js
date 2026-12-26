@@ -12,6 +12,7 @@ import { CoreError } from '../errors.js';
 import { LEDGER_CATEGORIES, lineCategory, isTaxCategory } from './categories.js';
 import { paymentAmountOf } from '../payments/sign.js';
 import { carShares, paidPart } from './car-share.js';
+import { receiptWithoutIcDph } from '../tax/deduction.js';
 
 const INCOME_KINDS = ['INVOICE', 'PROFORMA', 'ADVANCE_TAX_DOC', 'CREDIT_NOTE', 'DEBIT_NOTE', 'SELF_BILLING', 'SALES_RECEIPT'];
 // The payment of a received proforma is the day the money left; the invoice
@@ -110,8 +111,9 @@ export function entriesForPayment(document, payment, company) {
   let amount = toEur(paymentAmountOf(document, payment, payable), document);
   if (CREDIT_KINDS.includes(document.kind) && cmp(amount, '0') > 0 && cmp(payable, '0') >= 0) amount = neg(amount);
   const payer = company?.vatMode === 'PAYER';
-  // VAT share of this payment: document VAT times paid / payable.
-  const vatTotal = payer && !isZero(payable) ? round(div(mul(abs(toEur(totals.vat, document)), abs(payment.amount)), abs(payable), 10), 2) : null;
+  // VAT share of this payment: document VAT times paid / payable; a receipt whose tax is not deducted is an expense with its tax.
+  const vatPaid = receiptWithoutIcDph(document, { partner: document.seller || {} }) ? '0' : totals.vat;
+  const vatTotal = payer && !isZero(payable) ? round(div(mul(abs(toEur(vatPaid, document)), abs(payment.amount)), abs(payable), 10), 2) : null;
   const signedVat = vatTotal === null ? null : (cmp(amount, '0') < 0 ? neg(vatTotal) : vatTotal);
   const grossParts = allocate(amount, groups.map(([, g]) => g.gross));
   const vatParts = signedVat === null ? null : allocate(signedVat, groups.map(([, g]) => (isZero(sum(groups.map(([, x]) => abs(x.vat)))) ? g.gross : g.vat)));

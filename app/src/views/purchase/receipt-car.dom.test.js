@@ -47,19 +47,19 @@ beforeEach(async () => {
 });
 
 const sumOf = (items) => (items.reduce((s, i) => s + Math.round(Number(i.price) * 100), 0) / 100).toFixed(2);
-function answerOf(items) {
+function answerOf(items, icDph = 'SK2023000001') {
   count += 1;
   return {
     receiptId: `O-${String(count).padStart(32, '0')}`, okp: null, issuedAt: '2026-11-10T10:15:00+01:00',
-    seller: { name: 'Vymyslená pumpa s.r.o.', ico: '12345679', icDph: 'SK2023000001' }, items, totals: { total: sumOf(items) }
+    seller: { name: 'Vymyslená pumpa s.r.o.', ico: '12345679', icDph }, items, totals: { total: sumOf(items) }
   };
 }
 const transportOf = (answer) => ({ gatewayUrl: (p) => p, async http() { return { status: 200, ok: true, json: async () => answer }; } });
 const reader = async () => ({ kind: 'IMAGE', found: { xml: [], qr: [], text: '', ocrText: '' }, pages: [[]], canvases: [] });
 const file = () => ({ name: `blok-${count}.jpg`, type: 'image/jpeg', size: 1, arrayBuffer: async () => new TextEncoder().encode(`car${count}`).buffer });
 
-async function scan(items) {
-  const answer = answerOf(items);
+async function scan(items, icDph) {
+  const answer = answerOf(items, icDph);
   return (await intakeFile(file(), { store, today, readFile: reader, knownQr: answer.receiptId, transport: transportOf(answer) })).doc;
 }
 const confirm = (doc) => saveDocument(store, doc, valuesOf(get(doc)), { today });
@@ -92,6 +92,19 @@ describe('the car is not told yet', () => {
     // Nothing chosen: the button of the review leaves it waiting too.
     await click('[data-action="save"]');
     expect(get(doc).status).toBe('TO_PROCESS');
+  });
+
+  it('says that nothing is deducted when the seller in eKasa has no IČ DPH, and deducts nothing', async () => {
+    const without = await scan([PAPER], null); open(without);
+    expect(q('[data-notice="no-deduction"]').textContent).toBe(t('receipts.reason.RECEIPT_NO_DEDUCTION'));
+    await confirm(without);
+    expect(deductedOf(without)).toBe(0);
+    const fuel = await scan([FUEL], null); open(fuel);
+    await pick('input[value="SHARED"]', true); await click('[data-action="apply-car"]');
+    expect(q('[data-car="deducted"]').textContent).toContain('0,00');
+    expect(deductedOf(fuel)).toBe(0);
+    const withId = await scan([PAPER]); open(withId);
+    expect(q('[data-notice="no-deduction"]')).toBeNull();
   });
 
   it('asks nothing of a receipt without an item of a car', async () => {

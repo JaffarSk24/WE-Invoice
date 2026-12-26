@@ -12,7 +12,7 @@
 import { add, sub, mul, div, round, cmp, sum, abs, neg, isZero, isNegative } from '../money/index.js';
 import { lineAmounts, isItemLine } from '../vat/lines.js';
 import { documentGroups } from '../tax/amounts.js';
-import { applyDeduction, hasDeduction, lineFactor, costShareOf } from '../tax/deduction.js';
+import { applyDeduction, hasDeduction, lineFactor, costShareOf, receiptWithoutIcDph } from '../tax/deduction.js';
 import { treatmentOf } from '../tax/treatment.js';
 import { CAR_USE_MARK } from '../tax/car-use.js';
 import { carCostParts, plainCarCostParts } from '../tax/car-cost.js';
@@ -44,6 +44,7 @@ function sized(document, totals) {
 // The tax the return deducts on the purchase, in euros.
 function deductedVat(document, toEur) {
   const partner = document.seller || {};
+  if (receiptWithoutIcDph(document, { partner })) return '0.00';
   const date = document.taxDate || document.issueDate;
   return round(sum(documentGroups(document).filter(g => treatmentOf(g, 'IN', partner) === 'DOMESTIC').map((group) => {
     const vat = toEur(group.vat);

@@ -21,6 +21,7 @@ import { isRecordable } from './records.js';
 import { unlinkedAdvanceDocs } from './received-advance-links.js';
 import { advancesOf, deductedOf, grossOf } from './advances.js';
 import { carUseAsk } from './car-use.js';
+import { receiptWithoutIcDph } from './deduction.js';
 
 const FIELDS = ['net', 'vat', 'gross'];
 
@@ -56,7 +57,9 @@ export function exportChecks(records, documents, company) {
       if (link.kind === 'ADVANCE_DEDUCTION' && (!target || (target.kind === 'RECEIVED_ADVANCE_TAX_DOC' && (target.status === 'CANCELLED' || target.status === 'DRAFT')))) problems.push(problem('ADVANCE_LINK_BROKEN', document, { severity: 'error' }));
     }
     if (document.kind === 'INVOICE' && advancesOf(document, byId).some(a => a.capped)) problems.push(problem('ADVANCE_OVER_DEDUCTED', document, { severity: 'error' }));
-    if (company?.vatMode === 'PAYER' && carUseAsk(document, company)) problems.push(problem('CAR_USE_NOT_TOLD', document, { severity: 'warning' }));
+    if (company?.vatMode === 'PAYER' && carUseAsk(document, company) && !receiptWithoutIcDph(document, { partner: document.seller || {} })) {
+      problems.push(problem('CAR_USE_NOT_TOLD', document, { severity: 'warning' }));
+    }
     if (document.exportedAt && document.updatedAt && document.updatedAt > document.exportedAt) {
       problems.push(problem('CHANGED_AFTER_EXPORT', document, { severity: 'warning' }));
     }
