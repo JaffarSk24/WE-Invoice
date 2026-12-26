@@ -102,6 +102,7 @@ export default {
   "tax.problem.ADVANCE_OVER_DEDUCTED": "Vyúčtovacie faktúry k daňovému dokladu k platbe {number} odpočítavajú viac, než doklad obsahuje; neskoršia faktúra sa skráti na zostatok.",
   "tax.problem.CHANGED_AFTER_EXPORT": "Doklad {number} bol zmenený po exporte.",
   "tax.problem.DRAFT_IN_PERIOD": "Koncept {number} s dátumom v tomto období sa nezapočítava.",
+  "tax.problem.CAR_USE_NOT_TOLD": "Doklad {number} obsahuje palivo alebo iný náklad na auto a čaká v Inboxe bez odpovede, ako sa auto používa; zatiaľ sa odpočíta celá DPH. Odpovedzte v doklade.",
   "tax.problem.PERIOD_CLOSED": "Obdobie je uzavreté.",
   "tax.problem.OSS_QUARTER_ONLY": "Údaje OSS sa zostavujú za štvrťrok.",
   "tax.problem.OSS_RATE_UNKNOWN": "Doklad {number}: sadzba {rate} % nie je sadzbou krajiny {country}.",

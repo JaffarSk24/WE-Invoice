@@ -102,6 +102,7 @@ export default {
   "tax.problem.ADVANCE_OVER_DEDUCTED": "Итоговые счета к налоговому документу на платёж {number} вычитают больше, чем в нём есть; поздний счёт урезан до остатка.",
   "tax.problem.CHANGED_AFTER_EXPORT": "Документ {number} изменён после экспорта.",
   "tax.problem.DRAFT_IN_PERIOD": "Черновик {number} с датой в этом периоде не учитывается.",
+  "tax.problem.CAR_USE_NOT_TOLD": "В документе {number} есть топливо или другой расход на машину, он ждёт во Входящих без ответа, как используется машина; пока НДС вычитается полностью. Ответьте в документе.",
   "tax.problem.PERIOD_CLOSED": "Период закрыт.",
   "tax.problem.OSS_QUARTER_ONLY": "Данные OSS составляются за квартал.",
   "tax.problem.OSS_RATE_UNKNOWN": "Документ {number}: ставка {rate} % не является ставкой страны {country}.",

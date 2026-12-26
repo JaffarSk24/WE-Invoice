@@ -27,6 +27,19 @@ const codes = (problems) => problems.map(p => p.code);
 afterEach(() => vi.restoreAllMocks());
 
 describe('export checks', () => {
+  it('warns of a waiting purchase with fuel while nobody told how the car is used, and stops with the answer', () => {
+    const fuel = (over = {}) => doc({ kind: 'RECEIVED_INVOICE', status: 'TO_PROCESS', receivedDate: '2026-03-10', seller: party(), buyer: party({ name: 'Me' }), lines: [line({ name: 'NATURAL 95' })], ...over });
+    const told = (d, c) => codes(check([d], c)).includes('CAR_USE_NOT_TOLD');
+    expect(told(fuel())).toBe(true);
+    expect(told(fuel(), company({ carUse: { kind: 'ASK' } }))).toBe(true);
+    expect(told(fuel(), company({ carUse: { kind: 'NOT_PASSENGER' } }))).toBe(false);
+    expect(told(fuel({ inbox: { carUse: { kind: 'BUSINESS_RECORDS' } } }))).toBe(false);
+    expect(told(fuel({ status: 'PROCESSED' }))).toBe(false);
+    expect(told(fuel({ lines: [line({ name: 'PAPIER' })] }))).toBe(false);
+    // Nothing is deducted from it anyway: a company that pays no VAT.
+    expect(told(fuel(), company({ vatMode: 'NON_PAYER', icDph: '' }))).toBe(false);
+  });
+
   it('does not check a document that was deleted after the records were built', () => {
     const changed = doc({ exportedAt: '2026-04-01T08:00:00.000Z', updatedAt: '2026-04-02T08:00:00.000Z' });
     const records = vatRecords([changed], '2026-03', company());

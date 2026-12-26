@@ -102,6 +102,7 @@ export default {
   "tax.problem.ADVANCE_OVER_DEDUCTED": "Final invoices of advance tax document {number} deduct more than the advance holds; the later invoice is cut to what is left.",
   "tax.problem.CHANGED_AFTER_EXPORT": "Document {number} was changed after it was exported.",
   "tax.problem.DRAFT_IN_PERIOD": "Draft {number} dated in this period is not counted.",
+  "tax.problem.CAR_USE_NOT_TOLD": "Document {number} has fuel or another cost of a car and waits in the Inbox with no answer how the car is used; until then its whole VAT is deducted. Answer in the document.",
   "tax.problem.PERIOD_CLOSED": "The period is closed.",
   "tax.problem.OSS_QUARTER_ONLY": "OSS data is built for a quarter.",
   "tax.problem.OSS_RATE_UNKNOWN": "Document {number}: {rate} % is not a rate of {country}.",

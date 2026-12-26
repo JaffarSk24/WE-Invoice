@@ -10,6 +10,8 @@
 //                            its supplier without a link, so it deducts its whole tax again
 //   CHANGED_AFTER_EXPORT     a document changed after it was exported
 //   DRAFT_IN_PERIOD          drafts dated in the period are not counted
+//   CAR_USE_NOT_TOLD         a purchase with fuel or another cost of a car waits in the Inbox without the
+//                            answer how the car is used, so its whole tax is deducted
 //   PERIOD_CLOSED            the period is closed (information)
 import { cmp } from '../money/index.js';
 import { computeTotals } from '../vat/index.js';
@@ -18,6 +20,7 @@ import { isPeriodClosed } from './closing.js';
 import { isRecordable } from './records.js';
 import { unlinkedAdvanceDocs } from './received-advance-links.js';
 import { advancesOf, deductedOf, grossOf } from './advances.js';
+import { carUseAsk } from './car-use.js';
 
 const FIELDS = ['net', 'vat', 'gross'];
 
@@ -53,6 +56,7 @@ export function exportChecks(records, documents, company) {
       if (link.kind === 'ADVANCE_DEDUCTION' && (!target || (target.kind === 'RECEIVED_ADVANCE_TAX_DOC' && (target.status === 'CANCELLED' || target.status === 'DRAFT')))) problems.push(problem('ADVANCE_LINK_BROKEN', document, { severity: 'error' }));
     }
     if (document.kind === 'INVOICE' && advancesOf(document, byId).some(a => a.capped)) problems.push(problem('ADVANCE_OVER_DEDUCTED', document, { severity: 'error' }));
+    if (company?.vatMode === 'PAYER' && carUseAsk(document, company)) problems.push(problem('CAR_USE_NOT_TOLD', document, { severity: 'warning' }));
     if (document.exportedAt && document.updatedAt && document.updatedAt > document.exportedAt) {
       problems.push(problem('CHANGED_AFTER_EXPORT', document, { severity: 'warning' }));
     }

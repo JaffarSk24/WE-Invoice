@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added (26 December)
 - A passenger car also used privately (222/2004 § 85n, 1 January 2026 to 30 June 2028): fuel and running costs on a received document deduct half of the VAT in the records, the VAT return (rows 18 to 21, a credit note in row 28) and the control statement (B.2, B.3, C.2). How the car is used is asked on the first such document, remembered for the company (Settings, Company) and open to a choice of its own on any waiting document. A company that neither deducts VAT nor keeps its books in the app is not asked.
 - The cash journal and the records with flat expenses split such a purchase into the deducted VAT, the tax cost (50%, 80% or another share) and what is no tax cost.
+- The VAT reports warn of a purchase with fuel or another cost of a car that waits in the Inbox while nobody told how the car is used: until then its whole VAT is deducted.
 - The VAT return fills rows 20 to 23 (tax charged by a domestic supplier, tax paid on import), 24 and 25 (corrections under § 25) and 28 (corrected deduction under § 53).
 
 ### Fixed (26 December)
