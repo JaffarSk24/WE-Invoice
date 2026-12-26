@@ -6,6 +6,7 @@ import { vatRecords } from './records.js';
 import { buildVatReturn } from './vat-return.js';
 import { buildKv } from './kv.js';
 import { exportChecks } from './checks.js';
+import { withCarUse } from './car-use.js';
 import { entriesForPayment } from '../ledger/payment-entries.js';
 
 const company = { id: 'c', name: 'Firma Skúška', vatMode: 'PAYER', vatPeriod: 'MONTH', icDph: 'SK2020123457', address: { country: 'SK' }, closedPeriods: [] };
@@ -41,10 +42,27 @@ describe('a receipt of a seller without IČ DPH', () => {
     expect(kv([withId])).not.toBe(kv([]));
   });
 
-  it('is an expense with its tax in the cash journal', () => {
+  it('is an expense with its tax in the cash journal, in parts too', () => {
+    const paid = (amount) => ({ id: 'p1', date: '2026-03-10', amount, method: 'CASH' });
+    expect(entriesForPayment(withoutId, paid('123.00'), company)).toMatchObject([{ amount: '123.00', vat: '0.00' }]);
+    expect(entriesForPayment(withoutId, paid('61.50'), company)).toMatchObject([{ amount: '61.50', vat: '0.00' }]);
+    expect(entriesForPayment(withId, paid('123.00'), company)).toMatchObject([{ amount: '123.00', vat: '23.00' }]);
+  });
+
+  it('has the same tax in the journal as in the return for a seller of any country', () => {
     const paid = { id: 'p1', date: '2026-03-10', amount: '123.00', method: 'CASH' };
-    expect(entriesForPayment(withoutId, paid, company)).toMatchObject([{ amount: '123.00', vat: '0.00' }]);
-    expect(entriesForPayment(withId, paid, company)).toMatchObject([{ amount: '123.00', vat: '23.00' }]);
+    const cases = [['SK', 'SK2020999991', '23.00'], ['AT', 'ATU12345678', '0.00'], ['CH', null, '23.00']];
+    for (const [country, icDph, vat] of cases) {
+      const doc = { ...withId, kind: 'RECEIVED_INVOICE', status: 'TO_PROCESS', inbox: null, seller: { name: 'Hotel', icDph, address: { country } } };
+      expect(entriesForPayment(doc, paid, company)).toMatchObject([{ amount: '123.00', vat }]);
+      expect(vatRecords([doc], '2026-03', company).entries.map(x => x.deductible)).toEqual([vat]);
+      const car = { ...doc, lines: doc.lines.map(l => ({ ...l, name: 'Natural 95' })) };
+      const half = withCarUse(car, { ...company, carUse: { kind: 'SHARED', costShare: '100' } });
+      const booked = entriesForPayment(half, paid, company).reduce((t, x) => t + Number(x.vat || 0), 0);
+      const deducted = vatRecords([half], '2026-03', company).entries.reduce((t, x) => t + Number(x.deductible), 0);
+      expect(booked).toBe(deducted);
+      expect(deducted).toBe(Number(vat) / 2);
+    }
   });
 
   it('deducts nothing for a non-payer either way', () => {

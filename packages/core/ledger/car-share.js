@@ -13,7 +13,7 @@ import { add, sub, mul, div, round, cmp, sum, abs, neg, isZero, isNegative } fro
 import { lineAmounts, isItemLine } from '../vat/lines.js';
 import { documentGroups } from '../tax/amounts.js';
 import { applyDeduction, hasDeduction, lineFactor, costShareOf, receiptWithoutIcDph } from '../tax/deduction.js';
-import { treatmentOf } from '../tax/treatment.js';
+import { treatmentOf, CHARGED_DEDUCTIBLE } from '../tax/treatment.js';
 import { CAR_USE_MARK } from '../tax/car-use.js';
 import { carCostParts, plainCarCostParts } from '../tax/car-cost.js';
 import { paymentAmountOf, payableOf } from '../payments/sign.js';
@@ -46,7 +46,7 @@ function deductedVat(document, toEur) {
   const partner = document.seller || {};
   if (receiptWithoutIcDph(document, { partner })) return '0.00';
   const date = document.taxDate || document.issueDate;
-  return round(sum(documentGroups(document).filter(g => treatmentOf(g, 'IN', partner) === 'DOMESTIC').map((group) => {
+  return round(sum(documentGroups(document).filter(g => CHARGED_DEDUCTIBLE.includes(treatmentOf(g, 'IN', partner))).map((group) => {
     const vat = toEur(group.vat);
     return applyDeduction(document, group, vat, date)?.deductible ?? vat;
   })), 2);

@@ -36,7 +36,9 @@ describe('export checks', () => {
     expect(told(fuel({ inbox: { carUse: { kind: 'BUSINESS_RECORDS' } } }))).toBe(false);
     expect(told(fuel({ status: 'PROCESSED' }))).toBe(false);
     expect(told(fuel({ lines: [line({ name: 'PAPIER' })] }))).toBe(false);
-    // Nothing is deducted from it anyway: a company that pays no VAT.
+    // Nothing is deducted from it anyway: no tax on it, the tax of another country, a company that pays no VAT.
+    expect(told(fuel({ lines: [line({ name: 'NATURAL 95', vatCategory: 'O', vatRate: '0' })] }))).toBe(false);
+    expect(told(fuel({ seller: party({ icDph: 'ATU12345678', address: { country: 'AT' } }) }))).toBe(false);
     expect(told(fuel(), company({ vatMode: 'NON_PAYER', icDph: '' }))).toBe(false);
   });
 

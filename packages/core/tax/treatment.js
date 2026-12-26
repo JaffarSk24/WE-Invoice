@@ -106,6 +106,8 @@ export function treatmentOf(group, direction, partner, company = {}) {
 
 // Treatments where the company (as buyer) computes and pays the VAT itself
 // and may deduct it in the same period (samozdanenie).
+// Treatments whose charged VAT is deducted: the return, the cash journal and the split of a car read the same list.
+export const CHARGED_DEDUCTIBLE = Object.freeze(['DOMESTIC', 'IMPORT']);
 export const SELF_ASSESSED = Object.freeze(['DOMESTIC_RC', 'EU_GOODS_ACQ', 'EU_SERVICES', 'THIRD_SERVICES']);
 
 export function isSelfAssessed(treatment, direction) {
