@@ -8,6 +8,7 @@ import { recognizeEkasaReceipt, mergeRecognitions, draftFromRecognition, findSup
 import { fetchEkasaReceipt } from './ekasa.js';
 import { nextAttempt, compactRecognition, storedRecognition, draftFingerprint } from './ekasa-lookup.js';
 import { readyItems } from './receipt-items.js';
+import { paperForFrame, dropFile } from './receipt-paper.js';
 import { todayLocal } from '../../components/dates.js';
 
 // The gateway allows 20 lookups a minute per client.
@@ -42,15 +43,18 @@ const offline = () => typeof navigator !== 'undefined' && navigator && navigator
 
 /**
  * Puts an eKasa answer on a waiting draft. The inbox part is rebuilt, so an answer kept aside (ekasaFound) goes with it.
- * force: the user asked to apply it to a draft they changed.
+ * force: the user asked to apply it to a draft they changed. attachment: the PDF of the answer, stored, that takes the place of the
+ * camera frame; it does so on an edited draft too, for the file is no field the user typed.
  * @returns {Promise<{doc: object, applied: boolean, recognition: object|null}>} applied: the draft was rebuilt from the answer
  */
-export async function applyEkasaAnswer(store, doc, data, { now = new Date(), today = todayLocal(), lineName = '', force = false } = {}) {
+export async function applyEkasaAnswer(store, doc, data, { now = new Date(), today = todayLocal(), lineName = '', force = false, attachment = null } = {}) {
   const lookup = { ...lookupOf(doc), state: 'DONE', nextAt: null, lastError: null, readAt: now.toISOString() };
-  const inbox = doc.inbox || {};
+  const { cameraFrame, ...inbox } = doc.inbox || {};
+  const attachments = (doc.attachments || []).map(a => (attachment && a.id === cameraFrame ? attachment : a));
   if (!force && draftFingerprint(doc) !== lookup.fingerprint) {
     // The user changed the draft: the answer waits for the review to apply it, never over typed values.
-    const updated = await store.update('documents', doc.id, { inbox: { ...inbox, ekasaFound: data, ekasaLookup: lookup } });
+    const updated = await store.update('documents', doc.id, { attachments, inbox: { ...inbox, ekasaFound: data, ekasaLookup: lookup } });
+    if (attachment) await dropFile(cameraFrame);
     return { doc: updated, applied: false, recognition: null };
   }
   const recognition = mergeRecognitions(recognizeEkasaReceipt(data), storedRecognition(inbox.recognition));
@@ -61,10 +65,11 @@ export async function applyEkasaAnswer(store, doc, data, { now = new Date(), tod
   const warnings = (inbox.warnings || []).filter(w => !LOOKUP_WARNINGS.has(w));
   const patch = {
     ...draft,
-    attachments: doc.attachments || [],
+    attachments,
     inbox: { ...draft.inbox, warnings, recognition: compactRecognition(recognition), ekasaLookup: { ...lookup, fingerprint: draftFingerprint(draft) } }
   };
   const updated = await store.update('documents', doc.id, patch);
+  if (attachment) await dropFile(cameraFrame);
   return { doc: updated, applied: true, recognition };
 }
 
@@ -95,7 +100,7 @@ async function recordFailure(store, id, code, at) {
 let running = null;
 let queued = null;
 
-async function runQueue({ store, transport, now, wait, lineName, online }) {
+async function runQueue({ store, transport, now, wait, lineName, online, paper }) {
   if (offline()) return [];
   const due = pendingLookups(store.list('documents'), now(), { online });
   const results = [];
@@ -115,12 +120,16 @@ async function runQueue({ store, transport, now, wait, lineName, online }) {
       if (written) results.push({ id: doc.id, state: written.state, error: code });
       continue;
     }
+    const attachment = await paperForFrame(doc, data, { now: at, ...(paper ? { paper } : {}) });
     // The draft may have been confirmed, paid or edited (here or on another Mac) while eKasa was asked: the answer then goes nowhere.
     const fresh = stillWaiting(store, doc.id);
-    if (!fresh || changedSince(doc, fresh)) continue;
+    if (!fresh || changedSince(doc, fresh)) {
+      if (attachment) await dropFile(attachment.id);
+      continue;
+    }
     // Another draft or payment may hold the receipt by now: this one stays for the user to delete.
     const other = findReceiptDuplicate(store.list('documents').filter(d => d.id !== fresh.id), { receiptId: data.receiptId, okp: data.okp || null });
-    const applied = await applyEkasaAnswer(store, fresh, data, { now: at, today: todayLocal(), lineName });
+    const applied = await applyEkasaAnswer(store, fresh, data, { now: at, today: todayLocal(), lineName, attachment });
     results.push({ id: doc.id, state: 'DONE', applied: applied.applied, duplicateOf: other ? other.documentId : null });
   }
   return results;
@@ -133,11 +142,11 @@ async function runQueue({ store, transport, now, wait, lineName, online }) {
  * lookups failed for the network (the run going on may have chosen its
  * drafts before).
  * @param {{store: object, transport: object, now?: () => Date, wait?: (ms: number) => Promise<void>,
- *   lineName?: string, online?: boolean}} deps
+ *   lineName?: string, online?: boolean, paper?: Function}} deps  paper: makes the PDF of an answer (receiptPaper)
  */
-export function retryLookups({ store, transport, now = () => new Date(), wait = ms => new Promise(r => setTimeout(r, ms)), lineName = '', online = false }) {
+export function retryLookups({ store, transport, now = () => new Date(), wait = ms => new Promise(r => setTimeout(r, ms)), lineName = '', online = false, paper = null }) {
   if (!store || !transport) return Promise.resolve([]);
-  const deps = { store, transport, now, wait, lineName, online };
+  const deps = { store, transport, now, wait, lineName, online, paper };
   if (running) {
     if (!online) return running;
     if (!queued) queued = running.catch(() => []).then(() => { queued = null; return retryLookups(deps); });

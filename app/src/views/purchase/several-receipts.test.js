@@ -62,7 +62,7 @@ describe('several receipts in one file', () => {
     expect(store.list('documents')).toHaveLength(4);
     [2, 3, 4].forEach(n => known.add(n));
     const later = new Date(Date.now() + 2 * 3600 * 1000);
-    await retryLookups({ store, transport: gateway(known), now: () => later, wait: async () => {} });
+    await retryLookups({ store, paper: async () => null, transport: gateway(known), now: () => later, wait: async () => {} });
     expect(grosses()).toEqual({ 1: '1.50', 2: '2.50', 3: '3.50', 4: '4.50' });
     expect(new Set(store.list('documents').map(d => d.attachments[0].id)).size).toBe(4);
   });

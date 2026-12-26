@@ -33,7 +33,7 @@ beforeEach(async () => {
 });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-const scan = () => intakeFile(fileOf('blok-1.jpg'), { store, today, readFile: qrReader(), knownQr: ID, now: () => T0, transport: offlineNet });
+const scan = () => intakeFile(fileOf('blok-1.jpg'), { store, today, readFile: qrReader(), paper: async () => null, knownQr: ID, now: () => T0, transport: offlineNet });
 
 describe('an answer that comes after the draft changed (data D5)', () => {
   it('is not written over a draft confirmed and paid while eKasa was asked', async () => {
@@ -41,7 +41,7 @@ describe('an answer that comes after the draft changed (data D5)', () => {
     const net = answering(async () => {
       await store.update('documents', doc.id, { status: 'PAID', payments: [{ id: 'pay1', date: '2026-10-17', amount: '4.80', currency: 'EUR', method: 'CASH' }] });
     });
-    const out = await retryLookups({ store, transport: net, now: () => later(120000), wait: noWait });
+    const out = await retryLookups({ store, paper: async () => null, transport: net, now: () => later(120000), wait: noWait });
     expect(net.calls).toBe(1);
     expect(out).toEqual([]);
     const saved = store.get('documents', doc.id);
@@ -52,7 +52,7 @@ describe('an answer that comes after the draft changed (data D5)', () => {
   it('is not written over a draft edited while eKasa was asked', async () => {
     const { doc } = await scan();
     const net = answering(async () => { await store.update('documents', doc.id, { noteInternal: 'typed meanwhile' }); });
-    await retryLookups({ store, transport: net, now: () => later(120000), wait: noWait });
+    await retryLookups({ store, paper: async () => null, transport: net, now: () => later(120000), wait: noWait });
     expect(store.get('documents', doc.id)).toMatchObject({ noteInternal: 'typed meanwhile', inbox: { ekasaLookup: { state: 'PENDING' } } });
   });
 });
@@ -62,7 +62,7 @@ describe('the queue and the network (reading F5)', () => {
     const { doc } = await scan();
     vi.stubGlobal('navigator', { onLine: false });
     const net = answering();
-    expect(await retryLookups({ store, transport: net, now: () => later(120000), wait: noWait })).toEqual([]);
+    expect(await retryLookups({ store, paper: async () => null, transport: net, now: () => later(120000), wait: noWait })).toEqual([]);
     expect(net.calls).toBe(0);
     expect(store.get('documents', doc.id).inbox.ekasaLookup.attempts).toBe(1);
   });
@@ -73,7 +73,7 @@ describe('the queue and the network (reading F5)', () => {
     expect(pendingLookups(store.list('documents'), later(60000))).toHaveLength(0);
     expect(pendingLookups(store.list('documents'), later(60000), { online: true })).toHaveLength(1);
     const net = answering();
-    const out = await retryLookups({ store, transport: net, now: () => later(60000), wait: noWait, online: true });
+    const out = await retryLookups({ store, paper: async () => null, transport: net, now: () => later(60000), wait: noWait, online: true });
     expect(out).toMatchObject([{ id: doc.id, state: 'DONE', applied: true }]);
   });
 
@@ -99,7 +99,7 @@ describe('a lookup that fails after the draft changed (data D5)', () => {
     const net = failingAfter(async () => {
       confirmed = await store.update('documents', doc.id, { status: 'PROCESSED', payments: [{ id: 'pay1', date: '2026-10-17', amount: '4.80', currency: 'EUR', method: 'CASH' }] });
     });
-    const out = await retryLookups({ store, transport: net, now: () => later(120000), wait: noWait });
+    const out = await retryLookups({ store, paper: async () => null, transport: net, now: () => later(120000), wait: noWait });
     expect(net.calls).toBe(1);
     expect(out).toEqual([]);
     expect(store.get('documents', doc.id)).toEqual(confirmed);
@@ -111,7 +111,7 @@ describe('a lookup that fails after the draft changed (data D5)', () => {
       const now = store.get('documents', doc.id);
       await store.update('documents', doc.id, { noteInternal: 'typed meanwhile', inbox: { ...now.inbox, needsConfirmation: false, confirmedAt: '2026-10-18T10:01:00.000Z' } });
     });
-    const out = await retryLookups({ store, transport: net, now: () => later(120000), wait: noWait });
+    const out = await retryLookups({ store, paper: async () => null, transport: net, now: () => later(120000), wait: noWait });
     expect(out).toMatchObject([{ id: doc.id, state: 'PENDING', error: 'UPSTREAM_UNAVAILABLE' }]);
     expect(store.get('documents', doc.id)).toMatchObject({
       noteInternal: 'typed meanwhile', inbox: { needsConfirmation: false, confirmedAt: '2026-10-18T10:01:00.000Z', ekasaLookup: { state: 'PENDING', attempts: 2, lastError: 'UPSTREAM_UNAVAILABLE' } }

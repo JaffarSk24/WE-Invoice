@@ -44,7 +44,8 @@ async function visualPages(doc, company) {
 // Pages to show: [{ canvas, items }], with an optional note key.
 async function loadPages(doc, company) {
   const read = recentRead(doc.id);
-  if (read && read.canvases && read.canvases.length) return read.canvases.map((c, i) => ({ canvas: copyCanvas(c), items: (read.pages && read.pages[i]) || [] }));
+  // The PDF of eKasa may have taken the place of the picture that was read.
+  if (read && read.fileId === (doc.attachments || [])[0]?.id && read.canvases && read.canvases.length) return read.canvases.map((c, i) => ({ canvas: copyCanvas(c), items: (read.pages && read.pages[i]) || [] }));
   // An eFaktúra from Peppol is structured data; its picture comes from the provider.
   if (doc.peppol && doc.peppol.direction === 'IN') return visualPages(doc, company);
   const attachment = (doc.attachments || [])[0];

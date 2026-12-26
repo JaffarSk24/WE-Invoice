@@ -42,7 +42,7 @@ beforeEach(async () => {
   await store.createCompany({ ...company });
 });
 
-const scan = (deps = {}) => intakeFile(fileOf('blok-1.jpg'), { store, today, readFile: qrReader(), knownQr: ID, now: () => T0, ...deps });
+const scan = (deps = {}) => intakeFile(fileOf('blok-1.jpg'), { store, today, readFile: qrReader(), paper: async () => null, knownQr: ID, now: () => T0, ...deps });
 const noWait = async () => {};
 
 describe('backoff of a lookup', () => {
@@ -88,19 +88,19 @@ describe('the queue', () => {
     expect(pendingLookups(store.list('documents'), T0)).toHaveLength(0);
     expect(pendingLookups(store.list('documents'), later(60000))).toHaveLength(1);
     const net = transport([ANSWER]);
-    const result = await retryLookups({ store, transport: net, now: () => later(120000), wait: noWait });
+    const result = await retryLookups({ store, paper: async () => null, transport: net, now: () => later(120000), wait: noWait });
     expect(result).toEqual([{ id: doc.id, state: 'DONE', applied: true, duplicateOf: null }]);
     const saved = store.get('documents', doc.id);
     expect(saved).toMatchObject({ number: ID, totals: { gross: '4.80' }, attachments: doc.attachments });
     expect(saved.lines).toHaveLength(2);
     expect(saved.inbox.warnings).not.toContain('UPSTREAM_UNAVAILABLE');
-    expect(await retryLookups({ store, transport: net, now: () => later(600000), wait: noWait })).toEqual([]);
+    expect(await retryLookups({ store, paper: async () => null, transport: net, now: () => later(600000), wait: noWait })).toEqual([]);
   });
 
   it('keeps the answer aside for a draft the user edited', async () => {
     const { doc } = await scan({ transport: transport(['offline']) });
     await store.update('documents', doc.id, { number: 'typed-by-hand' });
-    await retryLookups({ store, transport: transport([ANSWER]), now: () => later(120000), wait: noWait });
+    await retryLookups({ store, paper: async () => null, transport: transport([ANSWER]), now: () => later(120000), wait: noWait });
     const saved = store.get('documents', doc.id);
     expect(saved.number).toBe('typed-by-hand');
     expect(saved.inbox.ekasaFound).toMatchObject({ receiptId: ID });
@@ -110,7 +110,7 @@ describe('the queue', () => {
   it('counts a not found answer and gives up after 7 days', async () => {
     const { doc } = await scan({ transport: transport([404]) });
     expect(doc.inbox.ekasaLookup).toMatchObject({ state: 'PENDING', lastError: 'EKASA_RECEIPT_NOT_FOUND' });
-    await retryLookups({ store, transport: transport([404]), now: () => later(8 * 86400000), wait: noWait });
+    await retryLookups({ store, paper: async () => null, transport: transport([404]), now: () => later(8 * 86400000), wait: noWait });
     expect(store.get('documents', doc.id).inbox.ekasaLookup).toMatchObject({ state: 'NOT_FOUND', attempts: 2 });
   });
 
@@ -118,17 +118,17 @@ describe('the queue', () => {
     const a = (await scan({ transport: transport(['offline']) })).doc;
     const net = transport([ANSWER]);
     const [one, two] = await Promise.all([
-      retryLookups({ store, transport: net, now: () => later(120000), wait: noWait }),
-      retryLookups({ store, transport: net, now: () => later(120000), wait: noWait })
+      retryLookups({ store, paper: async () => null, transport: net, now: () => later(120000), wait: noWait }),
+      retryLookups({ store, paper: async () => null, transport: net, now: () => later(120000), wait: noWait })
     ]);
     expect(one).toBe(two);
     expect(net.calls).toEqual([ID]);
     expect(store.get('documents', a.id).inbox.ekasaLookup.state).toBe('DONE');
 
-    const b = (await intakeFile(fileOf('blok-2.jpg'), { store, today, readFile: qrReader(), knownQr: 'O-FEDCBA9876543210FEDCBA9876543210', transport: transport(['offline']), now: () => T0 })).doc;
+    const b = (await intakeFile(fileOf('blok-2.jpg'), { store, today, readFile: qrReader(), paper: async () => null, knownQr: 'O-FEDCBA9876543210FEDCBA9876543210', transport: transport(['offline']), now: () => T0 })).doc;
     await store.update('documents', b.id, { status: 'PROCESSED' });
     const quiet = transport([ANSWER]);
-    expect(await retryLookups({ store, transport: quiet, now: () => later(120000), wait: noWait })).toEqual([]);
+    expect(await retryLookups({ store, paper: async () => null, transport: quiet, now: () => later(120000), wait: noWait })).toEqual([]);
     expect(quiet.calls).toEqual([]);
   });
 });
@@ -138,7 +138,7 @@ describe('applying an answer kept aside', () => {
     const { applyEkasaAnswer } = await import('./ekasa-queue.js');
     const { doc } = await scan({ transport: transport(['offline']) });
     await store.update('documents', doc.id, { number: 'typed-by-hand' });
-    await retryLookups({ store, transport: transport([ANSWER]), now: () => later(120000), wait: noWait });
+    await retryLookups({ store, paper: async () => null, transport: transport([ANSWER]), now: () => later(120000), wait: noWait });
     const edited = store.get('documents', doc.id);
     await applyEkasaAnswer(store, edited, edited.inbox.ekasaFound, { force: true });
     const saved = store.get('documents', doc.id);

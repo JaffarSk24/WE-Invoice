@@ -1,0 +1,21 @@
+{
+  "title": "Pokladničný doklad",
+  "source": "Údaje zo systému eKasa",
+  "ico": "IČO",
+  "dic": "DIČ",
+  "icDph": "IČ DPH",
+  "item": "Položka",
+  "qty": "Množstvo",
+  "vatRate": "DPH",
+  "price": "Cena",
+  "total": "Spolu",
+  "notGiven": "neuvedené",
+  "basic": "DPH, základná sadzba",
+  "reduced": "DPH, znížená sadzba",
+  "reduced2": "DPH, druhá znížená sadzba",
+  "issuedAt": "Dátum a čas",
+  "receiptId": "ID dokladu",
+  "okp": "OKP",
+  "madeBefore": "Zostavené",
+  "madeAfter": "z údajov systému eKasa. Nie je to kópia papierového dokladu."
+}

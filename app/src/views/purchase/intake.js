@@ -18,11 +18,12 @@ import { readReceiptFile, saveReceipt } from '../money/payments/ekasa-receipt-fi
 import { cashVoucherForPayment } from '../money/cash/payment-cash.js';
 import { lookupOnIntake, compactRecognition, draftFingerprint } from './ekasa-lookup.js';
 import { readyItems } from './receipt-items.js';
+import { receiptPaper, sha256 } from './receipt-paper.js';
 
 export const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
 // What was read from the files of this session, by document id: the
-// pages drawn for the preview are not stored anywhere else.
+// pages drawn for the preview are not stored anywhere else. fileId: the file they were drawn from.
 const recent = new Map();
 
 export function recentRead(docId) {
@@ -48,14 +49,6 @@ async function withReceipt(recognition, transport, warnings, now) {
     warnings.push(code);
     return { recognition, data: null, lookup: lookupOnIntake(receipt, { error: code, now }) };
   }
-}
-
-// Hex SHA-256 of the original bytes: the same file is known again.
-async function sha256(bytes) {
-  const subtle = globalThis.crypto && globalThis.crypto.subtle;
-  if (!subtle) return null;
-  const digest = new Uint8Array(await subtle.digest('SHA-256', bytes));
-  return Array.from(digest, b => b.toString(16).padStart(2, '0')).join('');
 }
 
 const receiptKey = (receipt, data) => ({ receiptId: (data && data.receiptId) || (receipt && receipt.receiptId) || null, okp: (data && data.okp) || (receipt && receipt.okp) || null });
@@ -126,22 +119,24 @@ async function severalReceipts(file, bytes, read, codes, deps) {
  * @param {{name: string, type: string, size: number, arrayBuffer: () => Promise<ArrayBuffer>}} file
  * @param {{store: object, transport?: object, today: string, lineName?: string,
  *   readFile?: Function, onProgress?: Function, offerReceiptPayment?: (found: object, invoice: object) => Promise<boolean>,
- *   knownQr?: string|null, now?: () => Date}} deps
+ *   knownQr?: string|null, paper?: Function, now?: () => Date}} deps
  *   offerReceiptPayment: asked when the file is the register receipt of an invoice already in the books; true records it as that payment
- *   knownQr: the QR text the scanner already read from the picture
+ *   knownQr: the QR text the scanner already read from the picture, a frame of the video: a PDF of the eKasa answer is kept instead of it
+ *   paper: makes that PDF (receiptPaper)
  * @returns {Promise<{doc: object|null, warnings: string[], duplicateOf?: string, more?: object[],
  *   receipt?: {linked: object|null, candidates: number, data: object}, invoicePayment?: {doc: object, payment: object}}>}
  *   more: the results of the other receipts of a file that holds several;
  *   receipt: the file was a receipt of the company itself (doc is null then); invoicePayment: it was the receipt of an invoice and became its payment;
  *   duplicateOf: the id of the document that already holds this eKasa receipt (nothing is stored then)
  */
-export async function intakeFile(file, deps) {
+export async function intakeFile(given, deps) {
+  let file = given;
   const { store, transport = null, today, lineName = '', readFile = defaultReader, onProgress = () => {}, offerReceiptPayment = null } = deps;
-  const { knownQr = null, now = () => new Date() } = deps;
+  const { knownQr = null, now = () => new Date(), paper = receiptPaper } = deps;
   if (file.size > MAX_FILE_BYTES) throw new CoreError('INBOX_FILE_TOO_LARGE', `${file.name} has ${file.size} bytes`);
-  const bytes = new Uint8Array(await file.arrayBuffer());
+  let bytes = new Uint8Array(await file.arrayBuffer());
   const warnings = [];
-  const read = await readFile({ name: file.name, type: file.type, bytes }, { onProgress, receipt: Boolean(knownQr) });
+  let read = await readFile({ name: file.name, type: file.type, bytes }, { onProgress, receipt: Boolean(knownQr) });
   const codes = knownQr || deps.single ? [] : receiptCodes(read.found);
   if (codes.length > 1) return severalReceipts(file, bytes, read, codes, deps);
   if (knownQr) read.found = { ...read.found, qr: [knownQr, ...((read.found && read.found.qr) || []).filter(q => q !== knownQr)] };
@@ -151,9 +146,17 @@ export async function intakeFile(file, deps) {
   const before = findReceiptDuplicate(store.list('documents'), receiptKey(first.receipt, null));
   if (before) return { doc: null, duplicateOf: before.documentId, warnings };
   const checked = await withReceipt(first, transport, warnings, now());
-  if (checked.data && isOwnReceipt(checked.data, company)) return ownReceipt(file, read, checked.data, store);
-  const after = checked.data ? findReceiptDuplicate(store.list('documents'), receiptKey(null, checked.data)) : null;
+  const own = Boolean(checked.data) && isOwnReceipt(checked.data, company);
+  const after = checked.data && !own ? findReceiptDuplicate(store.list('documents'), receiptKey(null, checked.data)) : null;
   if (after) return { doc: null, duplicateOf: after.documentId, warnings };
+  const pdf = knownQr && checked.data ? await paper(checked.data, { now: now() }) : null;
+  if (pdf) {
+    file = pdf;
+    bytes = pdf.bytes;
+    // The pages drawn were those of the frame; the preview draws the PDF.
+    read = { ...read, pages: [], canvases: [] };
+  }
+  if (own) return ownReceipt(file, read, checked.data, store);
   let recognition = checked.recognition;
   const contact = findSupplierContact(store.list('contacts'), recognition.fields);
   const template = contact ? contact.purchaseTemplate || null : null;
@@ -175,8 +178,9 @@ export async function intakeFile(file, deps) {
   draft.inbox.recognition = compactRecognition(recognition);
   if (checked.lookup) draft.inbox.ekasaLookup = { ...checked.lookup, fingerprint: draftFingerprint(draft) };
   if (deps.single) draft.inbox.sharedFile = true;
+  if (knownQr && !pdf) draft.inbox.cameraFrame = fileId;
   await putFile(fileId, { name: file.name, type: file.type, bytes, pages: read.pages || [] });
   const doc = await store.insert('documents', draft);
-  recent.set(doc.id, read);
+  recent.set(doc.id, { ...read, fileId });
   return { doc, warnings };
 }

@@ -55,7 +55,7 @@ const reader = async () => ({ kind: 'IMAGE', found: { xml: [], qr: [], text: '',
 const file = () => ({ name: `blok-${count}.jpg`, type: 'image/jpeg', size: 1, arrayBuffer: async () => new TextEncoder().encode(`x${count}`).buffer });
 async function scan(items) {
   const answer = answerOf(items);
-  return intakeFile(file(), { store, today, readFile: reader, knownQr: answer.receiptId, transport: transportOf(answer) });
+  return intakeFile(file(), { store, today, readFile: reader, paper: async () => null, knownQr: answer.receiptId, transport: transportOf(answer) });
 }
 const get = (doc) => store.get('documents', doc.id);
 const names = (doc) => doc.lines.map(l => l.name);
@@ -90,9 +90,9 @@ describe('a mixed receipt', () => {
 
   it('gets the same when eKasa answers later', async () => {
     const answer = answerOf(MIXED);
-    const { doc } = await intakeFile(file(), { store, today, readFile: reader, knownQr: answer.receiptId, transport: transportOf(null) });
+    const { doc } = await intakeFile(file(), { store, today, readFile: reader, paper: async () => null, knownQr: answer.receiptId, transport: transportOf(null) });
     expect(doc.inbox.items).toBeUndefined();
-    await retryLookups({ store, transport: transportOf(answer), now: () => new Date(Date.now() + 3600000), wait: async () => {} });
+    await retryLookups({ store, paper: async () => null, transport: transportOf(answer), now: () => new Date(Date.now() + 3600000), wait: async () => {} });
     expect(names(get(doc))).toEqual(['Nafta motorová']);
     expect(get(doc).inbox.items.paid).toBe('72.40');
   });

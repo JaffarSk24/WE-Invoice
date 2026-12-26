@@ -60,7 +60,7 @@ const file = () => ({ name: `blok-${count}.jpg`, type: 'image/jpeg', size: 1, ar
 
 async function scan(items, icDph) {
   const answer = answerOf(items, icDph);
-  return (await intakeFile(file(), { store, today, readFile: reader, knownQr: answer.receiptId, transport: transportOf(answer) })).doc;
+  return (await intakeFile(file(), { store, today, readFile: reader, paper: async () => null, knownQr: answer.receiptId, transport: transportOf(answer) })).doc;
 }
 const confirm = (doc) => saveDocument(store, doc, valuesOf(get(doc)), { today });
 const get = (doc) => store.get('documents', doc.id);

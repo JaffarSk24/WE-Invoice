@@ -67,9 +67,14 @@ export async function saveDocument(store, opened, values, { regions = {}, isNew 
     void id; void createdAt; void updatedAt;
     return store.insert('documents', fields);
   }
-  const { id, createdAt, updatedAt, ...patch } = next;
-  void createdAt; void updatedAt;
-  return store.update('documents', id, patch);
+  return store.update('documents', next.id, storedPatch(next));
+}
+
+// The form edits no files: they stay as stored now, for the PDF of eKasa may have taken the place of a camera frame since the document was read.
+function storedPatch(next) {
+  const { id, createdAt, updatedAt, attachments, ...patch } = next;
+  void id; void createdAt; void updatedAt; void attachments;
+  return patch;
 }
 
 // A self-billed invoice is a sale made out by the customer: its status is
@@ -79,9 +84,10 @@ async function saveSelfBilled(store, next, isNew) {
   const contact = await rememberCustomer(store, next);
   const doc = { ...next, seriesId: null, status: next.status === 'CANCELLED' ? 'CANCELLED' : 'ISSUED',
     ...(contact ? { contactId: contact.id, buyer: { ...next.buyer, contactId: contact.id } } : {}) };
+  if (!isNew) return store.update('documents', doc.id, storedPatch(doc));
   const { id, createdAt, updatedAt, ...fields } = doc;
-  void createdAt; void updatedAt;
-  return isNew ? store.insert('documents', fields) : store.update('documents', id, fields);
+  void id; void createdAt; void updatedAt;
+  return store.insert('documents', fields);
 }
 
 /** Records a payment; one in cash also gets its expense voucher in the cash book. */
@@ -93,7 +99,9 @@ export async function recordPayment(store, doc, payment, today) {
   return cash ? store.get('documents', doc.id) : saved;
 }
 
-export async function deleteDocument(store, doc) {
+export async function deleteDocument(store, opened) {
+  // Its files as stored now, not as the screen was opened with.
+  const doc = store.get('documents', opened.id) || opened;
   await store.remove('documents', doc.id);
   // A received document in the bin keeps its files for the archive
   // (sync/attachments/retention.js); only an Inbox record drops them.
