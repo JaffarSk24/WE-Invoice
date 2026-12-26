@@ -63,11 +63,14 @@ export function auditEntryFor({ collection, before, after, at, actor = null, dev
 
 /**
  * Filters log entries: by local calendar dates, action, entity, record and
- * a text found in the actor, device, entity or changed field names.
+ * a text found in the actor, device, entity or changed field names. The
+ * stored names are codes; `words` gives what the screen shows for an entry,
+ * so that a reader finds a line by what is read there as well.
  * @param {object[]} entries
  * @param {{from?: string, to?: string, action?: string, entity?: string, entityId?: string, text?: string}} filter
+ * @param {(entry: object) => Array<string|null|undefined>} [words]
  */
-export function filterAudit(entries, filter = {}) {
+export function filterAudit(entries, filter = {}, words = () => []) {
   const text = fold(filter.text || '').trim();
   const days = new Map();
   const dayOf = (at) => {
@@ -80,6 +83,6 @@ export function filterAudit(entries, filter = {}) {
     .filter(e => !filter.entity || e.entity === filter.entity)
     .filter(e => !filter.entityId || e.entityId === filter.entityId)
     .filter(e => (!filter.from && !filter.to) || ((!filter.from || dayOf(e.at) >= filter.from) && (!filter.to || dayOf(e.at) <= filter.to)))
-    .filter(e => !text || fold([e.actor, e.device, e.entity, e.reason, ...(e.changes || []).map(c => c.field)].filter(Boolean).join(' ')).includes(text))
+    .filter(e => !text || fold([e.actor, e.device, e.entity, e.reason, ...(e.changes || []).map(c => c.field), ...words(e)].filter(Boolean).join(' ')).includes(text))
     .sort((a, b) => String(b.at).localeCompare(String(a.at)));
 }

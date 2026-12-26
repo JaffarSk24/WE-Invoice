@@ -10,7 +10,8 @@ import { withDeduction } from './advances.js';
 import { searchContacts, validateQuickContact, quickContactRecord } from './party-field.js';
 import { missingTarget } from './missing.js';
 import { hasContent } from './editor-actions.js';
-import { unitLabel, relabelUnits } from './units.js';
+import { unitLabel, relabelUnits, unitChoiceLabel } from './units.js';
+import { t } from '../../i18n/index.js';
 import { previewDocument } from './preview.js';
 import { fetchEcbRate } from './fx.js';
 import { cspAllowsBlobFrames } from '../documents/pdf-frame.js';
@@ -114,6 +115,12 @@ describe('editor plumbing', () => {
     expect(unitLabel('C62', 'xx')).toBe('ks');
     const lines = [{ unit: { code: 'HUR', label: 'hod.' } }, { unit: { code: 'C62', label: 'balík' } }, { kind: 'TEXT' }];
     expect(relabelUnits(lines, 'de')).toEqual([{ unit: { code: 'HUR', label: 'Std.' } }, { unit: { code: 'C62', label: 'balík' } }, { kind: 'TEXT' }]);
+  });
+
+  it('names a unit in the interface language and adds the printed label when it differs', () => {
+    const shown = t('items.unit.DAY');
+    expect(unitChoiceLabel('DAY', 'sk')).toBe(`${shown} (deň)`);
+    expect(unitChoiceLabel('KMT', 'sk')).toBe(t('items.unit.KMT') === 'km' ? 'km' : `${t('items.unit.KMT')} (km)`);
   });
 
   it('previews a draft with the number to come and the company as seller', () => {

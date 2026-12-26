@@ -136,6 +136,10 @@ describe('change log', () => {
     expect(filterAudit(entries, { entityId: 'd' }).map(e => e.id)).toEqual(['1', '3']);
     expect(filterAudit(entries, { action: 'UPDATE' }).map(e => e.id)).toEqual(['2']);
     expect(filterAudit(entries, { text: 'NAME' }).map(e => e.id)).toEqual(['2']);
+    // The words of the screen are found too, and the codes stay searchable.
+    const words = (e) => e.changes.map(c => ({ status: 'Štatút', name: 'Názov' })[c.field]);
+    expect(filterAudit(entries, { text: 'nazov' }, words).map(e => e.id)).toEqual(['2']);
+    expect(filterAudit(entries, { text: 'status' }, words).map(e => e.id)).toEqual(['1']);
   });
 });
 

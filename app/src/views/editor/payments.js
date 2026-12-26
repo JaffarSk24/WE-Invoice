@@ -11,6 +11,7 @@ import { amountField, dateField, selectField, textField } from '../../components
 import { formatAmount } from '../../components/decimal.js';
 import { formatDate, todayLocal } from '../../components/dates.js';
 import { openEkasaScreen, needsEkasa, overCashLimit, cashLimit } from './ekasa.js';
+import { paymentNote } from '../../components/payment-note.js';
 
 const isB2b = (doc) => Boolean(doc.buyer && (doc.buyer.ico || doc.buyer.icDph));
 
@@ -82,7 +83,7 @@ export function paymentsCard(ctx) {
     h('span', { class: 'num' }, formatAmount(paymentAmountOf(doc, p), p.currency || currency)),
     h('span', {}, t(`documents.payment.method.${p.method}`)),
     p.ekasaReceiptId ? h('span', { class: 'muted small' }, t('documents.payments.ekasaId', { id: p.ekasaReceiptId })) : null,
-    p.note ? h('span', { class: 'muted small' }, p.note) : null,
+    paymentNote(p) ? h('span', { class: 'muted small' }, paymentNote(p)) : null,
     h('span', { class: 'payment-tools' },
       needsEkasa(ctx.company, p.method) && !ctx.readOnly
         ? h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => openEkasaScreen({ doc, payment: p, company: ctx.company, onReceipt: (fields) => ctx.onReceipt(p.id, fields) }) }, icon('receipt'), t('documents.payments.ekasa'))

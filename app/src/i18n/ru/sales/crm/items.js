@@ -35,7 +35,7 @@ export default {
   "items.vatCategory.O": "Не является объектом налога",
   "items.unit.C62": "шт.",
   "items.unit.H87": "штука",
-  "items.unit.HUR": "ч",
+  "items.unit.HUR": "час",
   "items.unit.DAY": "день",
   "items.unit.MON": "месяц",
   "items.unit.KGM": "кг",

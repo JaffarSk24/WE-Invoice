@@ -4,11 +4,11 @@
 // only where the log keeps them (status, number, dates).
 import { h, selectEl, clear, append } from '../../ui/dom.js';
 import { refreshIcons } from '../../ui/icons.js';
-import { t } from '../../i18n/index.js';
+import { t, currentLang } from '../../i18n/index.js';
 import { on } from '../../events.js';
 import { navigate } from '../../router.js';
 import { filterAudit, AUDITED_COLLECTIONS, schema } from '@we-invoice/core';
-import { formatDateTime } from '../../components/dates.js';
+import { formatDate, formatDateTime } from '../../components/dates.js';
 import { dateField, textField } from '../../components/fields.js';
 import { emptyState } from '../../components/empty-state.js';
 import { reportData } from './data.js';
@@ -41,11 +41,42 @@ export function fieldLabel(field) {
   return label === key ? field : label;
 }
 
+// The label of a key, or nothing when there is none.
+const labelled = (key) => { const label = t(key); return label === key ? null : label; };
+
+const DAYS = new Set(['issueDate', 'taxDate', 'dueDate', 'deliveryDate', 'receivedDate']);
+const MOMENTS = new Set(['lockedAt', 'exportedAt']);
+
+/** A stored value as people read it: the log keeps codes and ISO dates. */
+function valueLabel(field, value) {
+  if (value === null || value === undefined || value === '') return '-';
+  if (typeof value === 'boolean') return t(`reports.audit.value.${value ? 'yes' : 'no'}`);
+  const text = String(value);
+  if (field === 'status') return labelled(`status.${text}`) || text;
+  if (field === 'kind') return labelled(`document.kind.${text}`) || labelled(`contacts.kind.${text}`) || text;
+  if (DAYS.has(field) && /^\d{4}-\d{2}-\d{2}$/.test(text)) return formatDate(text);
+  if (MOMENTS.has(field) && !Number.isNaN(Date.parse(text))) return formatDateTime(text);
+  if (field === 'language' && /^[a-z]{2}$/.test(text)) return new Intl.DisplayNames([currentLang()], { type: 'language' }).of(text);
+  return text;
+}
+
 export function describeChange(change) {
   const field = fieldLabel(change.field);
   if (!('from' in change) && !('to' in change)) return field;
-  return t('reports.audit.fromTo', { field, from: change.from ?? '-', to: change.to ?? '-' });
+  return t('reports.audit.fromTo', { field, from: valueLabel(change.field, change.from), to: valueLabel(change.field, change.to) });
 }
+
+/** Who made a change: the account of sync and the device, the device by its name. */
+function actorText(entry) {
+  const device = entry.device ? labelled(`reports.audit.deviceName.${entry.device}`) || entry.device : null;
+  return [entry.actor, device].filter(Boolean).join(', ') || t('reports.audit.thisDevice');
+}
+
+// The other columns as text: the table shows them and the search looks in them.
+const actionText = (entry) => t(`reports.audit.action.${entry.action}`) + (entry.reason === 'restore' ? ` (${t('reports.audit.restored')})` : '');
+const entityText = (entry) => t(`reports.audit.entity.${entry.entity}`);
+const recordText = (entry, known) => known.get(entry.entityId)?.label || t('reports.audit.deletedRecord');
+const changesText = (entry) => (entry.changes || []).map(describeChange).join('; ');
 
 function openEntry(entry, known) {
   const collection = COLLECTION_OF[entry.entity];
@@ -77,7 +108,7 @@ export function renderAudit(root) {
       return;
     }
     const known = names(data);
-    const entries = filterAudit(data.auditLog, filter);
+    const entries = filterAudit(data.auditLog, filter, (r) => [actorText(r), actionText(r), entityText(r), recordText(r, known), changesText(r)]);
     out.append(reportTable({
       title: filter.entityId ? t('reports.audit.historyOf', { name: (known.get(filter.entityId) || {}).label || filter.entityId }) : t('reports.audit.entries'),
       fileName: `${t('reports.audit.file')}-${new Date().toISOString().slice(0, 10)}`,
@@ -85,11 +116,11 @@ export function renderAudit(root) {
       onRowClick: (row) => openEntry(row, known.get(row.entityId)),
       columns: [
         { id: 'at', label: t('reports.audit.when'), value: (r) => r.at, render: (r) => formatDateTime(r.at) },
-        { id: 'actor', label: t('reports.audit.who'), value: (r) => [r.actor, r.device].filter(Boolean).join(', ') || t('reports.audit.thisDevice') },
-        { id: 'action', label: t('reports.audit.action'), value: (r) => t(`reports.audit.action.${r.action}`) + (r.reason === 'restore' ? ` (${t('reports.audit.restored')})` : '') },
-        { id: 'entity', label: t('reports.audit.entity'), value: (r) => t(`reports.audit.entity.${r.entity}`) },
-        { id: 'record', label: t('reports.audit.record'), value: (r) => (known.get(r.entityId) || {}).label || t('reports.audit.deletedRecord') },
-        { id: 'changes', label: t('reports.audit.changes'), value: (r) => (r.changes || []).map(describeChange).join('; ') }
+        { id: 'actor', label: t('reports.audit.who'), value: actorText },
+        { id: 'action', label: t('reports.audit.action'), value: actionText },
+        { id: 'entity', label: t('reports.audit.entity'), value: entityText },
+        { id: 'record', label: t('reports.audit.record'), value: (r) => recordText(r, known) },
+        { id: 'changes', label: t('reports.audit.changes'), value: changesText }
       ]
     }));
     refreshIcons(out);

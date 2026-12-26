@@ -8,7 +8,7 @@ import { t } from '../../i18n/index.js';
 import { parseDecimal, toInputText } from '../../components/decimal.js';
 import { autocomplete } from '../../components/autocomplete.js';
 import { UNIT_CODES, vatChoices, vatChoiceOf, EXEMPT_CATEGORIES } from './draft.js';
-import { unitLabel } from './units.js';
+import { unitLabel, unitChoiceLabel } from './units.js';
 
 const FOUR_PLACES = /^-?\d+(\.\d{1,4})?$/;
 
@@ -75,7 +75,7 @@ function itemRow(line, index, count, ctx) {
   errors.qty = qtyCell.setError;
 
   const unitCode = line.unit && line.unit.code;
-  const unitOptions = UNIT_CODES.map(code => ({ value: code, label: unitLabel(code, ctx.language) }));
+  const unitOptions = UNIT_CODES.map(code => ({ value: code, label: unitChoiceLabel(code, ctx.language) }));
   if (unitCode && !UNIT_CODES.includes(unitCode)) unitOptions.push({ value: unitCode, label: (line.unit && line.unit.label) || unitCode });
   const unit = selectEl(unitOptions, unitCode || 'C62', { 'aria-label': t('documents.editor.line.unit') });
   unit.addEventListener('change', () => set({ unit: { code: unit.value, label: unitLabel(unit.value, ctx.language) || unit.value } }));

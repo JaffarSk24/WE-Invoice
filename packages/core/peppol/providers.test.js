@@ -20,6 +20,7 @@ describe('peppol/providers.json', () => {
     expect(p.baseUrl).toHaveProperty('sandbox');
     expect(p.tariff.sk).toBeTruthy();
     expect(p.tariff.en).toBeTruthy();
+    expect(p.tariff.ru).toBeTruthy();
     expect(p.flags).toHaveProperty('freeReceive');
   });
 

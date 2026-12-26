@@ -22,6 +22,7 @@ import stock from './stock.js';
 import reports from './reports.js';
 import ekasa from './ekasa.js';
 import cash from './cash.js';
+import auditFields from './audit-fields.js';
 
-export const parts = { common, core, sync, ui, pdf, desktop, net, sales, peppol, bank, bankFiles, purchase, receiptsReading, receiptsItems, receiptsCar, exim, tax, ledger, stock, reports, ekasa, cash };
-export const en = Object.assign({}, common, core, sync, ui, pdf, desktop, net, sales, peppol, bank, bankFiles, purchase, receiptsReading, receiptsItems, receiptsCar, exim, tax, ledger, stock, reports, ekasa, cash);
+export const parts = { common, core, sync, ui, pdf, desktop, net, sales, peppol, bank, bankFiles, purchase, receiptsReading, receiptsItems, receiptsCar, exim, tax, ledger, stock, reports, ekasa, cash, auditFields };
+export const en = Object.assign({}, common, core, sync, ui, pdf, desktop, net, sales, peppol, bank, bankFiles, purchase, receiptsReading, receiptsItems, receiptsCar, exim, tax, ledger, stock, reports, ekasa, cash, auditFields);

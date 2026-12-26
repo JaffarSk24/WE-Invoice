@@ -7,6 +7,7 @@ import { t, currentLang } from '../../i18n/index.js';
 import { statusBadge } from '../../components/status-badge.js';
 import { openModal } from '../../ui/modal.js';
 import { formatDateTime } from '../../components/dates.js';
+import { findProvider, providerName } from '../../peppol/providers.js';
 
 // Peppol state -> document status whose colour and icon it borrows.
 const TONE = Object.freeze({
@@ -55,7 +56,8 @@ export function openPeppolDetail(document, { actions = [] } = {}) {
   const body = h('div', { class: 'peppol-detail' },
     h('div', {}, peppolBadge(p.status || 'NOT_SENT')),
     h('dl', {},
-      row(t('peppol.detail.provider'), p.providerId),
+      // The stored id says nothing to a reader; an id that left the list is shown as it is.
+      row(t('peppol.detail.provider'), p.providerId ? providerName(findProvider(p.providerId), currentLang()) || p.providerId : null),
       row(t('peppol.detail.messageId'), p.providerMessageId),
       row(t('peppol.detail.sentAt'), p.sentAt ? formatDateTime(p.sentAt) : null),
       row(t('peppol.detail.deliveredAt'), p.deliveredAt ? formatDateTime(p.deliveredAt) : null)),

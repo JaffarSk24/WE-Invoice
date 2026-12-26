@@ -5,7 +5,7 @@
 import { h, icon } from '../../ui/dom.js';
 import { t, currentLang } from '../../i18n/index.js';
 import { showError } from '../../ui/toast.js';
-import { providerList, isConnectable, tariffText, isValidCustomBase } from '../../peppol/providers.js';
+import { providerList, isConnectable, tariffText, providerName, isValidCustomBase } from '../../peppol/providers.js';
 import { savePeppolSettings, stepCard } from './peppol-section-save.js';
 
 const VPDS_URL = 'https://vpds.financnasprava.sk/';
@@ -21,7 +21,7 @@ function providerCard(provider, ctx, onPick) {
   return h('label', { class: `radio-card peppol-provider ${connectable ? '' : 'is-disabled'}`.trim(), dataset: { provider: provider.id } },
     h('input', { type: 'radio', name: 'peppol-provider', value: provider.id, checked, disabled: !connectable || ctx.demo, onchange: () => onPick(provider.id) }),
     h('span', { class: 'radio-text' },
-      h('span', { class: 'radio-title' }, provider.name, provider.efsk ? h('span', { class: 'muted small' }, ` ${t('peppol.provider.efsk', { code: provider.efsk })}`) : null),
+      h('span', { class: 'radio-title' }, providerName(provider, currentLang()), provider.efsk ? h('span', { class: 'muted small' }, ` ${t('peppol.provider.efsk', { code: provider.efsk })}`) : null),
       h('span', { class: 'peppol-flags' },
         flags.freeReceive ? h('span', { class: 'badge' }, t('peppol.provider.freeReceive')) : null,
         flags.apiOnFree ? h('span', { class: 'badge' }, t('peppol.provider.apiOnFree')) : null,

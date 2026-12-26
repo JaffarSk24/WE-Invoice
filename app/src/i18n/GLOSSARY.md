@@ -1,6 +1,6 @@
 # Glossary
 
-Terms of the Slovak dictionary (the reference) and their translations, so that every language uses one word for one thing. Slovak terms follow the wording of zákon o DPH č. 222/2004 Z. z. Czech terms follow the Czech VAT act (zákon č. 235/2004 Sb.), German terms follow German and Austrian business usage and the German print dictionary (`print/de.json`). Every language keeps the Slovak identifiers (IČO, DIČ, IČ DPH) as proper names and explains them once, in the help and next to the input field. The Slovak forms and registers (eFaktúra, Kontrolný výkaz, Súhrnný výkaz, Priznanie k DPH, Evidencia DPH, Peňažný denník) keep their Slovak names in Czech, German, Russian and Ukrainian; English gives its own term with the Slovak name in brackets in screen titles (see TRANSLATING.md). Maintained by the translation work package; see `TRANSLATING.md` in the repository root.
+Terms of the Slovak dictionary (the reference) and their translations, so that every language uses one word for one thing. Slovak terms follow the wording of zákon o DPH č. 222/2004 Z. z. Czech terms follow the Czech VAT act (zákon č. 235/2004 Sb.), German terms follow German and Austrian business usage and the German print dictionary (`print/de.json`). Every language keeps the Slovak identifiers (IČO, DIČ, IČ DPH) as proper names and explains them once, in the help and next to the input field. The Slovak forms and registers (eFaktúra, Kontrolný výkaz, Súhrnný výkaz, Priznanie k DPH, Evidencia DPH, Peňažný denník) keep their Slovak names in Czech, German and Ukrainian. English and Russian give their own term with the Slovak name in brackets in screen titles (see TRANSLATING.md). Russian uses Учёт НДС, Контрольный отчёт НДС, Сводный отчёт НДС, Декларация НДС and Денежный журнал in the menu, tabs and dashboard; the screen title adds the official Slovak name in brackets, and a text that names the form as it appears on the portal does the same at first mention. The menu group of eFaktúra is Электронные счета; eFaktúra itself stays where the state system or its format is meant. Maintained by the translation work package; see `TRANSLATING.md` in the repository root.
 
 ## Documents
 
@@ -46,7 +46,7 @@ Terms of the Slovak dictionary (the reference) and their translations, so that e
 | s. r. o. | s. r. o. | s. r. o. (limited company) | s. r. o. (GmbH) | s. r. o. (ООО) | s. r. o. (ТОВ) |
 | a. s. | a. s. | a. s. (joint-stock company) | a. s. (AG) | a. s. (АО) | a. s. (АТ) |
 | zdaniteľná osoba | osoba povinná k dani | taxable person | Steuerpflichtiger | налогооблагаемое лицо | особа, що оподатковується |
-| finančná správa | finanční správa | Financial Administration | Finanzverwaltung | финансовая администрация | фінансова адміністрація |
+| finančná správa | finanční správa | Financial Administration | Finanzverwaltung | Финансовое управление (Finančná správa) | фінансова адміністрація |
 
 ## VAT
 
@@ -68,10 +68,10 @@ Terms of the Slovak dictionary (the reference) and their translations, so that e
 | vývoz | vývoz | export | Ausfuhr | экспорт | експорт |
 | uplatňovanie DPH na základe prijatia platby | uplatňování DPH na základě přijetí platby | cash accounting | Versteuerung nach vereinnahmten Entgelten | НДС по факту получения оплаты | ПДВ за фактом отримання оплати |
 | zdaňovacie obdobie | zdaňovací období | tax period | Besteuerungszeitraum | налоговый период | податковий період |
-| priznanie DPH | Priznanie k DPH | VAT return (Priznanie k DPH) | Priznanie k DPH | Priznanie k DPH | Priznanie k DPH |
-| kontrolný výkaz | Kontrolný výkaz | VAT control statement (Kontrolný výkaz) | Kontrolný výkaz | Kontrolný výkaz | Kontrolný výkaz |
-| súhrnný výkaz | Súhrnný výkaz | EC sales list (Súhrnný výkaz) | Súhrnný výkaz | Súhrnný výkaz | Súhrnný výkaz |
-| evidencia DPH | Evidencia DPH | VAT records (Evidencia DPH) | Evidencia DPH | Evidencia DPH | Evidencia DPH |
+| priznanie DPH | Priznanie k DPH | VAT return (Priznanie k DPH) | Priznanie k DPH | декларация НДС (Priznanie k DPH) | Priznanie k DPH |
+| kontrolný výkaz | Kontrolný výkaz | VAT control statement (Kontrolný výkaz) | Kontrolný výkaz | контрольный отчёт НДС (Kontrolný výkaz) | Kontrolný výkaz |
+| súhrnný výkaz | Súhrnný výkaz | EC sales list (Súhrnný výkaz) | Súhrnný výkaz | сводный отчёт НДС (Súhrnný výkaz) | Súhrnný výkaz |
+| evidencia DPH | Evidencia DPH | VAT records (Evidencia DPH) | Evidencia DPH | учёт НДС (Evidencia DPH) | Evidencia DPH |
 | limit registrácie DPH | limit pro registraci k DPH | VAT registration threshold | USt-Registrierungsgrenze | порог регистрации по НДС | поріг реєстрації платником ПДВ |
 | obrat | obrat | turnover | Umsatz | оборот | оборот |
 | daňový doklad | daňový doklad | tax document | Steuerbeleg | налоговый документ | податковий документ |
@@ -107,7 +107,7 @@ Terms of the Slovak dictionary (the reference) and their translations, so that e
 | paušálne výdavky | paušální výdaje | flat-rate expenses | Ausgabenpauschale | паушальные расходы | паушальні витрати |
 | jednoduché účtovníctvo | jednoduché účetnictví | single-entry bookkeeping | einfache Buchführung | простая бухгалтерия | проста бухгалтерія |
 | podvojné účtovníctvo | podvojné účetnictví | double-entry bookkeeping | doppelte Buchführung | двойная бухгалтерия | подвійна бухгалтерія |
-| peňažný denník | Peňažný denník | cash book (Peňažný denník) | Peňažný denník | Peňažný denník | Peňažný denník |
+| peňažný denník | Peňažný denník | cash book (Peňažný denník) | Peňažný denník | денежный журнал (Peňažný denník) | Peňažný denník |
 | majetok | majetek | assets | Anlagevermögen | имущество | майно |
 | uzávierka | uzávěrka | closing | Abschluss | закрытие периода | закриття періоду |
 | zaúčtovaná | zaúčtovaná | booked | verbucht | проведён | проведено |

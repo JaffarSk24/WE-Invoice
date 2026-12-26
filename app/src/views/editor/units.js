@@ -5,10 +5,23 @@
 // stays.
 import { PRINT_DICTIONARIES } from '../../pdf/labels.js';
 import { UNIT_CODES } from './draft.js';
+import { t } from '../../i18n/index.js';
 
 export function unitLabel(code, language) {
   const dict = PRINT_DICTIONARIES[language] || PRINT_DICTIONARIES.sk;
   return dict[`unit.${code}`] || PRINT_DICTIONARIES.sk[`unit.${code}`] || '';
+}
+
+/**
+ * The text of a unit in the select of the editor: the interface names the
+ * unit, and the label that will be printed follows in brackets when it is
+ * another word. What is stored and printed stays the print label.
+ */
+export function unitChoiceLabel(code, printLanguage) {
+  const shown = t(`items.unit.${code}`);
+  const printed = unitLabel(code, printLanguage);
+  const bare = (text) => text.replace(/\.$/, '');
+  return bare(shown) === bare(printed) ? printed : `${shown} (${printed})`;
 }
 
 function isStandardLabel(code, label) {

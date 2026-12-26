@@ -11,7 +11,8 @@
       "sources": ["https://www.npmjs.com/package/@epostak/sdk/v/4.4.0", "https://epostak.sk/api/docs"],
       "tariff": {
         "sk": "Zadarmo 500 prijatých a 5 odoslaných faktúr mesačne, archív 90 dní; od roku 2027 platené plány 8 € a 19 € mesačne; API bez paušálu od 0,04 € za doklad",
-        "en": "Free: 500 received and 5 sent invoices per month, 90-day archive; paid plans 8 € and 19 € per month from 2027; API without a monthly fee from 0.04 € per document"
+        "en": "Free: 500 received and 5 sent invoices per month, 90-day archive; paid plans 8€ and 19€ per month from 2027; API without a monthly fee from 0.04€ per document",
+        "ru": "Бесплатно 500 полученных и 5 отправленных счетов в месяц, архив 90 дней; с 2027 года платные тарифы 8€ и 19€ в месяц; API без абонентской платы от 0,04€ за документ"
       },
       "flags": { "freeReceive": true, "apiOnFree": false, "cors": false, "primaryTest": false }
     },
@@ -21,7 +22,8 @@
       "sources": ["https://developers.efaktura.sk/docs/sapi-overview"], "sandboxCredentials": null, "registerUrl": null, "pricingUrl": null,
       "tariff": {
         "sk": "Zadarmo prijímanie a 5 eFaktúr mesačne; platený plán 4,90 € mesačne (zavádzacia cena), od roku 2027 9,80 € mesačne",
-        "en": "Free: receiving and 5 e-invoices per month; paid plan 4.90 € per month (introductory price), 9.80 € per month from 2027"
+        "en": "Free: receiving and 5 e-invoices per month; paid plan 4.90€ per month (introductory price), 9.80€ per month from 2027",
+        "ru": "Бесплатно приём и 5 электронных счетов в месяц; платный тариф 4,90€ в месяц (цена на период запуска), с 2027 года 9,80€ в месяц"
       },
       "flags": { "freeReceive": true, "apiOnFree": null, "cors": false, "primaryTest": false }
     },
@@ -30,7 +32,8 @@
       "auth": "CLIENT_CREDENTIALS_TO_JWT", "baseUrl": { "prod": null, "sandbox": null }, "sandboxCredentials": null, "registerUrl": null, "pricingUrl": null,
       "tariff": {
         "sk": "Zadarmo 50 dokladov mesačne spolu; od 9 € mesačne s neobmedzeným prijímaním; prepojenie s programom od 29 € mesačne",
-        "en": "Free: 50 documents per month in total; from 9 € per month with unlimited receiving; integration with a program from 29 € per month"
+        "en": "Free: 50 documents per month in total; from 9€ per month with unlimited receiving; integration with a program from 29€ per month",
+        "ru": "Бесплатно всего 50 документов в месяц; от 9€ в месяц с неограниченным приёмом; связь с программой от 29€ в месяц"
       },
       "flags": { "freeReceive": true, "apiOnFree": null, "cors": false, "primaryTest": false }
     },
@@ -39,7 +42,8 @@
       "auth": "CLIENT_CREDENTIALS_TO_JWT", "baseUrl": { "prod": null, "sandbox": null }, "sandboxCredentials": null, "registerUrl": null, "pricingUrl": null,
       "tariff": {
         "sk": "Zadarmo 3 faktúry mesačne, do konca roka 2026 všetko zadarmo; od 5,52 € mesačne pri ročnej platbe; API 100 požiadaviek mesačne zadarmo",
-        "en": "Free: 3 invoices per month, everything free until the end of 2026; from 5.52 € per month paid yearly; API 100 requests per month free"
+        "en": "Free: 3 invoices per month, everything free until the end of 2026; from 5.52€ per month paid yearly; API 100 requests per month free",
+        "ru": "Бесплатно 3 счёта в месяц, до конца 2026 года всё бесплатно; от 5,52€ в месяц при оплате за год; API 100 запросов в месяц бесплатно"
       },
       "flags": { "freeReceive": true, "apiOnFree": true, "cors": false, "primaryTest": false }
     },
@@ -48,7 +52,8 @@
       "auth": "CLIENT_CREDENTIALS_TO_JWT", "baseUrl": { "prod": null, "sandbox": null }, "sandboxCredentials": null, "registerUrl": null, "pricingUrl": null,
       "tariff": {
         "sk": "Neobmedzené prijímanie zadarmo, 3 odoslané mesačne, potom 0,50 € za faktúru; od 4,99 € mesačne; do 1. 12. 2026 zadarmo; REST API kompatibilné so SAPI-SK",
-        "en": "Unlimited receiving free, 3 sent per month, then 0.50 € per invoice; from 4.99 € per month; free until 1 December 2026; REST API compatible with SAPI-SK"
+        "en": "Unlimited receiving free, 3 sent per month, then 0.50€ per invoice; from 4.99€ per month; free until 1 December 2026; REST API compatible with SAPI-SK",
+        "ru": "Приём без ограничений бесплатно, 3 отправки в месяц, далее 0,50€ за счёт; от 4,99€ в месяц; до 01.12.2026 бесплатно; REST API, совместимый с SAPI-SK"
       },
       "flags": { "freeReceive": true, "apiOnFree": null, "cors": false, "primaryTest": false }
     },
@@ -57,7 +62,8 @@
       "auth": null, "baseUrl": { "prod": null, "sandbox": null }, "sandboxCredentials": null, "registerUrl": null, "pricingUrl": null,
       "tariff": {
         "sk": "Zadarmo prijímanie a 10 odoslaných mesačne; 4,90 €, 12,90 € a od 49 € mesačne; API od plánu 4,90 €",
-        "en": "Free: receiving and 10 sent per month; 4.90 €, 12.90 € and from 49 € per month; API from the 4.90 € plan"
+        "en": "Free: receiving and 10 sent per month; 4.90€, 12.90€ and from 49€ per month; API from the 4.90€ plan",
+        "ru": "Бесплатно приём и 10 отправок в месяц; 4,90€, 12,90€ и от 49€ в месяц; API начиная с тарифа за 4,90€"
       },
       "flags": { "freeReceive": true, "apiOnFree": false, "cors": false, "primaryTest": false }
     },
@@ -66,7 +72,8 @@
       "auth": "API_KEY_HEADER", "baseUrl": { "prod": null, "sandbox": null }, "sandboxCredentials": "account", "registerUrl": null, "pricingUrl": null,
       "tariff": {
         "sk": "Zadarmo s API: 5 odoslaných a 5 prijatých mesačne, potom 0,16 € za faktúru; od 12 € mesačne",
-        "en": "Free with API: 5 sent and 5 received per month, then 0.16 € per invoice; from 12 € per month"
+        "en": "Free with API: 5 sent and 5 received per month, then 0.16€ per invoice; from 12€ per month",
+        "ru": "Бесплатно с API: 5 отправленных и 5 полученных в месяц, далее 0,16€ за счёт; от 12€ в месяц"
       },
       "flags": { "freeReceive": true, "apiOnFree": true, "cors": true, "primaryTest": false }
     },
@@ -75,7 +82,8 @@
       "auth": "CLIENT_CREDENTIALS_TO_JWT", "baseUrl": { "prod": null, "sandbox": null }, "sandboxCredentials": null, "registerUrl": null, "pricingUrl": null,
       "tariff": {
         "sk": "Peppol Box na prijímanie zadarmo (pre neplatiteľov DPH); platené plány a API sa pripravujú",
-        "en": "Peppol Box for receiving free (for non-VAT payers); paid plans and API in preparation"
+        "en": "Peppol Box for receiving free (for non-VAT payers); paid plans and API in preparation",
+        "ru": "Peppol Box для приёма бесплатно (для неплательщиков НДС); платные тарифы и API готовятся"
       },
       "flags": { "freeReceive": true, "apiOnFree": false, "cors": false, "primaryTest": false }
     },
@@ -84,7 +92,8 @@
       "auth": null, "baseUrl": { "prod": null, "sandbox": null }, "sandboxCredentials": null, "registerUrl": null, "pricingUrl": null,
       "tariff": {
         "sk": "eFakturácia v bezplatnom pláne; 9,90 € mesačne s vyťažovaním dokladov",
-        "en": "E-invoicing on the free plan; 9.90 € per month with document recognition"
+        "en": "E-invoicing on the free plan; 9.90€ per month with document recognition",
+        "ru": "Электронные счета в бесплатном тарифе; 9,90€ в месяц с распознаванием документов"
       },
       "flags": { "freeReceive": true, "apiOnFree": null, "cors": false, "primaryTest": false }
     },
@@ -94,7 +103,8 @@
       "sources": ["https://peppol.verteco.digital/en/faq"], "sandboxCredentials": "public", "registerUrl": null, "pricingUrl": null,
       "tariff": {
         "sk": "Prijímanie zadarmo (PDF a XML aj e-mailom); odosielanie z portálu, zo súboru alebo cez API; API 2 € mesačne za IČO len v mesiacoch s odoslaním",
-        "en": "Receiving free (PDF and XML also by e-mail); sending from the portal, from a file or via API; API 2 € per month per company only in months with sending"
+        "en": "Receiving free (PDF and XML also by e-mail); sending from the portal, from a file or via API; API 2€ per month per company only in months with sending",
+        "ru": "Приём бесплатно (PDF и XML также по электронной почте); отправка с портала, из файла или через API; API 2€ в месяц за IČO только в месяцы с отправкой"
       },
       "flags": { "freeReceive": true, "apiOnFree": false, "cors": false, "primaryTest": true }
     },
@@ -103,56 +113,57 @@
       "auth": "API_KEY_HEADER", "baseUrl": { "prod": null, "sandbox": null }, "sandboxCredentials": "account_starts_in_sandbox", "registerUrl": null, "pricingUrl": null,
       "tariff": {
         "sk": "Prijímanie zadarmo; 3 € mesačne za 300 odoslaní",
-        "en": "Receiving free; 3 € per month for 300 sent documents"
+        "en": "Receiving free; 3€ per month for 300 sent documents",
+        "ru": "Приём бесплатно; 3€ в месяц за 300 отправок"
       },
       "flags": { "freeReceive": true, "apiOnFree": false, "cors": false, "primaryTest": false, "fallback": true }
     },
     {
       "id": "digitalna-postarka", "name": "Digitálna poštárka (Codebase)", "efsk": null, "protocol": "NATIVE", "api": "AVAILABLE", "sapiSk": "UNKNOWN", "adapter": null, "segment": "SMALL",
       "auth": null, "baseUrl": { "prod": null, "sandbox": null }, "sandboxCredentials": null, "registerUrl": null, "pricingUrl": null,
-      "tariff": { "sk": "Vlastné zdokumentované API; cenník neoverený", "en": "Own documented API; prices not verified" },
+      "tariff": { "sk": "Vlastné zdokumentované API; cenník neoverený", "en": "Own documented API; prices not verified", "ru": "Собственный документированный API; прайс-лист не проверен" },
       "flags": { "freeReceive": null, "apiOnFree": null, "cors": false, "primaryTest": false }
     },
     {
       "id": "editel", "name": "Editel", "efsk": null, "protocol": "SAPI_SK", "api": "ANNOUNCED", "sapiSk": "ANNOUNCED", "adapter": "sapi-sk", "segment": "ERP",
       "auth": "CLIENT_CREDENTIALS_TO_JWT", "baseUrl": { "prod": null, "sandbox": null }, "sandboxCredentials": null, "registerUrl": null, "pricingUrl": null,
-      "tariff": { "sk": "Pre väčšie firmy cez ERP; podpora SAPI-SK ohlásená", "en": "For larger firms through their ERP; SAPI-SK support announced" },
+      "tariff": { "sk": "Pre väčšie firmy cez ERP; podpora SAPI-SK ohlásená", "en": "For larger firms through their ERP; SAPI-SK support announced", "ru": "Для более крупных фирм через их ERP; объявлена поддержка SAPI-SK" },
       "flags": { "freeReceive": null, "apiOnFree": null, "cors": false, "primaryTest": false }
     },
     {
       "id": "softip", "name": "SOFTIP", "efsk": null, "protocol": "SAPI_SK", "api": "UNKNOWN", "sapiSk": "YES", "adapter": "sapi-sk", "segment": "ERP",
       "auth": "CLIENT_CREDENTIALS_TO_JWT", "baseUrl": { "prod": null, "sandbox": null }, "sandboxCredentials": null, "registerUrl": null, "pricingUrl": null,
-      "tariff": { "sk": "Pre väčšie firmy cez ERP", "en": "For larger firms through their ERP" },
+      "tariff": { "sk": "Pre väčšie firmy cez ERP", "en": "For larger firms through their ERP", "ru": "Для более крупных фирм через их ERP" },
       "flags": { "freeReceive": null, "apiOnFree": null, "cors": false, "primaryTest": false }
     },
     {
       "id": "ecosio", "name": "ecosio", "efsk": null, "protocol": "NATIVE", "api": "UNKNOWN", "sapiSk": "UNKNOWN", "adapter": null, "segment": "ERP",
       "auth": null, "baseUrl": { "prod": null, "sandbox": null }, "sandboxCredentials": null, "registerUrl": null, "pricingUrl": null,
-      "tariff": { "sk": "Pre väčšie firmy cez ERP", "en": "For larger firms through their ERP" },
+      "tariff": { "sk": "Pre väčšie firmy cez ERP", "en": "For larger firms through their ERP", "ru": "Для более крупных фирм через их ERP" },
       "flags": { "freeReceive": null, "apiOnFree": null, "cors": false, "primaryTest": false }
     },
     {
       "id": "seyfor", "name": "Seyfor", "efsk": null, "protocol": "NATIVE", "api": "UNKNOWN", "sapiSk": "UNKNOWN", "adapter": null, "segment": "ERP",
       "auth": null, "baseUrl": { "prod": null, "sandbox": null }, "sandboxCredentials": null, "registerUrl": null, "pricingUrl": null,
-      "tariff": { "sk": "Pre väčšie firmy cez ERP", "en": "For larger firms through their ERP" },
+      "tariff": { "sk": "Pre väčšie firmy cez ERP", "en": "For larger firms through their ERP", "ru": "Для более крупных фирм через их ERP" },
       "flags": { "freeReceive": null, "apiOnFree": null, "cors": false, "primaryTest": false }
     },
     {
       "id": "billit", "name": "Billit", "efsk": null, "protocol": "NATIVE", "api": "UNKNOWN", "sapiSk": "UNKNOWN", "adapter": null, "segment": "FOREIGN",
       "auth": null, "baseUrl": { "prod": null, "sandbox": null }, "sandboxCredentials": null, "registerUrl": null, "pricingUrl": null,
-      "tariff": { "sk": "Zahraničný akreditovaný poskytovateľ, od 6,90 € mesačne; pre firmy fakturujúce vo viacerých krajinách", "en": "Foreign accredited provider, from 6.90 € per month; for firms invoicing in several countries" },
+      "tariff": { "sk": "Zahraničný akreditovaný poskytovateľ, od 6,90 € mesačne; pre firmy fakturujúce vo viacerých krajinách", "en": "Foreign accredited provider, from 6.90€ per month; for firms invoicing in several countries", "ru": "Иностранный аккредитованный провайдер, от 6,90€ в месяц; для фирм, выставляющих счета в нескольких странах" },
       "flags": { "freeReceive": null, "apiOnFree": null, "cors": false, "primaryTest": false }
     },
     {
       "id": "qvalia", "name": "Qvalia", "efsk": null, "protocol": "NATIVE", "api": "UNKNOWN", "sapiSk": "UNKNOWN", "adapter": null, "segment": "FOREIGN",
       "auth": null, "baseUrl": { "prod": null, "sandbox": null }, "sandboxCredentials": null, "registerUrl": null, "pricingUrl": null,
-      "tariff": { "sk": "Zahraničný akreditovaný poskytovateľ, od 9 € mesačne; pre firmy fakturujúce vo viacerých krajinách", "en": "Foreign accredited provider, from 9 € per month; for firms invoicing in several countries" },
+      "tariff": { "sk": "Zahraničný akreditovaný poskytovateľ, od 9 € mesačne; pre firmy fakturujúce vo viacerých krajinách", "en": "Foreign accredited provider, from 9€ per month; for firms invoicing in several countries", "ru": "Иностранный аккредитованный провайдер, от 9€ в месяц; для фирм, выставляющих счета в нескольких странах" },
       "flags": { "freeReceive": null, "apiOnFree": null, "cors": false, "primaryTest": false }
     },
     {
-      "id": "sapi-sk", "name": "Iný poskytovateľ (SAPI-SK)", "efsk": null, "protocol": "SAPI_SK", "api": "AVAILABLE", "sapiSk": "YES", "adapter": "sapi-sk", "segment": "SMALL",
+      "id": "sapi-sk", "name": "Iný poskytovateľ (SAPI-SK)", "names": { "ru": "Другой провайдер (SAPI-SK)", "en": "Other provider (SAPI-SK)" }, "efsk": null, "protocol": "SAPI_SK", "api": "AVAILABLE", "sapiSk": "YES", "adapter": "sapi-sk", "segment": "SMALL",
       "auth": "CLIENT_CREDENTIALS_TO_JWT", "baseUrl": { "prod": null, "sandbox": null }, "customBaseUrl": true, "sandboxCredentials": null, "registerUrl": "https://www.sapi-sk.sk/", "pricingUrl": null,
-      "tariff": { "sk": "Podľa cenníka poskytovateľa", "en": "By the provider's price list" },
+      "tariff": { "sk": "Podľa cenníka poskytovateľa", "en": "By the provider's price list", "ru": "По прайс-листу провайдера" },
       "flags": { "freeReceive": null, "apiOnFree": null, "cors": false, "primaryTest": false }
     }
   ]

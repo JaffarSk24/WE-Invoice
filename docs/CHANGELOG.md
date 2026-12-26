@@ -9,6 +9,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - The cash journal and the records with flat expenses split such a purchase into the deducted VAT, the tax cost (50%, 80% or another share) and what is no tax cost.
 - The VAT reports warn of a purchase with fuel or another cost of a car that waits in the Inbox while nobody told how the car is used: until then its whole VAT is deducted.
 - The VAT return fills rows 20 to 23 (tax charged by a domestic supplier, tax paid on import), 24 and 25 (corrections under § 25) and 28 (corrected deduction under § 53).
+- The change log shows field names, statuses, dates and devices in words and is searched by them; units in the editor, Peppol providers and codes in payment notes are shown in words of the interface language.
+
+### Changed (26 December)
+- The Russian texts name the VAT screens, the cash journal and the e-invoice group in Russian, with the Slovak name in brackets in the title of the screen. One term for one thing, as in the glossary.
 
 ### Fixed (26 December)
 - The VAT return wrote the own liability to row 31 and the excess deduction to row 32 of the form in force since 1 July 2025; they belong to rows 32 and 33. Corrections of issued and received invoices went into the rows of ordinary supplies and deductions instead of rows 24, 25 and 28, and supplies under domestic reverse charge into row 15, which is for exports.

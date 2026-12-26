@@ -40,10 +40,18 @@ export function credentialFields(provider) {
   }
 }
 
-/** Tariff text in the interface language, Slovak when there is no English one. */
+// Slovak and Czech read the Slovak text, Russian its own, every other language the English one.
+const textLang = (lang) => (lang === 'sk' || lang === 'cs' ? 'sk' : lang === 'ru' ? 'ru' : 'en');
+
+/** Tariff text in the interface language, Slovak when there is none in it. */
 export function tariffText(provider, lang) {
   const t = provider?.tariff || {};
-  return (lang === 'sk' || lang === 'cs' ? t.sk : t.en) || t.sk || '';
+  return t[textLang(lang)] || t.sk || '';
+}
+
+/** The name of a provider in the interface language. Only entries that are not a company name have their own texts. */
+export function providerName(provider, lang) {
+  return provider?.names?.[textLang(lang)] || provider?.name || '';
 }
 
 /** A custom SAPI-SK base URL must be https without credentials, query or fragment. */

@@ -9,6 +9,7 @@ import { createStore, memoryAdapter } from '../../store/index.js';
 import { emit } from '../../events.js';
 import { setPref, resetPrefsCache } from '../../prefs.js';
 import { resetSearchCache } from '../search/engine.js';
+import { t } from '../../i18n/index.js';
 import { renderReports, REPORT_TABS } from './index.js';
 import { barChart, niceScale } from './chart.js';
 import { renderTrash } from './trash.js';
@@ -161,8 +162,30 @@ describe('recycle bin and change log screens', () => {
     renderAudit(root);
     const rows = root.querySelectorAll('.report-table tbody tr');
     expect(rows).toHaveLength(1);
-    expect(rows[0].textContent).toContain('DRAFT');
+    // The stored codes are read out as words.
+    expect(rows[0].textContent).toContain(t('status.DRAFT'));
+    expect(rows[0].textContent).not.toContain('DRAFT');
     expect(describeChange({ field: 'lines' })).not.toBe('lines');
     expect(describeChange({ field: 'someNewField' })).toBe('someNewField');
+    expect(describeChange({ field: 'peppol' })).not.toBe('peppol');
+    expect(describeChange({ field: 'dueDate', from: null, to: '2026-10-18' })).not.toContain('2026-10-18');
+  });
+
+  it('finds a line of the log by the words shown and by the code', async () => {
+    const store = await openStore();
+    await store.insert('auditLog', { at: '2026-10-18T08:00:00.000Z', action: 'UPDATE', entity: 'Document', entityId: 'd1', device: 'web', changes: [{ field: 'vs' }] });
+    await store.insert('auditLog', { at: '2026-10-18T09:00:00.000Z', action: 'UPDATE', entity: 'Contact', entityId: 'c1', device: 'mac', changes: [{ field: 'phone' }] });
+    window.location.hash = '#/audit';
+    const root = document.createElement('main');
+    renderAudit(root);
+    const search = root.querySelector('.filter-row input');
+    for (const text of [t('reports.audit.fieldName.vs'), t('reports.audit.deviceName.web'), 'vs']) {
+      search.value = text;
+      search.dispatchEvent(new window.Event('input', { bubbles: true }));
+      await new Promise(resolve => setTimeout(resolve, 200));
+      const rows = root.querySelectorAll('.report-table tbody tr');
+      expect(rows, text).toHaveLength(1);
+      expect(rows[0].textContent).toContain(t('reports.audit.fieldName.vs'));
+    }
   });
 });

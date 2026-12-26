@@ -15,6 +15,7 @@ import { money, day } from '../shared/format.js';
 import { openEkasaDialog } from './ekasa-dialog.js';
 import { openEditDialog } from './edit-dialog.js';
 import { printOffset } from './offset-print.js';
+import { paymentNote } from '../../../components/payment-note.js';
 
 const SALES = new Set(['INVOICE', 'PROFORMA', 'ADVANCE_TAX_DOC', 'DEBIT_NOTE', 'SELF_BILLING', 'SALES_RECEIPT']);
 
@@ -70,7 +71,7 @@ export function openPaymentActions(ctx, docId, paymentId) {
     title: t('payments.actions', { number: doc.number || '' }),
     body: h('div', {},
       h('p', {}, `${day(payment.date)}: ${amount}, ${t(`payments.method.${payment.method}`)}`),
-      payment.note ? h('p', { class: 'muted' }, payment.note) : null,
+      paymentNote(payment) ? h('p', { class: 'muted' }, paymentNote(payment)) : null,
       payment.ekasaReceiptId ? h('p', { class: 'muted' }, `${t('bank.ekasa.receiptId')}: ${payment.ekasaReceiptId}`) : null,
       payment.ekasaOkp ? h('p', { class: 'muted' }, `${t('bank.ekasa.okp')}: ${payment.ekasaOkp}`) : null,
       payment.source === 'BANK_IMPORT' ? h('p', { class: 'field-hint' }, t('payments.removeBank')) : null),
