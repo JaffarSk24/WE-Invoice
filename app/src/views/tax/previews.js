@@ -4,6 +4,7 @@
 import { h, icon } from '../../ui/dom.js';
 import { t } from '../../i18n/index.js';
 import { buildKv, buildSv, buildVatReturn, FILING_TYPES, getLegislation, parseTaxPeriod } from '@we-invoice/core';
+import { formatDate } from '../../components/dates.js';
 import { showToast, showError } from '../../ui/toast.js';
 import { simpleTable, money, documentLink } from './parts.js';
 import { checkVies } from './actions.js';
@@ -17,7 +18,7 @@ function kvColumns(section) {
   const deducted = { label: t('tax.records.deductible'), value: r => money(r.deductible), num: true };
   const party = (key, label) => ({ label: t(label), value: r => r[key] || '', nowrap: true });
   const number = { label: t('tax.records.number'), value: r => documentLink(r.kind, r.docId, r.number), nowrap: true };
-  const date = { label: t('tax.records.date'), value: r => r.date || '', nowrap: true };
+  const date = { label: t('tax.records.date'), value: r => formatDate(r.date), nowrap: true };
   switch (section) {
     case 'A1': return [party('buyer', 'tax.records.buyerVatId'), number, date, base, vat, rate];
     case 'A2': return [party('buyer', 'tax.records.buyerVatId'), number, date, base];

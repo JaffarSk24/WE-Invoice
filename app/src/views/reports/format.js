@@ -20,11 +20,13 @@ export function changeText(change) {
   return t('reports.changePct', { value: number });
 }
 
+// The months stand side by side under a chart: Russian and Ukrainian go without the word for the year ("г.", "р.").
 export function periodLabel(key) {
   if (/^\d{4}-Q[1-4]$/.test(key)) return t('reports.quarterLabel', { quarter: key.slice(6), year: key.slice(0, 4) });
   if (/^\d{4}-\d{2}$/.test(key)) {
     const [y, m] = key.split('-').map(Number);
-    return new Intl.DateTimeFormat(localeOf(currentLang()), { month: 'short', year: '2-digit', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, 1)));
+    return new Intl.DateTimeFormat(localeOf(currentLang()), { month: 'short', year: '2-digit', timeZone: 'UTC' })
+      .format(new Date(Date.UTC(y, m - 1, 1))).replace(/\s*[гр]\.$/u, '');
   }
   return key;
 }

@@ -14,6 +14,9 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Changed (26 December)
 - The Russian texts name the VAT screens, the cash journal and the e-invoice group in Russian, with the Slovak name in brackets in the title of the screen. One term for one thing, as in the glossary.
 
+### Fixed (26 December, after 0.1.27)
+- The preview of the control statement writes dates as the other screens do, and the Russian months under a chart of the reports no longer run together.
+
 ### Fixed (26 December)
 - The VAT return wrote the own liability to row 31 and the excess deduction to row 32 of the form in force since 1 July 2025; they belong to rows 32 and 33. Corrections of issued and received invoices went into the rows of ordinary supplies and deductions instead of rows 24, 25 and 28, and supplies under domestic reverse charge into row 15, which is for exports.
 - A rate valid on the tax point of a document but no longer in the period (20% and 10% before 2025) goes to the rows of today's standard and first reduced rate instead of stopping the return.

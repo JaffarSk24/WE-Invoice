@@ -9,7 +9,7 @@ import { createStore, memoryAdapter } from '../../store/index.js';
 import { emit } from '../../events.js';
 import { setPref, resetPrefsCache } from '../../prefs.js';
 import { resetSearchCache } from '../search/engine.js';
-import { t } from '../../i18n/index.js';
+import { t, setLanguage } from '../../i18n/index.js';
 import { renderReports, REPORT_TABS } from './index.js';
 import { barChart, niceScale } from './chart.js';
 import { renderTrash } from './trash.js';
@@ -86,11 +86,14 @@ describe('report helpers', () => {
     expect(safeFileName('predaj 2026/01: "Q1"')).toBe('predaj-2026-01-Q1-');
   });
 
-  it('resolves periods and formats period keys and changes', () => {
+  it('resolves periods and formats period keys and changes', async () => {
     expect(resolvePeriod({ preset: 'thisYear' }, '2026-10-18')).toMatchObject({ from: '2026-01-01', to: '2026-12-31' });
     expect(resolvePeriod({ preset: 'custom', from: '2026-02-01', to: null })).toMatchObject({ from: '2026-02-01', to: null });
     expect(periodLabel('2026-Q3')).toContain('3');
     expect(periodLabel('2026')).toBe('2026');
+    await setLanguage('ru');
+    expect(periodLabel('2026-02')).toMatch(/26$/);
+    await setLanguage('sk');
     expect(changeText(null)).toBe('');
     expect(changeText('12.5')).toContain('12');
   });

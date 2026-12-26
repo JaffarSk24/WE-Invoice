@@ -171,6 +171,9 @@ describe('report screens', () => {
     const root = await show('kv');
     expect(root.querySelectorAll('.tax-section')).toHaveLength(9);
     expect(root.querySelector('.tax-section tbody').children).toHaveLength(5);
+    const shown = root.querySelector('.tax-section tbody').textContent;
+    expect(shown).toMatch(/\d{1,2}\. ?3\. ?2026/);
+    expect(shown).not.toMatch(/2026-03-\d{2}/);
     const download = buttonWithText(root, 'Stiahnuť XML');
     expect(download.disabled).toBe(false);
     download.click();
