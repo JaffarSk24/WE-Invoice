@@ -14,6 +14,9 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Changed (26 December)
 - The Russian texts name the VAT screens, the cash journal and the e-invoice group in Russian, with the Slovak name in brackets in the title of the screen. One term for one thing, as in the glossary.
 
+### Fixed (28 December, after 0.1.28)
+- The e-invoice provider is asked far less often when it no longer keeps the XML of a document sent outside the app: a number is asked only when it can belong to such a document, the nearest day first and once, instead of every open invoice every six hours. A number the provider refuses no longer holds up the state of the other invoices.
+
 ### Added (26 December, after 0.1.27)
 - The receipt scanner shows a frame to aim the QR code into, with the picture around it dimmed. It turns green when a receipt is taken and amber when the receipt is already known. Under the camera each receipt is listed with its seller, day and total, or that it waits for eKasa, is already in the books or was not read.
 - A receipt read by the camera is kept with a PDF of what eKasa holds of it (seller, items, total, VAT, time, receipt id and its QR code) instead of a frame of the video. While eKasa has not answered the frame stays, and the PDF takes its place with the answer. Photos taken with the button and files put in the Inbox are kept as they are.

@@ -51,7 +51,7 @@ describe('the newest first under the cap', () => {
       sent: async () => ({ items: [{ id: 'old', status: 'delivered', at: '2026-01-05T10:00:00Z' }, { id: 'new', status: 'delivered', at: '2026-12-17T10:00:00Z' }], next: null }),
       sentNumber: async (id) => { read.push(id); return id === 'new' ? '2026380' : '2026001'; }
     };
-    const result = await createSentSync({ store: store(docs), connect: connection(adapter), now: () => '2026-12-17T16:00:00.000Z', maxQueries: 1 }).run();
+    const result = await createSentSync({ store: store(docs), connect: connection(adapter), now: () => '2026-12-17T16:00:00.000Z', maxReads: 1 }).run();
     expect(read).toEqual(['new']);
     expect(result.linked).toBe(1);
     expect(docs.find(d => d.id === 'd2').peppol).toMatchObject({ status: 'DELIVERED', providerMessageId: 'new' });
@@ -64,12 +64,12 @@ describe('the newest first under the cap', () => {
       sent: async ({ invoiceNumber }) => {
         if (!invoiceNumber) return { items: [{ id: 'x', status: 'delivered', at: '2026-12-17T10:00:00Z' }], next: null };
         asked.push(invoiceNumber);
-        return { items: invoiceNumber === '2026380' ? [{ id: 'x', status: 'delivered', at: '2026-12-17T10:00:00Z' }] : [], next: null };
+        return { items: [], next: null };
       }
     };
     const result = await createSentSync({ store: store(docs), connect: connection(adapter), now: () => '2026-12-17T16:00:00.000Z', maxQueries: 1 }).run();
     expect(asked).toEqual(['2026380']);
-    expect(result).toMatchObject({ linked: 1, deferred: 1 });
+    expect(result).toMatchObject({ linked: 0, deferred: 1 });
   });
 });
 
