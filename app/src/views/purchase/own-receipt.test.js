@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createStore, memoryAdapter } from '../../store/index.js';
 import { intakeFile } from './intake.js';
-import { retryLookups } from './ekasa-queue.js';
+import { retryLookups, applyEkasaAnswer } from './ekasa-queue.js';
 import { candidatesFor } from '../../../../packages/core/payments/bank/match/candidates.js';
 import { saveDocument, recordPayment } from './review-actions.js';
 import { valuesOf } from './review-values.js';
@@ -211,5 +211,32 @@ describe('own receipt known only from the later answer of eKasa', () => {
     expect((await retry()).results[0]).toMatchObject({ own: true, paid: null });
     expect(store.get('documents', draft.id).status).toBe('TO_PROCESS');
     expect(store.get('documents', doc.id).payments[0].ekasaReceiptId).toBeUndefined();
+  });
+
+  // Versions before 0.1.30 kept the answer of an edited draft aside also when the receipt was the company's own.
+  const keptAside = async () => {
+    const draft = await wait();
+    return store.update('documents', draft.id, { number: 'typed', inbox: { ...draft.inbox, ekasaFound: ANSWER, ekasaLookup: { ...draft.inbox.ekasaLookup, state: 'DONE', nextAt: null } } });
+  };
+  const marked = (id) => {
+    const kept = store.get('documents', id);
+    expect(kept).toMatchObject({ status: 'TO_PROCESS', number: 'typed', inbox: { ownReceipt: true, warnings: ['OWN_EKASA_RECEIPT'] } });
+    expect(kept.inbox.ekasaFound).toBeUndefined();
+    return kept;
+  };
+
+  it('is marked, not rebuilt into an expense, when the user applies an answer kept aside', async () => {
+    const draft = await keptAside();
+    expect(await applyEkasaAnswer(store, draft, ANSWER, { force: true })).toMatchObject({ applied: false });
+    await expect(saveDocument(store, marked(draft.id), valuesOf(draft), { today })).rejects.toMatchObject({ code: 'OWN_EKASA_RECEIPT' });
+  });
+
+  it('is marked by the next run of the queue, and the answer about a supplier stays aside', async () => {
+    const draft = await keptAside();
+    const shop = await store.insert('documents', { ...draft, id: undefined, inbox: { ...draft.inbox, ekasaFound: { ...ANSWER, seller: { name: 'Obchod', ico: '35000001' } } } });
+    expect((await retry()).results).toEqual([]);
+    marked(draft.id);
+    expect(store.get('documents', shop.id).inbox).toMatchObject({ ekasaFound: { seller: { ico: '35000001' } } });
+    expect(store.get('documents', shop.id).inbox.ownReceipt).toBeUndefined();
   });
 });

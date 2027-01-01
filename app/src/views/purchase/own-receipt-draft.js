@@ -4,7 +4,7 @@
 // and the draft leaves the Inbox. Without one clear payment, or when the
 // user already worked with the draft, it stays
 // with the reason, and nothing confirms it as an expense.
-import { paymentForReceipt, withEkasaReceipt } from '@we-invoice/core';
+import { isOwnReceipt, paymentForReceipt, withEkasaReceipt } from '@we-invoice/core';
 import { draftFingerprint, isTransient } from './ekasa-lookup.js';
 import { dropFile } from './receipt-paper.js';
 
@@ -14,7 +14,8 @@ import { dropFile } from './receipt-paper.js';
  * @returns {Promise<string|null>} the id of the document whose payment took the receipt, or null when the draft stays
  */
 export async function ownReceiptAnswer(store, draft, data, { now, attachment = null, keep = false }) {
-  const { cameraFrame, ...inbox } = draft.inbox || {};
+  const { cameraFrame, ekasaFound, ...inbox } = draft.inbox || {};
+  void ekasaFound;
   const attachments = (draft.attachments || []).map(a => (attachment && a.id === cameraFrame ? attachment : a));
   // A draft with a payment, a voucher or a note of the user is work that must not disappear with it.
   const paid = (draft.payments || []).length || draft.note || store.list('documents').some(d => d.paysDocId === draft.id);
@@ -31,4 +32,14 @@ export async function ownReceiptAnswer(store, draft, data, { now, attachment = n
   }
   if (attachment) await dropFile(cameraFrame);
   return hit ? hit.doc.id : null;
+}
+
+/**
+ * Marks the Inbox drafts that hold the company's own receipt as an answer kept aside: versions before 0.1.30 kept it there like a receipt
+ * of a supplier. The draft stays, with what the user typed.
+ */
+export async function markOwnAnswersKeptAside(store, now) {
+  const company = store.company();
+  const own = store.list('documents').filter(d => d.status === 'TO_PROCESS' && !d.deleted && d.inbox?.ekasaFound && !d.inbox.ownReceipt && isOwnReceipt(d.inbox.ekasaFound, company));
+  for (const doc of own) await ownReceiptAnswer(store, doc, doc.inbox.ekasaFound, { now, keep: true });
 }

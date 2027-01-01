@@ -7,7 +7,7 @@
 import { recognizeEkasaReceipt, mergeRecognitions, draftFromRecognition, findSupplierContact, findReceiptDuplicate, isOwnReceipt } from '@we-invoice/core';
 import { fetchEkasaReceipt } from './ekasa.js';
 import { nextAttempt, compactRecognition, storedRecognition, draftFingerprint } from './ekasa-lookup.js';
-import { ownReceiptAnswer } from './own-receipt-draft.js';
+import { ownReceiptAnswer, markOwnAnswersKeptAside } from './own-receipt-draft.js';
 import { readyItems } from './receipt-items.js';
 import { paperForFrame, dropFile } from './receipt-paper.js';
 import { todayLocal } from '../../components/dates.js';
@@ -49,6 +49,11 @@ const offline = () => typeof navigator !== 'undefined' && navigator && navigator
  * @returns {Promise<{doc: object, applied: boolean, recognition: object|null}>} applied: the draft was rebuilt from the answer
  */
 export async function applyEkasaAnswer(store, doc, data, { now = new Date(), today = todayLocal(), lineName = '', force = false, attachment = null } = {}) {
+  if (isOwnReceipt(data, store.company())) {
+    // Income: marked as the company's own receipt, never rebuilt into an expense.
+    await ownReceiptAnswer(store, doc, data, { now, attachment, keep: true });
+    return { doc: store.get('documents', doc.id), applied: false, recognition: null };
+  }
   const lookup = { ...lookupOf(doc), state: 'DONE', nextAt: null, lastError: null, readAt: now.toISOString() };
   const { cameraFrame, ...inbox } = doc.inbox || {};
   const attachments = (doc.attachments || []).map(a => (attachment && a.id === cameraFrame ? attachment : a));
@@ -102,6 +107,7 @@ let running = null;
 let queued = null;
 
 async function runQueue({ store, transport, now, wait, lineName, online, paper }) {
+  await markOwnAnswersKeptAside(store, now());
   if (offline()) return [];
   const due = pendingLookups(store.list('documents'), now(), { online });
   const results = [];
