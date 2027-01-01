@@ -151,6 +151,8 @@ test('several statements at once: an overlapping movement is stored once', async
 });
 
 test('import a CSV statement, match it and the invoice is paid', async ({ page }) => {
+  // The list of payments opens on the current year, the one of the statement.
+  await page.clock.setFixedTime(new Date('2026-10-18T10:00:00+02:00'));
   await openBank(page);
 
   await importStatement(page);

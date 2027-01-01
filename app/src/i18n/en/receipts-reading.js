@@ -34,6 +34,8 @@ export default {
   'receipts.reason.EKASA_RECEIPT_NOT_FOUND': 'eKasa does not know this receipt yet (the register has not sent it). It is asked again.',
   'receipts.reason.RATE_LIMITED': 'eKasa refused too many questions at once. It is asked again.',
   'receipts.reason.TOO_MANY_REQUESTS': 'eKasa refused too many questions at once. It is asked again.',
+  'receipts.reason.OWN_EKASA_RECEIPT': 'This is an eKasa receipt of your own company, so it is income, not an expense. Open the invoice (record its payment first if there is none yet), click eKasa receipt under Payments and load it there, then delete this entry.',
+  'errors.OWN_EKASA_RECEIPT': 'This is an eKasa receipt of your own company, so it is income, not an expense. Open the invoice (record its payment first if there is none yet), click eKasa receipt under Payments and load it there, then delete this entry.',
   'receipts.reason.SUPPLIER_IS_OWN_COMPANY': 'The seller on the document is your own company: check that it is a received document.',
   'receipts.reason.QR_UNREADABLE': 'The QR code of the receipt could not be read.',
   'receipts.review.ekasaRetry': 'Ask eKasa again',

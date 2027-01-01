@@ -55,11 +55,11 @@ describe('own eKasa receipts', () => {
   });
 
   it('says so when no payment or several payments fit, and writes nothing', async () => {
-    const none = await intakeFile(pdf, { store, transport: transport(), today: '2026-12-01', readFile: reader });
+    const none = await intakeFile(pdf, { store, transport: transport(), today: '2026-12-01', readFile: reader, offerReceiptPayment: async () => false });
     expect(none.receipt).toMatchObject({ linked: null, candidates: 0 });
     await invoice('1', [cash('a', '400.00', '2026-11-03')]);
     await invoice('2', [cash('b', '400.00', '2026-11-03')]);
-    const two = await intakeFile(pdf, { store, transport: transport(), today: '2026-12-01', readFile: reader });
+    const two = await intakeFile(pdf, { store, transport: transport(), today: '2026-12-01', readFile: reader, offerReceiptPayment: async () => false });
     expect(two.receipt).toMatchObject({ linked: null, candidates: 2 });
     expect(store.list('documents').every(d => d.payments.every(p => !p.ekasaReceiptId))).toBe(true);
   });

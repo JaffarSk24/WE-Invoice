@@ -19,9 +19,9 @@ async function defaultReader(file, options) {
  * checked: the receipt check answered (the amount and time are known).
  * Throws EKASA_RECEIPT_UNREADABLE when the file has no receipt ID.
  */
-export async function readReceiptFile(file, { transport = null, readFile = defaultReader, read = null } = {}) {
+export async function readReceiptFile(file, { transport = null, readFile = defaultReader } = {}) {
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const content = read || await readFile({ name: file.name, type: file.type, bytes }, {});
+  const content = await readFile({ name: file.name, type: file.type, bytes }, {});
   const found = content.found || {};
   const identity = receiptIdentity({ qr: found.qr || [], text: [found.text, found.ocrText].filter(Boolean).join('\n') });
   if (!identity) throw new CoreError('EKASA_RECEIPT_UNREADABLE', `${file.name} has no eKasa receipt id`);

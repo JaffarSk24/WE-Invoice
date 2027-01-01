@@ -32,6 +32,9 @@ export function partyOf(document) {
   return FROM_SUPPLIER.has(document.kind) ? document.seller : document.buyer;
 }
 
+// A receipt of the company's own register that waits in the Inbox is income: no money going out pays it.
+const ownIncome = (doc) => Boolean(doc.inbox && doc.inbox.ownReceipt);
+
 /** Still open amount (positive), less what `pending` already reserves. */
 export function openAmount(document, pending = new Map()) {
   const due = round(abs(amountDue(document)), 2);
@@ -57,7 +60,7 @@ export function candidatesFor(tx, documents, contacts = [], pending = new Map())
   const byId = new Map((contacts || []).map(c => [c.id, c]));
   const out = [];
   for (const doc of documents || []) {
-    if (doc.deleted || CLOSED.has(doc.status) || !isPayable(doc.kind) || !kindFitsDirection(doc.kind, direction)) continue;
+    if (doc.deleted || CLOSED.has(doc.status) || ownIncome(doc) || !isPayable(doc.kind) || !kindFitsDirection(doc.kind, direction)) continue;
     if (doc.currency && tx.currency && doc.currency !== tx.currency) continue;
     const open = openAmount(doc, pending);
     if (cmp(open, '0') <= 0 || isZero(open)) continue;
@@ -80,7 +83,7 @@ export function recordedFor(tx, documents, contacts = [], taken = new Set()) {
   const byId = new Map((contacts || []).map(c => [c.id, c]));
   const out = [];
   for (const doc of documents || []) {
-    if (doc.deleted || CLOSED.has(doc.status) || !isPayable(doc.kind) || !kindFitsDirection(doc.kind, direction)) continue;
+    if (doc.deleted || CLOSED.has(doc.status) || ownIncome(doc) || !isPayable(doc.kind) || !kindFitsDirection(doc.kind, direction)) continue;
     if (doc.currency && tx.currency && doc.currency !== tx.currency) continue;
     for (const p of doc.payments || []) {
       if (p.bankTxId || p.source === 'BANK_IMPORT' || p.source === 'CASH' || p.method === 'OFFSET' || taken.has(p.id)) continue;

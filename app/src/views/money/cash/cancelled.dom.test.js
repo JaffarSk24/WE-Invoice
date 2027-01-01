@@ -3,7 +3,7 @@
 // lists them in place, struck through and marked, without touching the
 // receipts, expenses or balance, and is remembered; the CSV export
 // carries them, marked, only while the screen shows them.
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, beforeAll, afterAll, vi } from 'vitest';
 import { createStore, memoryAdapter } from '../../../store/index.js';
 import { resetPrefsCache, getPrefs, setPref } from '../../../prefs.js';
 import { localDate } from '@we-invoice/core';
@@ -40,6 +40,10 @@ const toggle = (root) => root.querySelector('.cash-show-cancelled input');
 const summary = (root) => root.querySelector('.cash-summary').textContent;
 const button = (root, label) => [...root.querySelectorAll('.view-actions button')].find(b => b.textContent.includes(label));
 const settle = () => new Promise(resolve => setTimeout(resolve, 20));
+
+// The numbers of the vouchers carry the year.
+beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-18T10:00:00+02:00') }); });
+afterAll(() => vi.useRealTimers());
 
 beforeEach(() => { document.body.innerHTML = ''; localStorage.clear(); resetPrefsCache(); setPref('density', 'comfortable'); saved.length = 0; });
 

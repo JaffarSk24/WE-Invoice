@@ -11,6 +11,7 @@ import { navigate } from '../../router.js';
 import { createTable } from '../../components/table.js';
 import { emptyState } from '../../components/empty-state.js';
 import { todayLocal } from '../../components/dates.js';
+import { formatAmount } from '../../components/decimal.js';
 import { isDemo } from '../shell/demo-mode.js';
 import { createDropZone } from './drop-zone.js';
 import { inboxColumns } from './columns.js';
@@ -42,13 +43,14 @@ function ownReceiptToast(receipt) {
     showToast(t('purchase.inbox.ownReceiptLinked', { number: receipt.linked.doc.number || '' }), { type: 'success' });
     return;
   }
-  showToast(t(receipt.candidates > 1 ? 'purchase.inbox.ownReceiptChoose' : 'purchase.inbox.ownReceiptNoPayment'), { type: 'info', duration: 12000 });
+  const message = ['purchase.inbox.ownReceiptNoPayment', 'purchase.inbox.ownReceiptOtherDay'][receipt.candidates] || 'purchase.inbox.ownReceiptChoose';
+  showToast(t(message), { type: 'info', duration: 12000 });
 }
 
 // The file is the register receipt of an invoice already read: the user decides whether it is that invoice's payment.
-function offerReceiptPayment(found, invoice) {
-  const amount = `${found.payment.amount} ${invoice.currency || 'EUR'}`;
-  return confirmDialog(t('purchase.inbox.receiptOfInvoice', { number: invoice.number || '', amount }), { okLabel: t('purchase.inbox.receiptAsPayment') });
+function offerReceiptPayment(found, invoice, { own = false } = {}) {
+  const amount = formatAmount(found.payment.amount, invoice.currency || 'EUR');
+  return confirmDialog(t(own ? 'purchase.inbox.ownReceiptOffer' : 'purchase.inbox.receiptOfInvoice', { number: invoice.number || '', amount }), { okLabel: t('purchase.inbox.receiptAsPayment') });
 }
 
 // The line of a document read without items is booked text: it goes into the accountant's export, so it is in the company's document language.
@@ -80,7 +82,7 @@ async function intakeOne(store, file, { transport, progressList, lineName, known
       return { doc: null, failed: false, state: 'known', before: store.get('documents', duplicateOf) };
     }
     if (invoicePayment) {
-      showToast(t('purchase.inbox.receiptPaid', { number: invoicePayment.doc?.number || '', amount: invoicePayment.payment.amount }), { type: 'success' });
+      showToast(t('purchase.inbox.receiptPaid', { number: invoicePayment.doc?.number || '', amount: formatAmount(invoicePayment.payment.amount, invoicePayment.doc?.currency || 'EUR') }), { type: 'success' });
       return { doc: null, failed: false, state: 'payment' };
     }
     if (receipt) {
@@ -90,7 +92,9 @@ async function intakeOne(store, file, { transport, progressList, lineName, known
     // Several receipts in one file: each is a document of its own.
     if (more.length) showToast(t('receipts.inbox.several', { count: more.length + 1 }), { type: 'info', duration: 8000 });
     const waiting = [doc, ...more.map(m => m.doc)].some(d => d.inbox?.ekasaLookup?.state === 'PENDING');
-    if (warnings.length || more.some(m => m.warnings.length)) showToast(t(waiting ? 'receipts.inbox.ekasaLater' : 'purchase.inbox.ekasaFailed'), { type: 'info' });
+    const all = [...warnings, ...more.flatMap(m => m.warnings)];
+    if (all.includes('OWN_EKASA_RECEIPT')) showToast(t('receipts.reason.OWN_EKASA_RECEIPT'), { type: 'info', duration: 12000 });
+    if (all.some(w => w !== 'OWN_EKASA_RECEIPT')) showToast(t(waiting ? 'receipts.inbox.ekasaLater' : 'purchase.inbox.ekasaFailed'), { type: 'info' });
     return { doc, failed: false, state: 'read', more: more.map(m => m.doc) };
   } catch (e) {
     showError(e, 'errors.INBOX_READ_FAILED');

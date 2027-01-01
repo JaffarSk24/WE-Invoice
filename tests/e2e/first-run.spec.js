@@ -9,7 +9,7 @@ import { COMPANY } from './sales-crm-helpers.js';
 test('first run: sample data, the wizard, the first invoice and its PDF', async ({ page }) => {
   test.setTimeout(120_000);
   const { number } = await firstRun(page);
-  expect(number).toMatch(/^FA2026/);
+  expect(number).toMatch(new RegExp(`^FA${new Date().getFullYear()}`));
 
   // The sample data are gone; only the real company is left.
   await page.goto('./#/invoices');

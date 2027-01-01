@@ -69,7 +69,7 @@ describe('the file of a receipt read by the camera', () => {
 
   it('is kept with the invoice when the receipt is one of the company itself', async () => {
     const own = { ...ANSWER, seller: { name: company.name, ico: company.ico, dic: company.dic } };
-    const { receipt } = await scan(own);
+    const { receipt } = await scan(own, { offerReceiptPayment: async () => false });
     expect(receipt).toMatchObject({ linked: null, data: { file: { type: 'application/pdf' } } });
   });
 });

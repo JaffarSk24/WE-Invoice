@@ -38,6 +38,8 @@ async function build(name, { text, qr = null, files = null }) {
 
 await build('sk-invoice-simple', { text: readFileSync(here('text/sk-invoice-simple.txt'), 'utf8'), qr: payloads['pbs-accounting'] });
 await build('sk-receipt-ekasa', { text: readFileSync(here('text/sk-receipt-ekasa.txt'), 'utf8'), qr: payloads['ekasa-online'] });
+// A receipt of the company of the end-to-end tests for the cash payment of its own invoice.
+await build('sk-receipt-own-vrp2', { text: readFileSync(here('text/sk-receipt-own-vrp2.txt'), 'utf8'), qr: 'V-0123456789ABCDEF0123456789ABCDEF' });
 await build('sk-invoice-multirate', { text: readFileSync(here('text/sk-invoice-multirate.txt'), 'utf8') });
 await build('de-invoice-zugferd', {
   text: readFileSync(here('text/de-invoice.txt'), 'utf8'),

@@ -11,7 +11,7 @@ import { amountField, dateField, selectField, textField } from '../../../compone
 import { autocomplete } from '../../../components/autocomplete.js';
 import { todayLocal } from '../../../components/dates.js';
 import { toInputText } from '../../../components/decimal.js';
-import { makePayment, addPayment, cashKindForPayment, ekasaNeeded, paymentParty, schema } from '@we-invoice/core';
+import { CoreError, makePayment, addPayment, cashKindForPayment, ekasaNeeded, paymentParty, schema } from '@we-invoice/core';
 import { moneyState } from '../shared/data.js';
 import { canWrite, guarded } from '../shared/write.js';
 import { money } from '../shared/format.js';
@@ -69,6 +69,8 @@ export function openRecordDialog(ctx, { docId = null } = {}) {
     m.close();
     const result = await guarded(async (store) => {
       const doc = store.get('documents', chosen.doc.id);
+      // The answer of eKasa may have told it while this window was open.
+      if (doc.inbox?.ownReceipt) throw new CoreError('OWN_EKASA_RECEIPT', 'a receipt of the own register is income, not an expense');
       const payment = makePayment(doc, { date: when, amount: value, method: method.value(), source: cash ? 'CASH' : 'MANUAL', cashBookId: book?.id || null, note: note.value() || null });
       await store.update('documents', doc.id, addPayment(doc, payment));
       await settleAdvances(store, doc.id);

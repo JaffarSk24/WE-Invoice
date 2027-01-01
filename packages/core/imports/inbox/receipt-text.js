@@ -73,12 +73,18 @@ function okpOf(text) {
   return groups.map(g => g.join('')).join('-');
 }
 
+/** The code of the cash register a receipt prints (17 digits), or null. */
+export function registerCodeOf(text) {
+  const m = plain(text).match(/kod\s+(?:pokladnice|orp)\s*:?\s*((?:\d[ \t]?){17})(?!\d)/i);
+  return m ? m[1].replace(/\D/g, '') : null;
+}
+
 // The rest of an offline receipt as printed: register code, time, number.
 function offlineDetails(text) {
   const t = plain(text);
   const out = {};
-  const code = t.match(/kod\s+(?:pokladnice|orp)\s*:?\s*((?:\d[ \t]?){17})(?!\d)/i);
-  if (code) out.cashRegisterCode = code[1].replace(/\D/g, '');
+  const code = registerCodeOf(text);
+  if (code) out.cashRegisterCode = code;
   const when = t.match(/(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
   if (when) {
     const p = (v) => String(v || '0').padStart(2, '0');

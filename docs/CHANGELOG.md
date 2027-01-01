@@ -14,6 +14,11 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Changed (26 December)
 - The Russian texts name the VAT screens, the cash journal and the e-invoice group in Russian, with the Slovak name in brackets in the title of the screen. One term for one thing, as in the glossary.
 
+### Fixed (1 January 2027, after 0.1.29)
+- A receipt of the company's own cash register put in the Inbox while eKasa did not answer became an expense. It is now known by the register code printed on it, which holds the DIČ of its owner: it goes onto the recorded payment of the invoice it names, or is offered as that payment. In a file with several receipts it waits with the reason, cannot be confirmed or paid as an expense, and moves onto the payment when eKasa answers.
+- A register receipt that names an invoice ("Číslo faktúry") goes only to a payment of that invoice, never to one of another invoice for the same amount. A payment that already has a receipt takes no other, and a paid invoice is offered no second payment.
+- On a phone the button of a card in a list is its text beside the tick box, so a screen reader finds both.
+
 ### Fixed (28 December, after 0.1.28)
 - The e-invoice provider is asked far less often when it no longer keeps the XML of a document sent outside the app: a number is asked only when it can belong to such a document, the nearest day first and once, instead of every open invoice every six hours. A number the provider refuses no longer holds up the state of the other invoices.
 

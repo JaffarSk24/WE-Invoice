@@ -12,6 +12,7 @@ export { draftFromRecognition, draftLines, receivedTotals, supplierSnapshot, buy
 export { pickFieldValue, applyUserValue, learnTemplate, applyTemplateRegions, findSupplierContact } from './templates.js';
 export { PURCHASE_CATEGORIES, expenseCategory, documentCategory as expenseCategoryOf, withCategory as withExpenseCategory } from './categories.js';
 export { periodOf as vatPeriodKey, deductionPeriod as vatDeductionPeriodOf, deductibleVat, kvSections as receivedKvSections } from './vat-deduction.js';
+export { isOwnRegister, invoiceNumberOnReceipt } from './own-receipt.js';
 export { receiptOfInvoice, isReceiptText, findReceiptDuplicate } from './receipt-link.js';
 export { receiptFromText } from './receipt-text.js';
 export { itemClass } from './item-class.js';

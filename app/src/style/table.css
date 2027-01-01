@@ -52,7 +52,8 @@
   background: var(--bg-elevated); border: 1px solid var(--border-color); cursor: pointer; box-sizing: border-box;
 }
 .list-card.is-selected { border-color: var(--accent-blue); }
-.list-card:focus-visible { box-shadow: var(--focus-ring); outline: none; }
+.list-card:has(.list-card-body:focus-visible) { box-shadow: var(--focus-ring); }
+.list-card-body:focus-visible { outline: none; box-shadow: none; }
 .card-check { width: 20px; height: 20px; min-height: 0; margin-top: 2px; accent-color: var(--accent-indigo); flex: none; }
 .list-card-body { flex: 1; min-width: 0; }
 .list-card-top { display: flex; justify-content: space-between; gap: 8px; }

@@ -99,7 +99,8 @@ export async function seed(page, files, { hash = '#/dashboard', prefs = {}, acti
   const list = Array.isArray(files) ? files : [files];
   await page.goto('./');
   // The first run writes an empty workspace; the seed goes over it.
-  await expect(page.locator('main h1').first()).toBeVisible();
+  // The account lock settles for three seconds before the app opens, so a cold browser on a busy machine needs more than the usual five.
+  await expect(page.locator('main h1').first()).toBeVisible({ timeout: 20_000 });
   const workspace = {
     schemaVersion: 1, workspaceId: 'e2e-ws', updatedAt: NOW, keys: null, settings: {}, betaToken: null,
     companies: list.map(f => ({ id: f.company.id, name: f.company.name, folderId: null, updatedAt: NOW })),

@@ -2,7 +2,7 @@
 // The purchase screens in a DOM: the Inbox with its drop zone and queue,
 // the review (unsure fields marked, checks before saving, confirming),
 // the lists with the expense summary, and demo mode writing nothing.
-import { describe, it, expect, beforeEach, beforeAll, vi } from 'vitest';
+import { describe, it, expect, beforeEach, beforeAll, afterAll, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { setLanguage } from '../../i18n/index.js';
 import { createStore, memoryAdapter } from '../../store/index.js';
@@ -23,7 +23,9 @@ const file = (name) => ({ name, type: 'application/xml', size: 3, arrayBuffer: a
 
 let store;
 let root;
-beforeAll(async () => { await setLanguage('sk'); });
+// The lists open on the current year, so the clock stands on the day of the documents.
+beforeAll(async () => { vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${today}T10:00:00+02:00`) }); await setLanguage('sk'); });
+afterAll(() => vi.useRealTimers());
 beforeEach(async () => {
   setPref('demo', false);
   store = createStore({ adapter: memoryAdapter(), emitter: () => {} });

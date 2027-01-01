@@ -4,9 +4,10 @@
 // user has not touched it; an edited draft only keeps the answer
 // (inbox.ekasaFound) for the review to offer. A lookup only adds: it never
 // changes a confirmed document.
-import { recognizeEkasaReceipt, mergeRecognitions, draftFromRecognition, findSupplierContact, findReceiptDuplicate } from '@we-invoice/core';
+import { recognizeEkasaReceipt, mergeRecognitions, draftFromRecognition, findSupplierContact, findReceiptDuplicate, isOwnReceipt } from '@we-invoice/core';
 import { fetchEkasaReceipt } from './ekasa.js';
 import { nextAttempt, compactRecognition, storedRecognition, draftFingerprint } from './ekasa-lookup.js';
+import { ownReceiptAnswer } from './own-receipt-draft.js';
 import { readyItems } from './receipt-items.js';
 import { paperForFrame, dropFile } from './receipt-paper.js';
 import { todayLocal } from '../../components/dates.js';
@@ -66,7 +67,7 @@ export async function applyEkasaAnswer(store, doc, data, { now = new Date(), tod
   const patch = {
     ...draft,
     attachments,
-    inbox: { ...draft.inbox, warnings, recognition: compactRecognition(recognition), ekasaLookup: { ...lookup, fingerprint: draftFingerprint(draft) } }
+    inbox: { ...draft.inbox, ...(inbox.invoiceNumber ? { invoiceNumber: inbox.invoiceNumber } : {}), warnings, recognition: compactRecognition(recognition), ekasaLookup: { ...lookup, fingerprint: draftFingerprint(draft) } }
   };
   const updated = await store.update('documents', doc.id, patch);
   if (attachment) await dropFile(cameraFrame);
@@ -129,6 +130,12 @@ async function runQueue({ store, transport, now, wait, lineName, online, paper }
     }
     // Another draft or payment may hold the receipt by now: this one stays for the user to delete.
     const other = findReceiptDuplicate(store.list('documents').filter(d => d.id !== fresh.id), { receiptId: data.receiptId, okp: data.okp || null });
+    if (isOwnReceipt(data, store.company())) {
+      // The company's own receipt is income: onto its payment, never an expense.
+      const paid = await ownReceiptAnswer(store, fresh, data, { now: at, attachment, keep: Boolean(other) });
+      results.push({ id: doc.id, state: 'DONE', applied: false, own: true, paid, duplicateOf: other ? other.documentId : null });
+      continue;
+    }
     const applied = await applyEkasaAnswer(store, fresh, data, { now: at, today: todayLocal(), lineName, attachment });
     results.push({ id: doc.id, state: 'DONE', applied: applied.applied, duplicateOf: other ? other.documentId : null });
   }

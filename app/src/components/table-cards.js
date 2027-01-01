@@ -20,11 +20,14 @@ export function renderCard({ row, columns, selectable, selected, onToggle, onOpe
     ? h('input', { type: 'checkbox', class: 'card-check', checked: selected, 'aria-label': label, onclick: (e) => { e.stopPropagation(); onToggle(); } })
     : null;
   return h('div', {
-    class: `list-card ${selected ? 'is-selected' : ''}`.trim(), role: 'button', tabindex: '0', style: { height: `${CARD_HEIGHT}px` },
-    onclick: onOpen, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(); } }
+    class: `list-card ${selected ? 'is-selected' : ''}`.trim(), style: { height: `${CARD_HEIGHT}px` }, onclick: onOpen
   },
   check,
-  h('div', { class: 'list-card-body' },
+  // The button is the text beside the tick box, not around it: a control inside a button is lost to a screen reader.
+  h('div', {
+    class: 'list-card-body', role: 'button', tabindex: '0',
+    onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(); } }
+  },
     h('div', { class: 'list-card-top' },
       h('span', { class: 'list-card-title' }, cellContent(title, row)),
       primary ? h('span', { class: 'list-card-primary num' }, cellContent(primary, row)) : null),

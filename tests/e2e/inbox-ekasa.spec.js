@@ -5,9 +5,10 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { seed, company, json, live, offline } from './support/seed.js';
+import { seed, company, contact, invoice, json, live, offline } from './support/seed.js';
 
 const PDF = fileURLToPath(new URL('../fixtures/inbox/pdf/sk-receipt-ekasa.pdf', import.meta.url));
+const OWN_PDF = fileURLToPath(new URL('../fixtures/inbox/pdf/sk-receipt-own-vrp2.pdf', import.meta.url));
 const RECEIPT = JSON.parse(readFileSync(new URL('../fixtures/inbox/qr/ekasa-receipt.json', import.meta.url), 'utf8'));
 
 test('an eKasa QR code fills the receipt from the eKasa data', async ({ page }) => {
@@ -51,4 +52,24 @@ test('an eKasa QR code fills the receipt from the eKasa data', async ({ page }) 
   expect(receipt.totals.payable).toBe('81.93');
   // Fuel and the car wash take half of the VAT, the coffee has nothing to do with the car.
   expect(receipt.lines.map(l => [l.name, l.vatDeduction?.businessShare ?? null])).toEqual([['Natural 95', '50'], ['Umývanie Štandard', '50'], ['Káva', null]]);
+});
+
+test('a receipt of the company for its own invoice is its payment, not an expense, while eKasa is down', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-10-18T10:00:00+02:00'));
+  await offline(page);
+  await page.route('**/v1/ekasa/receipt', route => route.fulfill({ status: 503, body: '{}' }));
+  const doc = invoice({ paymentMethod: 'CASH' });
+  await seed(page, { company: company(), contacts: [contact()], documents: [doc] }, { hash: '#/inbox' });
+
+  await page.locator('.inbox-drop input[type="file"][multiple]').setInputFiles(OWN_PDF);
+  await expect(page.locator('.modal-content')).toContainText('doklad eKasa vašej firmy za úhradu faktúry FA20260001, suma 615,00 €', { timeout: 30_000 });
+  await page.getByRole('button', { name: 'Zapísať úhradu', exact: true }).click();
+  await expect(page.locator('.toast')).toContainText('Úhrada 615,00 € je zapísaná k faktúre FA20260001');
+
+  const documents = await live(page, 'documents');
+  const saved = documents.find(d => d.id === doc.id);
+  expect(saved.status).toBe('PAID');
+  expect(saved.payments).toEqual([expect.objectContaining({ amount: '615.00', method: 'CASH', date: '2026-10-17', ekasaReceiptId: 'V-0123456789ABCDEF0123456789ABCDEF' })]);
+  expect(saved.attachments.map(a => a.name)).toEqual(['sk-receipt-own-vrp2.pdf']);
+  expect(documents.map(d => d.kind).sort()).toEqual(['CASH_IN', 'INVOICE']);
 });

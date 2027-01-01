@@ -26,6 +26,11 @@ export function blankDocument(kind, { company, today }) {
   return doc;
 }
 
+// A receipt of the own register is income: neither confirmed nor paid as an expense.
+function refuseOwnReceipt(doc) {
+  if (doc.inbox?.ownReceipt) throw new CoreError('OWN_EKASA_RECEIPT', 'a receipt of the own register is income, not an expense');
+}
+
 /** Saves the form values; a document leaving the Inbox becomes PROCESSED and its supplier is remembered. */
 export async function saveDocument(store, opened, values, { regions = {}, isNew = false, today }) {
   const company = store.company();
@@ -39,6 +44,7 @@ export async function saveDocument(store, opened, values, { regions = {}, isNew 
     ? { ...values, net: doc.totals.net, vat: doc.totals.vat, total: doc.totals.payable ?? doc.totals.gross } : values;
   const byHand = Boolean(doc.inbox?.items) && amountsEdited(doc, typed);
   const confirming = isNew || doc.status === 'TO_PROCESS';
+  if (confirming) refuseOwnReceipt(doc);
   // All off and no total typed by hand: there is nothing to count.
   if (confirming && receiptItemsAllOff(doc) && !(byHand && /[1-9]/.test(String(typed.total)))) throw new CoreError('RECEIPT_ITEMS_ALL_OFF', 'no item of the receipt is counted');
   if (confirming && !byHand && receiptItemsBelowZero(doc)) throw new CoreError('RECEIPT_ITEMS_BELOW_ZERO', 'a discount is larger than the items counted');
@@ -92,6 +98,7 @@ async function saveSelfBilled(store, next, isNew) {
 
 /** Records a payment; one in cash also gets its expense voucher in the cash book. */
 export async function recordPayment(store, doc, payment, today) {
+  refuseOwnReceipt(doc);
   const next = withPayment(doc, payment, today);
   const saved = await store.update('documents', doc.id, { payments: next.payments, status: next.status });
   const added = next.payments[next.payments.length - 1];

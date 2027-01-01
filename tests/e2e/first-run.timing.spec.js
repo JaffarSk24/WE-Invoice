@@ -9,7 +9,7 @@ import { firstRun } from './support/first-run.js';
 test('the first invoice and its PDF within 60 seconds of the first start', async ({ page }) => {
   test.setTimeout(120_000);
   const { number, ms } = await firstRun(page);
-  expect(number).toMatch(/^FA2026/);
+  expect(number).toMatch(new RegExp(`^FA${new Date().getFullYear()}`));
   test.info().annotations.push({ type: 'first run (ms)', description: String(ms) });
   expect(ms).toBeLessThan(60_000);
 });

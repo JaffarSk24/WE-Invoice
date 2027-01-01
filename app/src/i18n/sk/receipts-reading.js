@@ -34,6 +34,8 @@ export default {
   'receipts.reason.EKASA_RECEIPT_NOT_FOUND': 'eKasa tento bloček zatiaľ nepozná (pokladnica ho ešte neodoslala). Skúsi sa to znova.',
   'receipts.reason.RATE_LIMITED': 'eKasa odmietla príliš veľa otázok naraz. Skúsi sa to znova.',
   'receipts.reason.TOO_MANY_REQUESTS': 'eKasa odmietla príliš veľa otázok naraz. Skúsi sa to znova.',
+  'receipts.reason.OWN_EKASA_RECEIPT': 'Toto je doklad eKasa vašej vlastnej firmy, teda príjem, nie výdavok. Otvorte faktúru (ak ešte nemá zapísanú úhradu, najprv ju zapíšte), v časti Úhrady kliknite na Doklad eKasa a nahrajte ho tam, potom tento záznam odstráňte.',
+  'errors.OWN_EKASA_RECEIPT': 'Toto je doklad eKasa vašej vlastnej firmy, teda príjem, nie výdavok. Otvorte faktúru (ak ešte nemá zapísanú úhradu, najprv ju zapíšte), v časti Úhrady kliknite na Doklad eKasa a nahrajte ho tam, potom tento záznam odstráňte.',
   'receipts.reason.SUPPLIER_IS_OWN_COMPANY': 'Predajca na doklade je vaša vlastná firma: skontrolujte, či ide o prijatý doklad.',
   'receipts.reason.QR_UNREADABLE': 'QR kód na bločku sa nedal prečítať.',
   'receipts.review.ekasaRetry': 'Opýtať sa eKasy znova',

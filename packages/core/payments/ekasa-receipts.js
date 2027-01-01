@@ -8,6 +8,7 @@
 // are a choice for the user; none, a message.
 import { round, abs, cmp } from '../money/index.js';
 import { diffDays } from '../documents/dates.js';
+import { namedDocuments } from '../imports/inbox/own-receipt.js';
 
 export const EKASA_PAYMENT_METHODS = Object.freeze(['CASH', 'CARD', 'QR_ON_SITE']);
 const SALE_KINDS = ['INVOICE', 'PROFORMA', 'ADVANCE_TAX_DOC', 'DEBIT_NOTE', 'SELF_BILLING', 'SALES_RECEIPT'];
@@ -18,6 +19,7 @@ const OKP = /\b([0-9a-f]{8}(?:-[0-9a-f]{8}){4})\b/i;
 // How far from the payment day a receipt may be issued and still belong to it.
 const MAX_DAYS = 7;
 
+const equal = (a, b) => Boolean(a) && Boolean(b) && String(a).toUpperCase() === String(b).toUpperCase();
 const digits = (s) => String(s || '').replace(/\D/g, '');
 
 /**
@@ -54,22 +56,29 @@ function localDay(iso) {
 
 /**
  * Payments a receipt may confirm, nearest day first: [{doc, payment, days}].
- * @param {{receiptId: string, issuedAt?: string, totals?: {total: string}}} receipt
+ * @param {{receiptId: string, issuedAt?: string, totals?: {total: string}, invoiceNumber?: string|null}} receipt
+ *   invoiceNumber: the invoice the receipt names; only its payments count then, never those of another for the same amount
+ * @param {{anyDay?: boolean}} [options]  anyDay: payments far from the day of the receipt too, to ask the user about, never to tie it on its own
  */
-export function paymentsForReceipt(receipt, documents) {
+export function paymentsForReceipt(receipt, documents, { anyDay = false } = {}) {
   const day = localDay(receipt.issuedAt);
   const total = receipt.totals && receipt.totals.total != null ? round(receipt.totals.total, 2) : null;
   const out = [];
-  for (const doc of documents || []) {
-    if (!doc || doc.deleted || CLOSED.includes(doc.status) || !SALE_KINDS.includes(doc.kind)) continue;
+  const issued = (documents || []).filter(doc => doc && !doc.deleted && !CLOSED.includes(doc.status) && SALE_KINDS.includes(doc.kind));
+  // Without the day of the receipt only the invoice it names tells its payment: an equal amount alone may be years old.
+  if (!day && !receipt.invoiceNumber) return [];
+  for (const doc of receipt.invoiceNumber ? namedDocuments(receipt.invoiceNumber, issued) : issued) {
     for (const payment of doc.payments || []) {
       if (!payment || payment.deleted || !EKASA_PAYMENT_METHODS.includes(payment.method)) continue;
-      if (payment.ekasaReceiptId && payment.ekasaReceiptId.toUpperCase() !== receipt.receiptId) continue;
+      // A payment that carries a receipt (by id, an offline one by OKP) takes no other.
+      const same = equal(payment.ekasaReceiptId, receipt.receiptId) || equal(payment.ekasaOkp, receipt.okp);
+      if ((payment.ekasaReceiptId || payment.ekasaOkp) && !same) continue;
       if ((payment.currency || doc.currency || 'EUR') !== 'EUR') continue;
       if (total !== null && cmp(abs(round(payment.amount, 2)), total) !== 0) continue;
       const days = day && payment.date ? Math.abs(diffDays(payment.date, day)) : 0;
-      if (days > MAX_DAYS) continue;
-      out.push({ doc, payment, days, same: payment.ekasaReceiptId?.toUpperCase() === receipt.receiptId });
+      // Money given back long ago is not the payment this receipt is for.
+      if (days > MAX_DAYS && (!anyDay || cmp(payment.amount, '0') < 0)) continue;
+      out.push({ doc, payment, days, same });
     }
   }
   return out.sort((a, b) => Number(b.same) - Number(a.same) || a.days - b.days || String(a.doc.number || '').localeCompare(String(b.doc.number || '')));

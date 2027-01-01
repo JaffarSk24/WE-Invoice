@@ -57,7 +57,7 @@ export async function firstRun(page) {
   const number = await issue(page);
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#detail-pdf').click()]);
   expect(download.suggestedFilename()).toMatch(/\.pdf$/);
-  expect(number).toMatch(/^FA2026/);
+  expect(number).toMatch(new RegExp(`^FA${new Date().getFullYear()}`));
   return { number, ms: Date.now() - started };
 
 }
